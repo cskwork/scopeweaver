@@ -1,3 +1,4 @@
+// Modified by ScopeWeaver on 2026-12-18: cap each model call at the remaining turn budget.
 package harness
 
 import (
@@ -221,10 +222,11 @@ type budgetTracker struct {
 type loop struct {
 	ctx context.Context
 	// toolCtx bounds tool execution with the run's MaxDuration deadline, so a tool
-	// that overruns the wall-clock budget is interrupted mid-flight (the model call
-	// stays on ctx — streams are never cut mid-flight). Derived from ctx, so a parent
-	// cancellation (pause/kill/shutdown) still cancels it. Swapped to ctx once the
-	// wrap-up phase begins, so settlement tools run live, bounded only by settleMaxTurns.
+	// that overruns the wall-clock budget is interrupted mid-flight. Derived from
+	// ctx, so a parent cancellation (pause/kill/shutdown) still cancels it.
+	// Swapped to ctx once the wrap-up phase begins, so settlement tools run live,
+	// bounded only by settleMaxTurns. Model calls are capped separately — see
+	// modelCallCtx.
 	toolCtx context.Context
 	in      QueryInput
 	deps    QueryDeps
@@ -795,6 +797,11 @@ func (l *loop) streamAndExecute(schemas []llm.ToolSchema) (asst llm.Message, exe
 	}
 	exec = newStreamExec(l)
 	acc := llm.NewAccumulator()
+	// Cap this call at the remaining wall-clock budget so a wedged provider
+	// cannot outlive the run: the call dies with DeadlineExceeded while l.ctx
+	// stays alive, and the loop surfaces it as ReasonModelError (not an abort).
+	callCtx, cancelCall := l.modelCallCtx()
+	defer cancelCall()
 
 	var building bool
 	var curID, curName string
@@ -817,7 +824,7 @@ func (l *loop) streamAndExecute(schemas []llm.ToolSchema) (asst llm.Message, exe
 		return exec.drain()
 	}
 
-	for ev, e := range l.deps.CallModel(l.ctx, req) {
+	for ev, e := range l.deps.CallModel(callCtx, req) {
 		if e != nil {
 			err = e
 			break
@@ -863,6 +870,24 @@ func (l *loop) streamAndExecute(schemas []llm.ToolSchema) (asst llm.Message, exe
 	return asst, exec, stopReason, nil, false, ab
 }
 
+// modelCallCtx derives the context for one model call. When the run carries a
+// MaxDuration wall-clock budget, each call is capped at what is left of it
+// (floor 1s) so a provider that accepts the request but never answers cannot
+// outlive the run: the call errors with DeadlineExceeded while l.ctx stays
+// alive, which the loop surfaces as ReasonModelError rather than an abort.
+// With no budget (MaxDuration == 0) the call runs on the live parent ctx,
+// unchanged.
+func (l *loop) modelCallCtx() (context.Context, context.CancelFunc) {
+	if l.in.MaxDuration <= 0 {
+		return l.ctx, func() {}
+	}
+	remaining := l.in.MaxDuration - time.Since(l.startTime)
+	if remaining < time.Second {
+		remaining = time.Second
+	}
+	return context.WithTimeout(l.ctx, remaining)
+}
+
 // completeAndExecute is the non-streaming counterpart of streamAndExecute's body.
 // It performs a single non-streaming model call, then replays the assembled
 // message as host events (thinking → text → each tool_use) and runs the same
@@ -872,7 +897,9 @@ func (l *loop) streamAndExecute(schemas []llm.ToolSchema) (asst llm.Message, exe
 // emission, and recorder all see identical numbers.
 func (l *loop) completeAndExecute(req llm.CompletionRequest) (asst llm.Message, exec *streamExec, stopReason string, err error, consumerStopped, aborted bool) {
 	exec = newStreamExec(l)
-	msg, sr, usage, cerr := l.deps.CallModelSync(l.ctx, req)
+	callCtx, cancelCall := l.modelCallCtx()
+	defer cancelCall()
+	msg, sr, usage, cerr := l.deps.CallModelSync(callCtx, req)
 	if cerr != nil {
 		return asst, exec, "", cerr, false, false
 	}
