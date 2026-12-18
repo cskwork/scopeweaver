@@ -405,6 +405,7 @@ ScopeWeaver は、Ollama サーバーのその先の動作は確認できませ�
 | `API_KEY` | ベース URL が明示的にローカルでない Anthropic/OpenAI 形式では必須。Ollama では任意のトークン |
 | `CONTEXT_WINDOW_K`, `MAX_TOKENS`, `KEEP_ALIVE`, `MAX_CONCURRENT` | 上記の制御項目 |
 | `THINKING_TYPE`, `REASONING_EFFORT`, `STREAM` | 既存の推論・ストリーミング設定 |
+| `HEADER_TIMEOUT_SECONDS`, `IDLE_TIMEOUT_SECONDS` | レスポンスヘッダーを待つ秒数と、レスポンス本文のバイト間で待つ秒数。超えると呼び出しは失敗し、プールは次のプロファイルに移ります。既定は各 300、`0` で無効 |
 
 方針の変数: `SCOPEWEAVER_LOCAL_LLM_ONLY` / `ARTEX_LOCAL_LLM_ONLY`、カンマ区切りの `SCOPEWEAVER_LOCAL_LLM_ALLOWED_CIDRS` / `ARTEX_LOCAL_LLM_ALLOWED_CIDRS`。
 

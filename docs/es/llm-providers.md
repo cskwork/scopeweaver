@@ -379,6 +379,7 @@ ScopeWeaver no puede ver qué hace después un servidor Ollama. **Ollama puede r
 | `API_KEY` | Obligatoria para Anthropic/OpenAI salvo URL base explícitamente local; token opcional para Ollama |
 | `CONTEXT_WINDOW_K`, `MAX_TOKENS`, `KEEP_ALIVE`, `MAX_CONCURRENT` | Controles descritos arriba |
 | `THINKING_TYPE`, `REASONING_EFFORT`, `STREAM` | Opciones existentes de razonamiento y transmisión |
+| `HEADER_TIMEOUT_SECONDS`, `IDLE_TIMEOUT_SECONDS` | Segundos de espera para las cabeceras de la respuesta y entre bytes del cuerpo, antes de que la llamada falle y el pool pase al siguiente perfil. 300 por defecto cada uno; `0` lo desactiva |
 
 Variables de política: `SCOPEWEAVER_LOCAL_LLM_ONLY` / `ARTEX_LOCAL_LLM_ONLY` y `SCOPEWEAVER_LOCAL_LLM_ALLOWED_CIDRS` / `ARTEX_LOCAL_LLM_ALLOWED_CIDRS` separados por comas.
 
