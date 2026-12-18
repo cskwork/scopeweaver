@@ -6,7 +6,9 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"github.com/cskwork/scopeweaver/locale"
+	"github.com/jackc/pgx/v5"
 	"io"
 	"strconv"
 	"strings"
@@ -302,6 +304,9 @@ WHERE archive.id=$1 FOR UPDATE OF archive,task`, archiveID).Scan(&taskID, &expID
 		}
 	}
 	if err := restoreInterceptRows(tx, remappedTables["intercept_pending"]); err != nil {
+		return nil, err
+	}
+	if err := advanceIDSequences(tx); err != nil {
 		return nil, err
 	}
 	warningsRaw, _ := json.Marshal(warnings)
@@ -721,6 +726,49 @@ func restoreInterceptRows(tx *sql.Tx, raw json.RawMessage) error {
 	encoded, _ := json.Marshal(rows)
 	_, err = tx.Exec(`INSERT INTO intercept_pending SELECT * FROM json_populate_recordset(NULL::intercept_pending,$1::json)`, string(encoded))
 	return err
+}
+
+// advanceIDSequences moves each table's id sequence past its largest id.
+// Restored rows keep their archived ids; without this the next insert in a
+// database that never held them would collide. It never moves a sequence
+// backwards.
+func advanceIDSequences(tx *sql.Tx) error {
+	rows, err := tx.Query(`SELECT c.relname, s.oid::regclass::text
+FROM pg_class s
+JOIN pg_depend d ON d.classid = 'pg_class'::regclass AND d.objid = s.oid
+  AND d.refclassid = 'pg_class'::regclass AND d.deptype IN ('a', 'i')
+JOIN pg_class c ON c.oid = d.refobjid
+JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum = d.refobjsubid
+WHERE s.relkind = 'S' AND a.attname = 'id' AND c.relkind IN ('r', 'p')
+  AND c.relnamespace = current_schema()::regnamespace`)
+	if err != nil {
+		return locale.Errorf("list id sequences: %w", err)
+	}
+	type idSequence struct {
+		table string
+		seq   string
+	}
+	var sequences []idSequence
+	for rows.Next() {
+		var table, seq string
+		if err := rows.Scan(&table, &seq); err != nil {
+			rows.Close()
+			return locale.Errorf("list id sequences: %w", err)
+		}
+		sequences = append(sequences, idSequence{table: table, seq: seq})
+	}
+	if err := rows.Close(); err != nil {
+		return locale.Errorf("list id sequences: %w", err)
+	}
+	for _, s := range sequences {
+		quoted := pgx.Identifier{s.table}.Sanitize()
+		stmt := fmt.Sprintf(`SELECT setval($1, m) FROM (SELECT MAX(id) AS m FROM %s) t
+WHERE m IS NOT NULL AND m >= (SELECT CASE WHEN is_called THEN last_value + 1 ELSE last_value END FROM %s)`, quoted, s.seq)
+		if _, err := tx.Exec(stmt, s.seq); err != nil {
+			return locale.Errorf("advance %s id sequence: %w", s.table, err)
+		}
+	}
+	return nil
 }
 
 func liveTaskExists(tx *sql.Tx, id int64) bool {
