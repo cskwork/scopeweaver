@@ -1605,6 +1605,8 @@
   "%w: restore snapshot identity/state mismatch": "%w：恢复快照身份/状态不匹配",
   "restore task row: expected one row: %w": "恢复任务行：预期为一行：%w",
   "restore %s: %w": "恢复 %s：%w",
+  "list id sequences: %w": "列出 ID 序列：%w",
+  "advance %s id sequence: %w": "推进 %s 的 ID 序列：%w",
   "restore finding traffic: %w": "恢复发现流量：%w",
   "restore llm_records: %w": "恢复 llm_records：%w",
   "restore llm_records: row count %d does not match manifest %d": "恢复 llm_records：行数 %d 与清单 %d 不符",

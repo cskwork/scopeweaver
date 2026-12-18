@@ -466,3 +466,61 @@ func assertArchiveGlobalStats(t *testing.T, d *DB, profileName, skillName, toolN
 		t.Fatalf("archive finding class %q missing", vulnclass)
 	}
 }
+
+func TestAdvanceIDSequences(t *testing.T) {
+	d, err := Open(testDSN(t))
+	if err != nil {
+		t.Skipf("postgres unavailable (%v) — skipping", err)
+	}
+	defer d.Close()
+	task, err := d.CreateTaskWithOptions("sequence advance", "goal", TaskCreateOptions{Name: "seq"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = d.DeleteTask(task.ID) }()
+	// Simulate a database that never held this id: rewind the tasks sequence.
+	if _, err := d.Exec(`SELECT setval(pg_get_serial_sequence('tasks','id'), 1, false)`); err != nil {
+		t.Fatal(err)
+	}
+	// Put the tasks sequence back so a failure can't leave it rewound for later tests.
+	defer func() {
+		_, _ = d.Exec(`SELECT setval(pg_get_serial_sequence('tasks','id'), (SELECT COALESCE(MAX(id), 1) FROM tasks))`)
+	}()
+	tx, err := d.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := advanceIDSequences(tx); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	next, err := d.CreateTaskWithOptions("sequence advance next", "goal", TaskCreateOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = d.DeleteTask(next.ID) }()
+	if next.ID <= task.ID {
+		t.Fatalf("expected next task id %d > restored id %d", next.ID, task.ID)
+	}
+	// Running again must not move any sequence backwards.
+	tx2, err := d.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := advanceIDSequences(tx2); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx2.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	after, err := d.CreateTaskWithOptions("sequence advance after", "goal", TaskCreateOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = d.DeleteTask(after.ID) }()
+	if after.ID <= next.ID {
+		t.Fatalf("expected later task id %d > previous %d (sequence moved backwards)", after.ID, next.ID)
+	}
+}
