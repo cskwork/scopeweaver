@@ -381,6 +381,7 @@ ScopeWeaver는 Ollama 서버가 이후에 하는 일을 볼 수 없습니다. **
 | `API_KEY` | Anthropic·OpenAI 형식은 기본 URL이 명시적 로컬이 아니면 필수, Ollama는 선택적 토큰 |
 | `CONTEXT_WINDOW_K`, `MAX_TOKENS`, `KEEP_ALIVE`, `MAX_CONCURRENT` | 위에서 설명한 설정 |
 | `THINKING_TYPE`, `REASONING_EFFORT`, `STREAM` | 기존 추론 및 스트리밍 옵션 |
+| `HEADER_TIMEOUT_SECONDS`, `IDLE_TIMEOUT_SECONDS` | 응답 헤더를 기다리는 시간과 응답 본문 바이트 사이의 대기 시간(초). 초과하면 호출이 실패하고 풀이 다음 프로필로 넘어갑니다. 기본값은 각각 300, `0`은 비활성화 |
 
 정책 변수: `SCOPEWEAVER_LOCAL_LLM_ONLY` / `ARTEX_LOCAL_LLM_ONLY`, 쉼표로 구분한 `SCOPEWEAVER_LOCAL_LLM_ALLOWED_CIDRS` / `ARTEX_LOCAL_LLM_ALLOWED_CIDRS`.
 

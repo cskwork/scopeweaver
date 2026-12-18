@@ -18,6 +18,7 @@ import (
 	"net/http"
 	"os"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -560,16 +561,17 @@ func (c Config) Ready() bool {
 func (c Config) HTTPClient() (*http.Client, error) {
 	var client *http.Client
 	var err error
+	t := llmTimeoutsFromEnv()
 	if c.Provider() == opencodesdk.Format {
 		if c.Proxy != "" {
 			return nil, locale.NewError("OpenCode SDK bridge proxy settings are not allowed")
 		}
 		// Pin bridge sockets to loopback even if localhost DNS changes; downstream policy is checked separately.
-		client, err = llmnet.NewClient("", true, nil)
+		client, err = llmnet.NewClientTimeouts("", true, nil, t)
 	} else if c.PolicyResolver != nil {
-		client, err = llmnet.NewClientWithPolicy(c.Proxy, c.PolicyResolver)
+		client, err = llmnet.NewClientWithPolicyTimeouts(c.Proxy, c.PolicyResolver, t)
 	} else {
-		client, err = llmnet.NewClient(c.Proxy, c.LocalLLMOnly, c.LocalLLMAllowedCIDRs)
+		client, err = llmnet.NewClientTimeouts(c.Proxy, c.LocalLLMOnly, c.LocalLLMAllowedCIDRs, t)
 	}
 	if err != nil {
 		return nil, err
@@ -580,6 +582,37 @@ func (c Config) HTTPClient() (*http.Client, error) {
 	}
 	client.Transport = quotaAwareTransport{base: client.Transport, sessionHeaderKey: strings.TrimSpace(c.SessionHeaderKey), claude: replay, preserveStatus: c.Provider() == opencodesdk.Format}
 	return client, nil
+}
+
+// llmTimeoutsFromEnv reads the wedge-detection overrides.
+// SCOPEWEAVER_LLM_HEADER_TIMEOUT_SECONDS / SCOPEWEAVER_LLM_IDLE_TIMEOUT_SECONDS are
+// integer seconds; 0 disables the respective knob, absent means the
+// llmnet default (5 minutes each). A non-numeric value falls back to the
+// default rather than failing the whole provider.
+func llmTimeoutsFromEnv() llmnet.Timeouts {
+	t := llmnet.DefaultTimeouts
+	if v, ok := envSeconds("HEADER_TIMEOUT_SECONDS"); ok {
+		t.ResponseHeader = time.Duration(v) * time.Second
+	}
+	if v, ok := envSeconds("IDLE_TIMEOUT_SECONDS"); ok {
+		t.Idle = time.Duration(v) * time.Second
+	}
+	return t
+}
+
+// envSeconds reads SCOPEWEAVER_LLM_<suffix> (or its legacy ARTEX_ name).
+func envSeconds(suffix string) (int64, bool) {
+	raw, _ := runtimeconfig.LLMEnv(suffix)
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return 0, false
+	}
+	n, err := strconv.ParseInt(raw, 10, 64)
+	if err != nil || n < 0 {
+		log.Printf("agent: ignoring invalid SCOPEWEAVER_LLM_%s=%q", suffix, raw)
+		return 0, false
+	}
+	return n, true
 }
 
 func quotaAwareHTTPClient(proxy, sessionHeaderKey string) (*http.Client, error) {

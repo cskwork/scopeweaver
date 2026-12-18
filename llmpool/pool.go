@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync/atomic"
 
+	"github.com/Autumn-27/artex/llmnet"
 	"github.com/Autumn-27/norma/llm"
 )
 
@@ -224,15 +225,25 @@ func statusOf(err error) int {
 
 // shouldFailover reports whether err justifies trying the next profile.
 //
-// Never fails over on context cancellation — that's the user stopping a task or a
-// task-level timeout, and burning a backup key on it would both waste credit and
-// pollute the run's termination diagnosis. Never on 400 either: a malformed or
-// over-long request fails identically everywhere.
+// Never fails over on parent-context cancellation — that's the user stopping a
+// task or a task-level timeout, and burning a backup key on it would both waste
+// credit and pollute the run's termination diagnosis. A header or idle timeout
+// from the shared llmnet transport IS a member fault (a wedged backend): it
+// fails over and counts toward softTripAfter as a soft/transient failure. Only
+// then does the bare DeadlineExceeded/Canceled rule apply — those are budgets
+// (e.g. the harness per-call cap), not a member being sick. Never on 400
+// either: a malformed or over-long request fails identically everywhere.
 func shouldFailover(ctx context.Context, err error) bool {
 	if err == nil {
 		return false
 	}
-	if ctx.Err() != nil || errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+	if ctx.Err() != nil || errors.Is(err, context.Canceled) {
+		return false
+	}
+	if errors.Is(err, llmnet.ErrHeaderTimeout) || errors.Is(err, llmnet.ErrIdleTimeout) {
+		return true
+	}
+	if errors.Is(err, context.DeadlineExceeded) {
 		return false
 	}
 	switch code := statusOf(err); {
