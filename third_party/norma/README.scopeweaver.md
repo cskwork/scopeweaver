@@ -27,7 +27,16 @@ ScopeWeaver modified these upstream files on 2026-10-25:
 - `noaadapter/tiering_test.go`: replace a disproven limitation assertion with a
   positive 40K consolidation regression, preserving the fixture and token bounds.
 
-Added files are `harness/streaming_context_test.go`,
+ScopeWeaver modified this upstream file on 2026-12-18:
+
+- `harness/query.go`: when a run has a `MaxDuration`, derive a context for each
+  model call that ends with the remaining budget (at least one second). A
+  provider that accepts a request and never answers then fails that call with
+  a deadline error, which the loop reports as a model error, while the run
+  context stays alive. Without a `MaxDuration` the call uses the run context
+  as before.
+
+Added files are `harness/streaming_context_test.go`, `harness/call_cap_test.go`,
 `noa/smallwindow_defaults_test.go`, `noa/nudge_count_benefit_test.go`, and this
 README. Every modified upstream file carries an Apache section 4(b) modification
 notice. Other upstream files and module metadata remain byte-identical.
