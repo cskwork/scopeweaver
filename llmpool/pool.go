@@ -11,7 +11,7 @@ import (
 	"strings"
 	"sync/atomic"
 
-	"github.com/Autumn-27/artex/llmnet"
+	"github.com/cskwork/scopeweaver/llmnet"
 	"github.com/Autumn-27/norma/llm"
 )
 
