@@ -1848,6 +1848,8 @@
   "request or response; defaults to response": "request または response。既定値 response",
   "request_id must be 1-128 letters, digits, hyphens, underscores, dots, or colons": "request_id は英字、数字、ハイフン、アンダースコア、ドット、コロンを使い、1～128 文字である必要があります",
   "restore %s: %w": "%s の復元: %w",
+  "list id sequences: %w": "id シーケンスの一覧取得: %w",
+  "advance %s id sequence: %w": "%s の id シーケンスを進める: %w",
   "restore destination already exists: %s": "復元先がすでに存在します: %s",
   "restore finding traffic: %w": "検出事項の通信の復元: %w",
   "restore llm_records: %w": "llm_records の復元: %w",
