@@ -381,6 +381,7 @@ ScopeWeaver cannot see what an Ollama server does next. **Ollama can forward req
 | `API_KEY` | Required for Anthropic/OpenAI formats unless the base URL is explicitly local; optional token for Ollama |
 | `CONTEXT_WINDOW_K`, `MAX_TOKENS`, `KEEP_ALIVE`, `MAX_CONCURRENT` | Controls described above |
 | `THINKING_TYPE`, `REASONING_EFFORT`, `STREAM` | Existing reasoning and streaming options |
+| `HEADER_TIMEOUT_SECONDS`, `IDLE_TIMEOUT_SECONDS` | Seconds to wait for response headers, and between bytes of a response body, before the call fails and the pool moves to the next profile. Default 300 each; `0` disables |
 
 Policy variables: `SCOPEWEAVER_LOCAL_LLM_ONLY` / `ARTEX_LOCAL_LLM_ONLY` and comma-separated `SCOPEWEAVER_LOCAL_LLM_ALLOWED_CIDRS` / `ARTEX_LOCAL_LLM_ALLOWED_CIDRS`.
 

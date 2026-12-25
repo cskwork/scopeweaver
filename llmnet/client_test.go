@@ -2,8 +2,10 @@ package llmnet
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"golang.org/x/net/dns/dnsmessage"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -64,7 +66,7 @@ func TestAllowedCIDRReachesDialer(t *testing.T) {
 	// A public documentation IP with a closed local test connection verifies policy
 	// acceptance without sending packets: context is canceled before the actual dial.
 	client, _ := NewClient("", true, []string{"203.0.113.0/24"})
-	tr := client.Transport.(*http.Transport)
+	tr := baseTransport(t, client)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	_, err := tr.DialContext(ctx, "tcp", net.JoinHostPort("203.0.113.4", "81"))
@@ -77,14 +79,14 @@ func TestDefaultAllowsConfiguredProxy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tr := client.Transport.(*http.Transport)
+	tr := baseTransport(t, client)
 	req, _ := http.NewRequest("GET", "https://example.test", nil)
 	u, err := tr.Proxy(req)
 	if err != nil || u.Host != "localhost:8080" {
 		t.Fatalf("proxy=%v %v", u, err)
 	}
 	client, _ = NewClient("", false, nil)
-	if client.Transport.(*http.Transport).Proxy != nil {
+	if baseTransport(t, client).Proxy != nil {
 		t.Fatal("environment proxy inherited")
 	}
 }
@@ -119,6 +121,21 @@ func TestLivePolicyDoesNotReuseUnrestrictedTransport(t *testing.T) {
 type roundTripFunc func(*http.Request) (*http.Response, error)
 
 func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+// baseTransport unwraps the timeout wrapper off a client built by this
+// package so a test can reach the underlying *http.Transport knobs.
+func baseTransport(t *testing.T, c *http.Client) *http.Transport {
+	t.Helper()
+	tt, ok := c.Transport.(timeoutTransport)
+	if !ok {
+		t.Fatalf("transport %T is not timeoutTransport", c.Transport)
+	}
+	tr, ok := tt.base.(*http.Transport)
+	if !ok {
+		t.Fatalf("wrapped base %T is not *http.Transport", tt.base)
+	}
+	return tr
+}
 
 func TestDNSRebindingChecksTheSocketDestination(t *testing.T) {
 	socket, err := net.ListenPacket("udp", "127.0.0.1:0")
@@ -179,7 +196,7 @@ func TestStrictDefaultsRejectUntrustedPrivateAddresses(t *testing.T) {
 	cancel()
 	for _, address := range []string{"10.2.3.4", "172.16.0.1", "192.168.1.2", "fd12::1", "::ffff:192.168.1.2"} {
 		t.Run(address, func(t *testing.T) {
-			_, err := client.Transport.(*http.Transport).DialContext(ctx, "tcp", net.JoinHostPort(address, "11434"))
+			_, err := baseTransport(t, client).DialContext(ctx, "tcp", net.JoinHostPort(address, "11434"))
 			if err == nil || !strings.Contains(err.Error(), "local_llm_only: LLM destination") {
 				t.Fatalf("untrusted private destination was not rejected by policy: %v", err)
 			}
@@ -199,7 +216,7 @@ func TestStrictAllowlistCannotTrustForbiddenAddresses(t *testing.T) {
 	cancel()
 	for _, address := range []string{"169.254.169.254", "::ffff:169.254.169.254", "fe80::1", "224.0.0.1", "::ffff:224.0.0.1", "ff02::1", "0.0.0.0", "::ffff:0.0.0.0", "::"} {
 		t.Run(address, func(t *testing.T) {
-			_, err := client.Transport.(*http.Transport).DialContext(ctx, "tcp", net.JoinHostPort(address, "11434"))
+			_, err := baseTransport(t, client).DialContext(ctx, "tcp", net.JoinHostPort(address, "11434"))
 			if err == nil || !strings.Contains(err.Error(), "local_llm_only: LLM destination") {
 				t.Fatalf("forbidden destination escaped allowlist policy: %v", err)
 			}
@@ -299,7 +316,7 @@ func TestExplicitPrivateCIDRsReachDialer(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	for _, address := range []string{"192.168.1.2", "::ffff:192.168.1.2", "fd12::1"} {
-		_, err := client.Transport.(*http.Transport).DialContext(ctx, "tcp", net.JoinHostPort(address, "11434"))
+		_, err := baseTransport(t, client).DialContext(ctx, "tcp", net.JoinHostPort(address, "11434"))
 		if err == nil || !strings.Contains(err.Error(), "operation was canceled") {
 			t.Fatalf("explicitly trusted %s did not reach dialer: %v", address, err)
 		}
@@ -419,5 +436,102 @@ func TestNormalRedirectBehaviorAndLimit(t *testing.T) {
 				t.Fatalf("redirect limit error=%v, requests=%d", err, loopCalls.Load())
 			}
 		})
+	}
+}
+
+func TestResponseHeaderTimeout(t *testing.T) {
+	// A backend that accepts the connection but never sends response headers
+	// must surface as ErrHeaderTimeout, not hang until the request ctx dies.
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		time.Sleep(500 * time.Millisecond) // far past the 100ms header budget
+		fmt.Fprint(w, "late")
+	}))
+	defer srv.Close()
+	client, err := NewClientTimeouts("", false, nil, Timeouts{ResponseHeader: 100 * time.Millisecond})
+	if err != nil {
+		t.Fatal(err)
+	}
+	start := time.Now()
+	resp, err := client.Get(srv.URL)
+	if resp != nil {
+		resp.Body.Close()
+	}
+	elapsed := time.Since(start)
+	if !errors.Is(err, ErrHeaderTimeout) {
+		t.Fatalf("err=%v, want ErrHeaderTimeout", err)
+	}
+	if elapsed >= 500*time.Millisecond {
+		t.Fatalf("waited %v for headers, want abort well inside the 500ms sleep", elapsed)
+	}
+}
+
+func TestIdleReadTimeout(t *testing.T) {
+	// Headers arrive, one SSE line arrives, then the stream stalls: the next
+	// read must fail with ErrIdleTimeout rather than block forever.
+	got := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		w.WriteHeader(200)
+		fl, _ := w.(http.Flusher)
+		fmt.Fprintln(w, "data: hello")
+		fl.Flush()
+		close(got)
+		time.Sleep(500 * time.Millisecond) // stall far past the 100ms idle window
+	}))
+	defer srv.Close()
+	client, err := NewClientTimeouts("", false, nil, Timeouts{Idle: 100 * time.Millisecond})
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp, err := client.Get(srv.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	buf := make([]byte, 64)
+	n, err := resp.Body.Read(buf) // first line: ok
+	if err != nil || n == 0 {
+		t.Fatalf("first read n=%d err=%v", n, err)
+	}
+	<-got
+	start := time.Now()
+	_, err = resp.Body.Read(buf)
+	if !errors.Is(err, ErrIdleTimeout) {
+		t.Fatalf("second read err=%v, want ErrIdleTimeout", err)
+	}
+	if time.Since(start) > 1*time.Second {
+		t.Fatalf("idle teardown took %v, want ~100ms", time.Since(start))
+	}
+}
+
+func TestIdleReadDoesNotFireOnSteadyStream(t *testing.T) {
+	// A live SSE stream that delivers a line every 10ms for 300ms with a
+	// 100ms idle window must never trip the wedge detector.
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		w.WriteHeader(200)
+		fl, _ := w.(http.Flusher)
+		for i := range 30 {
+			fmt.Fprintf(w, "data: tick %d\n", i)
+			fl.Flush()
+			time.Sleep(10 * time.Millisecond)
+		}
+	}))
+	defer srv.Close()
+	client, err := NewClientTimeouts("", false, nil, Timeouts{Idle: 100 * time.Millisecond})
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp, err := client.Get(srv.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatalf("steady stream torn down: %v", err)
+	}
+	if lines := strings.Count(string(body), "\n"); lines != 30 {
+		t.Fatalf("read %d lines, want 30", lines)
 	}
 }

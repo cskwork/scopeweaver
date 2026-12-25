@@ -441,6 +441,7 @@ ScopeWeaver 看不到 Ollama 後續行為。**Ollama 可將請求轉送至雲端
 | `API_KEY` | Anthropic／OpenAI 必填，除非基底明確本機；Ollama 為選用權杖 |
 | `CONTEXT_WINDOW_K`, `MAX_TOKENS`, `KEEP_ALIVE`, `MAX_CONCURRENT` | 上述控制 |
 | `THINKING_TYPE`, `REASONING_EFFORT`, `STREAM` | 既有推理與串流選項 |
+| `HEADER_TIMEOUT_SECONDS`, `IDLE_TIMEOUT_SECONDS` | 等待回應標頭以及回應本文位元組之間的秒數；逾時後呼叫失敗，池切換到下一個設定檔。預設各 300，`0` 為停用 |
 
 政策變數：`SCOPEWEAVER_LOCAL_LLM_ONLY`／`ARTEX_LOCAL_LLM_ONLY`，以及逗號分隔的 `SCOPEWEAVER_LOCAL_LLM_ALLOWED_CIDRS`／`ARTEX_LOCAL_LLM_ALLOWED_CIDRS`。
 

@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/cskwork/scopeweaver/llmnet"
 	"github.com/Autumn-27/norma/llm"
 )
 
@@ -247,6 +248,34 @@ func TestShouldFailoverByStatus(t *testing.T) {
 	// A transport error carries no status and must fail over.
 	if !shouldFailover(context.Background(), errors.New("dial tcp: connection reset by peer")) {
 		t.Error("network error should fail over")
+	}
+}
+
+// A header or idle timeout from the shared llmnet transport is a member fault:
+// it must fail over (and count toward softTripAfter), even though net/http's
+// "timeout awaiting response headers" error itself errors.Is DeadlineExceeded.
+// A bare per-call cap (DeadlineExceeded with the parent alive) is a budget, not
+// a member fault, and must NOT fail over. A cancelled parent never fails over.
+func TestShouldFailoverOnTransportTimeouts(t *testing.T) {
+	header := fmt.Errorf("%w: %v", llmnet.ErrHeaderTimeout,
+		fmt.Errorf("net/http: timeout awaiting response headers"))
+	idle := fmt.Errorf("%w: %v", llmnet.ErrIdleTimeout,
+		fmt.Errorf("read tcp: use of closed network connection"))
+	if !shouldFailover(context.Background(), header) {
+		t.Error("header timeout should fail over")
+	}
+	if !shouldFailover(context.Background(), idle) {
+		t.Error("idle timeout should fail over")
+	}
+	// Bare per-call cap (deadline exceeded, parent alive): budget, not a fault.
+	if shouldFailover(context.Background(), context.DeadlineExceeded) {
+		t.Error("bare DeadlineExceeded should not fail over")
+	}
+	// Parent cancelled: never fail over, even if the wrapped error is a timeout.
+	cancelled, cancel := context.WithCancel(context.Background())
+	cancel()
+	if shouldFailover(cancelled, header) {
+		t.Error("cancelled parent should not fail over")
 	}
 }
 
