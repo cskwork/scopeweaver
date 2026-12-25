@@ -458,6 +458,9 @@ type quotaAwareTransport struct {
 	// disables it. See Config.SessionHeaderKey.
 	sessionHeaderKey string
 	preserveStatus   bool
+	// cacheConversation adds a prompt-cache breakpoint at the end of the
+	// conversation on Anthropic-format requests. See markConversationCache.
+	cacheConversation bool
 }
 
 func (t quotaAwareTransport) RoundTrip(req *http.Request) (*http.Response, error) {
@@ -466,6 +469,12 @@ func (t quotaAwareTransport) RoundTrip(req *http.Request) (*http.Response, error
 	}
 	if t.claude != nil {
 		if err := t.claude.rewrite(req); err != nil {
+			return nil, err
+		}
+	}
+	// After the replay rewrite, so the breakpoint lands on the final wire body.
+	if t.cacheConversation {
+		if err := markConversationCache(req); err != nil {
 			return nil, err
 		}
 	}
@@ -578,7 +587,7 @@ func (c Config) HTTPClient() (*http.Client, error) {
 	if c.officialClaude55() {
 		replay = &claudeReplay{}
 	}
-	client.Transport = quotaAwareTransport{base: client.Transport, sessionHeaderKey: strings.TrimSpace(c.SessionHeaderKey), claude: replay, preserveStatus: c.Provider() == opencodesdk.Format}
+	client.Transport = quotaAwareTransport{base: client.Transport, sessionHeaderKey: strings.TrimSpace(c.SessionHeaderKey), claude: replay, preserveStatus: c.Provider() == opencodesdk.Format, cacheConversation: c.Provider() == "anthropic"}
 	return client, nil
 }
 
