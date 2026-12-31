@@ -424,6 +424,7 @@ also accepts `CONTEXT_WINDOW_K`, `MAX_CONCURRENT`, `KEEP_ALIVE` and `MAX_TOKENS`
 ([full list](docs/llm-providers.md#environment-and-configuration)).
 
 For a hosted or self-hosted OpenAI-compatible service, [set the custom base URL](docs/llm-providers.md#custom-base-url) with `SCOPEWEAVER_LLM_BASE_URL`.
+Set `SCOPEWEAVER_LLM_PROVIDER=openai` and set `SCOPEWEAVER_LLM_API_KEY` to that service’s own key. For a keyless local server, explicitly set `SCOPEWEAVER_LLM_API_KEY=` to prevent fallback to another key.
 
 **Concurrency**: the number of work agents per task is set in "System settings" (default 3).
 

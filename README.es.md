@@ -428,6 +428,7 @@ también acepta los sufijos `CONTEXT_WINDOW_K`, `MAX_CONCURRENT`, `KEEP_ALIVE` y
 ([lista completa](docs/es/llm-providers.md#entorno-y-configuración)).
 
 Para un servicio compatible con OpenAI, alojado por terceros o en tu propio servidor, [indica la URL base](docs/es/llm-providers.md#custom-base-url) con `SCOPEWEAVER_LLM_BASE_URL`.
+Configura `SCOPEWEAVER_LLM_PROVIDER=openai` y asigna a `SCOPEWEAVER_LLM_API_KEY` la clave del propio servicio. Si el servidor local no requiere clave, indica `SCOPEWEAVER_LLM_API_KEY=` para evitar que se use otra clave.
 
 **Concurrencia**: el número de agentes de trabajo por tarea se configura en «Configuración del sistema» (3 por defecto).
 

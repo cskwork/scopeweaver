@@ -421,6 +421,7 @@ Pi는 전용 확장을 사용합니다. 기본값은 읽기 전용이며, 작업
 ([전체 목록](docs/ko/llm-providers.md#환경-변수와-설정-파일)).
 
 호스팅 서비스나 직접 운영하는 OpenAI 호환 서버는 `SCOPEWEAVER_LLM_BASE_URL`로 [기본 URL을 지정](docs/ko/llm-providers.md#custom-base-url)할 수 있습니다.
+`SCOPEWEAVER_LLM_PROVIDER=openai`로 설정하고 `SCOPEWEAVER_LLM_API_KEY`에는 해당 서비스 전용 키를 입력하세요. 키가 필요 없는 로컬 서버라면 다른 키를 사용하지 않도록 `SCOPEWEAVER_LLM_API_KEY=`로 빈 값을 명시하세요.
 
 **동시성**: 작업당 work 에이전트 수는 "시스템 설정"에서 지정합니다 (기본 3).
 
