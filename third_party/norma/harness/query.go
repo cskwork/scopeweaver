@@ -1,15 +1,19 @@
 // Modified by ScopeWeaver on 2026-12-18: cap each model call at the remaining turn budget.
+// Modified by ScopeWeaver on 2027-01-01: keep settlement live and discard interrupted inputs.
 package harness
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"io"
 	"iter"
 	"strconv"
 	"strings"
 	"sync/atomic"
 	"time"
 
+	"github.com/Autumn-27/norma/internal/rawinput"
 	"github.com/Autumn-27/norma/llm"
 	"github.com/Autumn-27/norma/permission"
 	"github.com/Autumn-27/norma/tool"
@@ -32,9 +36,9 @@ type QueryInput struct {
 	DeferredTools []string
 	MaxTokens     int
 	Temperature   *float64
-	// MaxTurns bounds tool-turns (0 = off). MaxDuration bounds wall-clock time,
-	// checked at the turn boundary so a turn is never aborted mid-stream — unlike
-	// cancelling ctx, which cuts an in-flight stream/tool (0 = off).
+	// MaxTurns bounds tool-turns. MaxDuration bounds primary tools and model
+	// calls (one-second minimum per call). Zero disables either limit. The
+	// optional settlement phase has its own turn limit and uses the parent ctx.
 	MaxTurns       int
 	MaxDuration    time.Duration
 	MaxConcurrency int
@@ -558,9 +562,8 @@ func (l *loop) run() {
 			l.lastContinue = ContinueNextTurn
 			continue
 		}
-		// Primary budgets are checked HERE, at the turn boundary — never mid-stream —
-		// so a turn is not aborted in flight (that would surface as an abort/error).
-		// On hit, optionally run the wrap-up phase before finishing.
+		// Check completed turns as well as the in-flight timeouts above.
+		// A turn-boundary limit can start the optional settlement phase.
 		nextTurn := l.turnCount + 1
 		hitTurns := l.in.MaxTurns > 0 && nextTurn > l.in.MaxTurns
 		hitTime := l.in.MaxDuration > 0 && time.Since(l.startTime) >= l.in.MaxDuration
@@ -803,18 +806,33 @@ func (l *loop) streamAndExecute(schemas []llm.ToolSchema) (asst llm.Message, exe
 	callCtx, cancelCall := l.modelCallCtx()
 	defer cancelCall()
 
+	var rawNames []string
+	for _, schema := range schemas {
+		if target, ok := l.in.Tools.Get(schema.Name); ok && acceptsRawInput(target) {
+			rawNames = append(rawNames, schema.Name)
+		}
+	}
+	callCtx = rawinput.WithNames(callCtx, rawNames)
+
 	var building bool
 	var curID, curName string
 	var curInput strings.Builder
-	finalizeTool := func() bool { // false = consumer stopped
+	finalizeTool := func() bool { // false = stopped consumer or invalid input
 		if !building {
 			return true
 		}
 		building = false
 		raw := strings.TrimSpace(curInput.String())
 		curInput.Reset()
-		if raw == "" || !jsonValid(raw) {
+		if raw == "" {
 			raw = "{}"
+		} else if !json.Valid([]byte(raw)) {
+			// An explicitly completed raw-input block can be repaired by
+			// its registered pre-hook. EOF and errors never finalize one.
+			if !rawinput.Allows(callCtx, curName) {
+				err = fmt.Errorf("incomplete or invalid tool input")
+				return false
+			}
 		}
 		block := llm.ContentBlock{Type: llm.BlockToolUse, ID: curID, Name: curName, Input: []byte(raw)}
 		if !l.emit(Event{Kind: KindToolUse, ToolUse: &block}) {
@@ -837,6 +855,9 @@ func (l *loop) streamAndExecute(schemas []llm.ToolSchema) (asst llm.Message, exe
 			continue
 		}
 		if !finalizeTool() {
+			if err != nil {
+				break
+			}
 			return asst, exec, "", nil, true, false
 		}
 		switch ev.Type {
@@ -853,8 +874,10 @@ func (l *loop) streamAndExecute(schemas []llm.ToolSchema) (asst llm.Message, exe
 		}
 		acc.Add(ev)
 	}
-	if !finalizeTool() {
-		return asst, exec, "", nil, true, false
+	// Providers may return a clean EOF on disconnect. A pending block still
+	// needs a following event to confirm its end before it can be dispatched.
+	if err == nil && building {
+		err = io.ErrUnexpectedEOF
 	}
 	l.usage.Add(acc.Usage)
 	asst = acc.Message()
@@ -875,10 +898,9 @@ func (l *loop) streamAndExecute(schemas []llm.ToolSchema) (asst llm.Message, exe
 // (floor 1s) so a provider that accepts the request but never answers cannot
 // outlive the run: the call errors with DeadlineExceeded while l.ctx stays
 // alive, which the loop surfaces as ReasonModelError rather than an abort.
-// With no budget (MaxDuration == 0) the call runs on the live parent ctx,
-// unchanged.
+// Settlement has a separate turn budget and retains the parent's deadline.
 func (l *loop) modelCallCtx() (context.Context, context.CancelFunc) {
-	if l.in.MaxDuration <= 0 {
+	if l.settling || l.in.MaxDuration <= 0 {
 		return l.ctx, func() {}
 	}
 	remaining := l.in.MaxDuration - time.Since(l.startTime)
@@ -933,36 +955,4 @@ func (l *loop) completeAndExecute(req llm.CompletionRequest) (asst llm.Message, 
 		return asst, exec, stopReason, nil, true, false
 	}
 	return asst, exec, stopReason, nil, false, ab
-}
-
-func jsonValid(s string) bool {
-	// minimal check used only to guard tool input assembly
-	s = strings.TrimSpace(s)
-	if s == "" {
-		return false
-	}
-	depth := 0
-	inStr := false
-	esc := false
-	for _, r := range s {
-		if inStr {
-			if esc {
-				esc = false
-			} else if r == '\\' {
-				esc = true
-			} else if r == '"' {
-				inStr = false
-			}
-			continue
-		}
-		switch r {
-		case '"':
-			inStr = true
-		case '{', '[':
-			depth++
-		case '}', ']':
-			depth--
-		}
-	}
-	return depth == 0 && !inStr
 }
