@@ -26,6 +26,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
@@ -910,11 +911,21 @@ export function ApprovalRecords({ taskId }: { taskId?: string }) {
     changeFilter({});
   };
 
-  const exportRecords = async (format: "csv" | "json") => {
-    if (exporting) return;
+  const exportCount = total.toLocaleString(getIntlLocale());
+  const exportDisabled =
+    loading ||
+    refreshing ||
+    exporting ||
+    total === 0 ||
+    !!error ||
+    rangeInvalid ||
+    search.trim() !== (filter.query ?? "");
+  const exportRecords = async (format: "csv" | "json", view: "summary" | "full") => {
+    if (exportDisabled) return;
+    if (view === "full" && !window.confirm(swt("app.approvalsConfirm", { count: exportCount }))) return;
     setExporting(true);
     try {
-      await api.exportIntercepts(format, filter, taskId);
+      await api.exportIntercepts(format, filter, taskId, view);
       toast.success(swt("interface.m0372"));
     } catch (e) {
       toast.error(swt("interface.m0373", { p0: (e as Error).message }));
@@ -973,17 +984,30 @@ export function ApprovalRecords({ taskId }: { taskId?: string }) {
         <div className="flex items-center gap-2">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" disabled={loading || exporting || total === 0}>
+              <Button variant="outline" size="sm" disabled={exportDisabled}>
                 {exporting ? <Spinner data-icon="inline-start" /> : <DownloadIcon data-icon="inline-start" />}
                 {swt("interface.m0399")}
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-auto">
-              <DropdownMenuLabel>{swt("app.approvalsExportScope", { count: total })}</DropdownMenuLabel>
-              <DropdownMenuItem onSelect={() => void exportRecords("csv")}>
-                {swt("app.approvalsExportCSV")}
+            <DropdownMenuContent align="end" className="w-72 max-w-[calc(100vw-1rem)]">
+              <DropdownMenuLabel>{swt("app.approvalsExportScope", { count: exportCount })}</DropdownMenuLabel>
+              <DropdownMenuLabel className="text-muted-foreground text-xs">
+                {swt("app.approvalsSummary")}
+              </DropdownMenuLabel>
+              <DropdownMenuItem onSelect={() => void exportRecords("csv", "summary")}>
+                {swt("app.approvalsSummaryCSV")}
               </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => void exportRecords("json")}>
+              <DropdownMenuItem onSelect={() => void exportRecords("json", "summary")}>
+                {swt("app.approvalsSummaryJSON")}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel className="text-muted-foreground text-xs">
+                {swt("app.approvalsFull")}
+              </DropdownMenuLabel>
+              <DropdownMenuItem onSelect={() => void exportRecords("csv", "full")}>
+                {swt("app.approvalsFullCSV")}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => void exportRecords("json", "full")}>
                 {swt("app.approvalsExportJSON")}
               </DropdownMenuItem>
             </DropdownMenuContent>

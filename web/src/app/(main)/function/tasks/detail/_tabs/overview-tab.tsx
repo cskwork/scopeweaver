@@ -29,6 +29,7 @@ import { Switch } from "@/components/ui/switch";
 import { useI18n } from "@/i18n";
 import { getIntlLocale, translate as swt } from "@/i18n/runtime";
 import { api } from "@/lib/api";
+import { coveragePoll, taskSummary, usageTotals } from "@/lib/task-summary";
 import type {
   AssetInterceptKind,
   AssetInterceptRule,
@@ -41,6 +42,8 @@ import type {
   TaskNode,
   TaskScopeRow,
 } from "@/lib/types";
+
+import { TaskStatusSummary } from "./task-status-summary";
 
 // Compact token counts, e.g. 12345 to 12.3k and 2000000 to 2M.
 function fmtTokens(n: number): string {
@@ -123,6 +126,11 @@ function StatCard({
 }
 
 export function OverviewTab({ taskId }: { taskId: string }) {
+  // Keep fetched counters and asynchronous responses scoped to this one task.
+  return <TaskOverview key={taskId} taskId={taskId} />;
+}
+
+function TaskOverview({ taskId }: { taskId: string }) {
   "use no memo";
   const { t: swt, locale: swLocale } = useI18n();
 
@@ -372,6 +380,7 @@ export function OverviewTab({ taskId }: { taskId: string }) {
   React.useEffect(() => {
     let cancelled = false;
     let loading = false;
+    const coverageRequest = coveragePoll(api.taskCoverage, setCoverage);
 
     const load = async () => {
       if (loading) return;
@@ -400,18 +409,9 @@ export function OverviewTab({ taskId }: { taskId: string }) {
         setStats(statsResp);
         setIntents(intentsResp);
         setFindings(findingsResp);
-        // coverage is independent + may 503 when no asset store — fetch separately so
-        // its failure never blocks the others.
-        api
-          .taskCoverage(taskId)
-          .then((c) => {
-            if (!cancelled) setCoverage(c);
-          })
-          .catch(() => {
-            // A transient coverage failure is retried by the next poll.
-          });
+        void coverageRequest.refresh(taskResp);
       } catch {
-        // transient errors are ignored; the next poll will retry
+        if (!cancelled) coverageRequest.reset();
       } finally {
         loading = false;
       }
@@ -430,6 +430,7 @@ export function OverviewTab({ taskId }: { taskId: string }) {
     }, 3000);
     return () => {
       cancelled = true;
+      coverageRequest.cancel();
       clearInterval(timer);
     };
   }, [taskId, loadScope, loadTokens, loadGoals, loadConstraints]);
@@ -439,20 +440,11 @@ export function OverviewTab({ taskId }: { taskId: string }) {
   const blocked = intents.filter((i) => i.state === "blocked");
   const taskFindings = findings.filter((f) => f.task_id === taskId);
   const goalsPct = task?.goals_total ? Math.round(((task.goals_met ?? 0) / task.goals_total) * 100) : 0;
-  // Token totals across models for the summary card header.
-  const tokenTotals = modelTokens.reduce(
-    (acc, m) => {
-      acc.input += m.input_tokens;
-      acc.output += m.output_tokens;
-      acc.cacheRead += m.cache_read_tokens;
-      acc.cacheWrite += m.cache_write_tokens;
-      // Reasoning is a subset of output; shown beside it, never added to it.
-      acc.reasoning += m.reasoning_tokens ?? 0;
-      acc.calls += m.calls;
-      return acc;
-    },
-    { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, reasoning: 0, calls: 0 },
-  );
+  const tokenTotals = usageTotals(modelTokens);
+  const summary = task && task.id === taskId ? taskSummary(task, coverage) : null;
+  const fraction = summary?.coverage;
+  const percent =
+    fraction && fraction.state !== "unknown" ? Math.floor((fraction.reviewed * 100) / fraction.total) : null;
 
   return (
     <div className="flex flex-col gap-4">
@@ -472,6 +464,7 @@ export function OverviewTab({ taskId }: { taskId: string }) {
             <div className="text-xs font-medium text-muted-foreground">{swt("interface.m0523")}</div>
             <p className="text-sm whitespace-pre-wrap break-words">{task?.goal?.trim() || "—"}</p>
           </div>
+          {summary && <TaskStatusSummary summary={summary} />}
         </CardContent>
       </Card>
       {/* Manage task objectives. Additions/edits notify the planner and reactivate the task; deletion only notifies. Objectives are final verifiable outcomes, not attack steps or reconnaissance actions. */}
@@ -731,13 +724,15 @@ export function OverviewTab({ taskId }: { taskId: string }) {
           <CardContent className="flex flex-col gap-3">
             <div className="flex items-baseline gap-3">
               <span className="text-2xl font-semibold tabular-nums">
-                {coverage.pct != null ? Math.round(coverage.pct * 100) + "%" : "—"}
+                {percent != null ? percent + "%" : swt("interface.m1377")}
               </span>
-              <span className="text-muted-foreground text-sm">
-                {swt("interface.m0622")} {coverage.tested} {swt("interface.m0623")} {coverage.denominator}
-              </span>
+              {percent != null && (
+                <span className="text-muted-foreground text-sm">
+                  {swt("interface.m0622")} {coverage.tested} {swt("interface.m0623")} {coverage.denominator}
+                </span>
+              )}
             </div>
-            {coverage.pct != null && <Progress value={Math.round(coverage.pct * 100)} />}
+            {percent != null && <Progress value={percent} />}
             {coverage.by_type.length > 0 && (
               <div className="flex flex-wrap gap-1.5 text-xs">
                 {coverage.by_type.map((b) => (
@@ -753,7 +748,7 @@ export function OverviewTab({ taskId }: { taskId: string }) {
           </CardContent>
         </Card>
       )}
-      {/* LLM tokens grouped by model from llm_records, requiring LLM recording. */}
+      {/* LLM usage grouped by model. Reads and writes are already part of input. */}
       <Card>
         <CardHeader>
           <CardTitle className="flex flex-wrap items-center gap-2 text-base">
@@ -786,12 +781,17 @@ export function OverviewTab({ taskId }: { taskId: string }) {
                   <span className="font-semibold">{fmtTokens(tokenTotals.cacheRead)}</span>
                 </span>
                 <span className="tabular-nums">
+                  <span className="text-muted-foreground">{swt("app.cacheWrites")} </span>
+                  <span className="font-semibold">{fmtTokens(tokenTotals.cacheWrite)}</span>
+                </span>
+                <span className="tabular-nums">
                   <span className="text-muted-foreground">{swt("interface.m0177")}</span>
                   <span className="font-semibold text-emerald-500">
                     {cacheHitRate(tokenTotals.cacheRead, tokenTotals.input)}
                   </span>
                 </span>
               </div>
+              <p className="text-muted-foreground text-xs">{swt("app.cacheHint")}</p>
               {/* Per-model details. */}
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
@@ -803,6 +803,7 @@ export function OverviewTab({ taskId }: { taskId: string }) {
                       <th className="py-1.5 pr-3 text-right font-medium">{swt("interface.m0136")}</th>
                       <th className="py-1.5 pr-3 text-right font-medium">{swt("app.reasoningInOutput")}</th>
                       <th className="py-1.5 pr-3 text-right font-medium">{swt("interface.m0137")}</th>
+                      <th className="py-1.5 pr-3 text-right font-medium">{swt("app.cacheWrites")}</th>
                       <th className="py-1.5 text-right font-medium">{swt("interface.m0629")}</th>
                     </tr>
                   </thead>
@@ -819,6 +820,7 @@ export function OverviewTab({ taskId }: { taskId: string }) {
                           {fmtTokens(m.reasoning_tokens ?? 0)}
                         </td>
                         <td className="py-1.5 pr-3 text-right tabular-nums">{fmtTokens(m.cache_read_tokens)}</td>
+                        <td className="py-1.5 pr-3 text-right tabular-nums">{fmtTokens(m.cache_write_tokens)}</td>
                         <td className="py-1.5 text-right tabular-nums text-emerald-500">
                           {cacheHitRate(m.cache_read_tokens, m.input_tokens)}
                         </td>

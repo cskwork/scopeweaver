@@ -83,10 +83,9 @@ mostradas en las conversaciones se expanden para mostrar todos los detalles. La 
 reutilizando el componente y tema originales.
 
 Busque registros por comando, motivo, regla coincidente, ID de tarea o `#número de registro`, y
-acótelos por estado, origen de la decisión y fecha de solicitud. **Exportar** guarda todos los registros
-coincidentes, no solo la página visible, en CSV o JSON. El archivo contiene los parámetros y resultados
-registrados de las herramientas, así que protéjalo igual que el propio registro de auditoría. La misma
-exportación está disponible en `GET /api/intercept/export?format=csv|json`.
+acótelos por estado, origen de la decisión y fecha de solicitud. **Exportar** guarda todas las coincidencias en CSV o JSON. El resumen solo incluye identificadores, fechas, estados, origen y responsable de la decisión. El detalle puede contener parámetros, motivos y resultados confidenciales. La API conserva el detalle por defecto. Para pedir el resumen, añada `&view=summary` a `GET /api/intercept/export?format=csv|json`. Antes de compartir el archivo, compruebe que la respuesta incluya `X-ScopeWeaver-Export: summary`.
+
+El resumen de la tarea distingue el estado de la cobertura registrada. Puede descargar el estado actual en JSON. Si se desconoce el total o el motivo de finalización, se indica expresamente. La entrada por modelo incluye lecturas y escrituras en caché. Los datos de uso no incluyen precios.
 
 Cada registro indica quién lo resolvió: una persona, una regla, un modelo, un tiempo agotado o una cancelación.
 En los registros anteriores a este campo se indica «desconocido» si no se puede deducir. Hay una sola cuenta de
@@ -317,10 +316,12 @@ un `NEXT_PUBLIC_SSE_BASE` explícitamente vacío selecciona el mismo origen.
 ## Actualización
 
 > Las actualizaciones solo sustituyen el programa; los datos permanecen. Se conservan el volumen Postgres `pgdata`, `./data`
-> (jwt.key / SQLite / …) y `./skills`. **Las migraciones de base de datos se ejecutan
+> (SQLite / …) y `./skills`. **Las migraciones de base de datos se ejecutan
 > automáticamente**: `scopeweaver` vuelve a ejecutar `schema.sql` idempotentemente en cada inicio (incluidos `ADD COLUMN` /
 > `CREATE INDEX IF NOT EXISTS`), por lo que «reiniciar es migrar». Aun así, haz copia de `./data` y la base de datos
 > antes de actualizar.
+>
+> Copia el directorio de datos configurado con sus adjuntos en el mismo momento. Guarda la configuración y las claves por separado en una copia protegida. Por defecto, `jwt.key` está junto al ejecutable.
 
 ### Opción 1: actualización con un clic en la aplicación (recomendada)
 

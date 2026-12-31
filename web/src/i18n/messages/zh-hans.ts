@@ -70,6 +70,24 @@ export const app: Record<keyof typeof appSource, string> = {
   approvalsExportScope: "{count} 条匹配记录",
   approvalsExportCSV: "用于电子表格的 CSV",
   approvalsExportJSON: "包含完整审计详情的 JSON",
+  approvalsSummary: "摘要 · ID、日期、状态和决定来源",
+  approvalsSummaryCSV: "摘要 CSV",
+  approvalsSummaryJSON: "摘要 JSON",
+  approvalsFull: "详细导出 · 包含敏感字段",
+  approvalsFullCSV: "详细 CSV",
+  approvalsConfirm: "下载 {count} 条匹配记录的详情吗？参数、原因和结果可能含有敏感信息。",
+  approvalsSummaryUnavailable: "服务器未确认导出的是摘要，未保存文件。",
+  accountMenu: "账户菜单",
+  stopReason: "停止原因",
+  stopFailed: "任务失败",
+  stopLimit: "已达到时限",
+  pausedSummary: "已暂停",
+  coverageLabel: "已记录的覆盖情况",
+  incompleteFraction: "部分 · {count}/{total}",
+  completeFraction: "全部已记录 · {count}/{total}",
+  summaryDownload: "下载状态 JSON",
+  cacheWrites: "缓存写入",
+  cacheHint: "输入已包含缓存读写。用量记录中没有单价，费用未知。",
 };
 
 import type { en as commonSource } from "./common.ts";
@@ -3496,4 +3514,9 @@ export const settings: Record<keyof typeof settingsSource, string> = {
   updateLocalOnly:
     "已开启仅本地 LLM 网络，因此无法检查或下载更新。这是有意为之，并非连接问题。当前版本和回滚仍然可用；如需检查更新，请关闭仅本地模式。",
   judgeLoadFailed: "无法加载已保存的审批设置，为避免用默认值覆盖，已禁用保存。",
+  backupTitle: "更新前的准备",
+  backupDatabase: "暂停写入后备份 PostgreSQL。",
+  backupFiles: "在同一时间点复制配置的数据目录，包括附件。",
+  backupSecrets: "单独备份配置文件和密钥并妥善保管。默认情况下，jwt.key 与可执行文件在同一目录。",
+  rollbackScope: "启动时可能会迁移数据库。回滚只还原旧版程序。恢复数据需要两份备份。",
 };

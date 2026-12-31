@@ -98,7 +98,8 @@ test("every shipped catalog is complete and preserves placeholders and rich tags
   // + 3 unfinished-worker soft-delete fragments (#62)
   // + 2 Cheaper Inference template keys (providers.cheaperInference, providers.cheaperInferenceHelp).
   // + 7 labels for who settled an approval, + 2 demo task limits, - 2 retired demo strings.
-  assert.equal(Object.keys(catalogs.en).length, 3330);
+  // 18 status, account, cache and approval labels plus five recovery messages.
+  assert.equal(Object.keys(catalogs.en).length, 3353);
   assert.deepEqual(catalogLocales.sort(), [...LOCALES].sort());
   assert.deepEqual(Object.keys(catalogs).sort(), [...LOCALES].sort());
   for (const locale of LOCALES) checkCatalog(catalogs.en, catalogs[locale], locale);

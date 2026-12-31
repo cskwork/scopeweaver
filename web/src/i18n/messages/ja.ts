@@ -73,6 +73,25 @@ export const app: Record<keyof typeof appSource, string> = {
   approvalsExportScope: "一致する記録 {count} 件",
   approvalsExportCSV: "表計算ソフト用 CSV",
   approvalsExportJSON: "監査情報をすべて含む JSON",
+  approvalsSummary: "概要 · ID、日時、状態、判定元",
+  approvalsSummaryCSV: "概要 CSV",
+  approvalsSummaryJSON: "概要 JSON",
+  approvalsFull: "詳細出力 · 機密情報を含む項目があります",
+  approvalsFullCSV: "詳細 CSV",
+  approvalsConfirm:
+    "一致する {count} 件の詳細をダウンロードしますか？パラメーター、理由、結果に機密情報が含まれる場合があります。",
+  approvalsSummaryUnavailable: "サーバーから概要出力の確認が取れないため、ファイルを保存しませんでした。",
+  accountMenu: "アカウントメニュー",
+  stopReason: "停止理由",
+  stopFailed: "タスク失敗",
+  stopLimit: "制限時間に到達",
+  pausedSummary: "一時停止",
+  coverageLabel: "記録上の網羅状況",
+  incompleteFraction: "一部 · {total} 件中 {count} 件",
+  completeFraction: "全件記録済み · {total} 件中 {count} 件",
+  summaryDownload: "状態を JSON で保存",
+  cacheWrites: "キャッシュ書き込み",
+  cacheHint: "入力にはキャッシュの読み書きが含まれます。利用記録に単価がないため費用は不明です。",
 };
 
 import type { en as commonSource } from "./common.ts";
@@ -3608,4 +3627,11 @@ export const settings: Record<keyof typeof settingsSource, string> = {
   updateLocalOnly:
     "LLM のローカル限定接続が有効なため、更新確認とダウンロードは無効です。これは意図した動作で、接続の問題ではありません。現在のバージョンの表示とロールバックは引き続き利用できます。更新を確認するにはローカル限定モードを無効にしてください。",
   judgeLoadFailed: "保存済みの承認設定を読み込めませんでした。既定値で上書きしないよう、保存を無効にしています。",
+  backupTitle: "更新前の確認",
+  backupDatabase: "書き込みを停止して PostgreSQL をバックアップします。",
+  backupFiles: "添付ファイルを含む設定済みのデータディレクトリを同じ時点でコピーします。",
+  backupSecrets:
+    "設定ファイルと鍵は別途安全にバックアップします。既定では jwt.key は実行ファイルと同じ場所にあります。",
+  rollbackScope:
+    "起動時にデータベースが移行されることがあります。ロールバックで戻るのはプログラムだけです。データの復元には両方のバックアップが必要です。",
 };

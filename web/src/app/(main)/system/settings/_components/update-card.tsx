@@ -1,9 +1,5 @@
 "use client";
 
-import { localizedFetch as fetch } from "@/i18n/request";
-
-import { translate as swt } from "@/i18n/runtime";
-import { useI18n } from "@/i18n";
 import * as React from "react";
 
 import {
@@ -21,6 +17,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { useI18n } from "@/i18n";
+import { localizedFetch as fetch } from "@/i18n/request";
 import { api, sseUrl } from "@/lib/api";
 import type { UpdateCheck, UpdateProgress } from "@/lib/types";
 
@@ -43,7 +41,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export function UpdateCard() {
   "use no memo";
-  const { t: swt, rich, locale: swLocale } = useI18n();
+  const { t: swt, rich } = useI18n();
 
   const updateStream = React.useRef<EventSource | null>(null);
   const updateFrom = React.useRef<string | null>(null);
@@ -56,25 +54,28 @@ export function UpdateCard() {
 
   // quiet also controls cache bypass. Automatic entry checks use cache already warmed by the header;
   // manual checks force upstream refresh so new releases appear before cache expiry.
-  const check = React.useCallback((quiet = false) => {
-    setChecking(true);
-    api
-      .checkUpdate(!quiet)
-      .then((r) => {
-        setInfo(r);
-        if (!quiet) {
-          // Strict local-only mode is a deliberate policy, not a failed connection.
-          if (r.local_llm_only) toast.info(swt("settings.updateLocalOnly"));
-          else if (r.error) toast.error(swt("interface.m1589") + r.error);
-          else if (r.has_update) toast.success(swt("interface.m1590", { p0: r.latest }));
-          else if (r.comparable) toast.success(swt("interface.m1591"));
-        }
-      })
-      .catch((e) => {
-        if (!quiet) toast.error(swt("interface.m1589") + (e as Error).message);
-      })
-      .finally(() => setChecking(false));
-  }, [swLocale]);
+  const check = React.useCallback(
+    (quiet = false) => {
+      setChecking(true);
+      api
+        .checkUpdate(!quiet)
+        .then((r) => {
+          setInfo(r);
+          if (!quiet) {
+            // Strict local-only mode is a deliberate policy, not a failed connection.
+            if (r.local_llm_only) toast.info(swt("settings.updateLocalOnly"));
+            else if (r.error) toast.error(swt("interface.m1589") + r.error);
+            else if (r.has_update) toast.success(swt("interface.m1590", { p0: r.latest }));
+            else if (r.comparable) toast.success(swt("interface.m1591"));
+          }
+        })
+        .catch((e) => {
+          if (!quiet) toast.error(swt("interface.m1589") + (e as Error).message);
+        })
+        .finally(() => setChecking(false));
+    },
+    [swt],
+  );
 
   React.useEffect(() => {
     check(true);
@@ -84,29 +85,32 @@ export function UpdateCard() {
   //
   // Require a changed version, not merely connectivity: the old version briefly starts during swapping
   // to install scopeweaver.new and exits again. Connectivity alone would falsely report success.
-  const waitForNewVersion = React.useCallback(async (fromVersion: string) => {
-    setRestarting(true);
-    const deadline = Date.now() + RESTART_TIMEOUT_MS;
-    while (Date.now() < deadline) {
-      await sleep(2000);
-      try {
-        const r = await fetch("/api/health", { cache: "no-store" });
-        if (r.ok) {
-          const j = (await r.json()) as { version?: string };
-          if (j.version && j.version !== fromVersion) {
-            toast.success(swt("interface.m1592", { p0: j.version }));
-            await sleep(800);
-            window.location.reload();
-            return;
+  const waitForNewVersion = React.useCallback(
+    async (fromVersion: string) => {
+      setRestarting(true);
+      const deadline = Date.now() + RESTART_TIMEOUT_MS;
+      while (Date.now() < deadline) {
+        await sleep(2000);
+        try {
+          const r = await fetch("/api/health", { cache: "no-store" });
+          if (r.ok) {
+            const j = (await r.json()) as { version?: string };
+            if (j.version && j.version !== fromVersion) {
+              toast.success(swt("interface.m1592", { p0: j.version }));
+              await sleep(800);
+              window.location.reload();
+              return;
+            }
           }
+        } catch {
+          // Connection failure during restart is expected; continue polling.
         }
-      } catch {
-        // Connection failure during restart is expected; continue polling.
       }
-    }
-    setRestarting(false);
-    toast.error(swt("interface.m1593"));
-  }, [swLocale]);
+      setRestarting(false);
+      toast.error(swt("interface.m1593"));
+    },
+    [swt],
+  );
 
   // Subscribe to update progress directly; Next /api rewrites buffer SSE events.
   const openStream = React.useCallback(
@@ -140,7 +144,7 @@ export function UpdateCard() {
       };
       return es;
     },
-    [swLocale, waitForNewVersion],
+    [swt, waitForNewVersion],
   );
 
   React.useEffect(() => {
@@ -148,8 +152,11 @@ export function UpdateCard() {
     if (!previous || previous.readyState === EventSource.CLOSED || !updateFrom.current) return;
     previous.close();
     openStream(updateFrom.current);
-  }, [swLocale, openStream]);
+  }, [openStream]);
   React.useEffect(() => () => updateStream.current?.close(), []);
+
+  const checklist = [swt("settings.backupDatabase"), swt("settings.backupFiles"), swt("settings.backupSecrets")];
+  const recovery = swt("settings.rollbackScope");
 
   const doUpdate = () => {
     if (!info || info.local_llm_only) return;
@@ -157,10 +164,14 @@ export function UpdateCard() {
     const ok = window.confirm(
       swt("interface.m1594", { p0: info.latest }) +
         swt("interface.m1595") +
-        (info.mode === "docker"
-          ? swt("interface.m1596") +
-            swt("interface.m1597")
-          : ""),
+        "\n" +
+        swt("settings.backupTitle") +
+        "\n• " +
+        checklist.join("\n• ") +
+        "\n\n" +
+        recovery +
+        "\n" +
+        (info.mode === "docker" ? swt("interface.m1596") + swt("interface.m1597") : ""),
     );
     if (!ok) return;
 
@@ -178,12 +189,7 @@ export function UpdateCard() {
 
   const doRollback = () => {
     if (!info) return;
-    if (
-      !window.confirm(
-        swt("interface.m1600"),
-      )
-    )
-      return;
+    if (!window.confirm(swt("interface.m1600") + "\n\n" + recovery)) return;
     const from = info.current;
     setBusy(true);
     api
@@ -211,7 +217,8 @@ export function UpdateCard() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
           <DownloadIcon className="size-4" />
-          {swt("interface.m1603")}</CardTitle>
+          {swt("interface.m1603")}
+        </CardTitle>
         <CardDescription>{swt("interface.m1604")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -243,7 +250,8 @@ export function UpdateCard() {
               rel="noreferrer"
               className="inline-flex items-center gap-1 text-xs text-muted-foreground underline-offset-4 hover:underline"
             >
-              {swt("interface.m1608")}<ExternalLinkIcon className="size-3" />
+              {swt("interface.m1608")}
+              <ExternalLinkIcon className="size-3" />
             </a>
           )}
         </div>
@@ -256,16 +264,23 @@ export function UpdateCard() {
         )}
 
         {info?.local_llm_only && (
-          <p role="status" className="flex items-start gap-2 rounded-md border bg-muted/40 p-2 text-xs text-muted-foreground">
+          <p
+            role="status"
+            className="flex items-start gap-2 rounded-md border bg-muted/40 p-2 text-xs text-muted-foreground"
+          >
             <ShieldCheckIcon className="mt-0.5 size-3.5 shrink-0" />
-            {swt("settings.updateLocalOnly")}</p>
+            {swt("settings.updateLocalOnly")}
+          </p>
         )}
 
         {info?.error && !info.local_llm_only && (
           <p className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-2 text-xs text-destructive">
             <TriangleAlertIcon className="mt-0.5 size-3.5 shrink-0" />
-            {swt("interface.m1609")}{info.error}
-            {"　"}{swt("interface.m1610")}</p>
+            {swt("interface.m1609")}
+            {info.error}
+            {"　"}
+            {swt("interface.m1610")}
+          </p>
         )}
 
         {info && !info.comparable && info.reason && <p className="text-xs text-muted-foreground">{info.reason}</p>}
@@ -273,45 +288,64 @@ export function UpdateCard() {
         {info?.has_update && info.asset_available === false && (
           <p className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-2 text-xs text-destructive">
             <TriangleAlertIcon className="mt-0.5 size-3.5 shrink-0" />
-            {info.latest} {swt("interface.m1611")}{" "}{info.os}/{info.arch} {swt("interface.m1612")}{" "}{info.asset}{swt("interface.m1613")}</p>
+            {info.latest} {swt("interface.m1611")} {info.os}/{info.arch} {swt("interface.m1612")} {info.asset}
+            {swt("interface.m1613")}
+          </p>
         )}
 
         {info?.has_update && info.asset_available !== false && (
           <p className="text-xs text-muted-foreground">
-            {swt("interface.m1614")}<span className="font-mono">{info.asset}</span>
-            {info.size ? `（${humanSize(info.size)}）` : ""}{swt("interface.m1615")}</p>
+            {swt("interface.m1614")}
+            <span className="font-mono">{info.asset}</span>
+            {info.size ? `（${humanSize(info.size)}）` : ""}
+            {swt("interface.m1615")}
+          </p>
         )}
 
         {info && !info.has_update && info.comparable && !info.error && (
           <p className="flex items-center gap-2 text-xs text-muted-foreground">
             <CheckCircle2Icon className="size-3.5 text-emerald-600" />
-            {swt("interface.m1616")}</p>
+            {swt("interface.m1616")}
+          </p>
         )}
 
         {info?.mode === "docker" && info.has_update && (
           <p className="text-xs text-muted-foreground">
-            {swt("interface.m1617")}<span className="font-mono"> docker compose up -d </span>
-            {swt("interface.m1618")}<span className="font-mono"> docker compose up -d --build scopeweaver</span>。
+            {swt("interface.m1617")}
+            <span className="font-mono"> docker compose up -d </span>
+            {swt("interface.m1618")}
+            <span className="font-mono"> docker compose up -d --build scopeweaver</span>。
           </p>
         )}
+
+        <details className="rounded-lg border bg-muted/30 px-3 py-2 text-sm" data-update-backup="">
+          <summary className="cursor-pointer font-medium">{swt("settings.backupTitle")}</summary>
+          <ul className="my-2 list-disc space-y-1 ps-5">
+            {checklist.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+          <p className="text-muted-foreground">{recovery}</p>
+        </details>
 
         {showProgress && (
           <div className="space-y-1.5">
             <Progress value={pct} className={downloading ? undefined : "animate-pulse"} />
-            <p className="text-xs text-muted-foreground">
-              {restarting ? swt("interface.m1619") : progress?.message}
-            </p>
+            <p className="text-xs text-muted-foreground">{restarting ? swt("interface.m1619") : progress?.message}</p>
           </div>
         )}
 
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={() => check(false)} disabled={checking || busy || restarting}>
             <RefreshCwIcon className={checking ? "size-4 animate-spin" : "size-4"} />
-            {swt("interface.m1620")}</Button>
+            {swt("interface.m1620")}
+          </Button>
           <Button
             size="sm"
             onClick={doUpdate}
-            disabled={busy || restarting || info?.local_llm_only || !info?.has_update || info?.asset_available === false}
+            disabled={
+              busy || restarting || info?.local_llm_only || !info?.has_update || info?.asset_available === false
+            }
           >
             <DownloadIcon className="size-4" />
             {info?.has_update ? swt("interface.m1621", { p0: info.latest }) : swt("interface.m1622")}
@@ -319,12 +353,14 @@ export function UpdateCard() {
           {info?.has_backup && (
             <Button variant="ghost" size="sm" onClick={doRollback} disabled={busy || restarting}>
               <RotateCcwIcon className="size-4" />
-              {swt("interface.m1623")}</Button>
+              {swt("interface.m1623")}
+            </Button>
           )}
         </div>
 
         <p className="text-xs text-muted-foreground">
-          {rich("settings.updateLauncher", {}, { code: (text) => <code className="font-mono">{text}</code> })}</p>
+          {rich("settings.updateLauncher", {}, { code: (text) => <code className="font-mono">{text}</code> })}
+        </p>
       </CardContent>
     </Card>
   );

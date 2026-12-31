@@ -81,9 +81,9 @@ cards shown inside conversations all expand to show full detail. The presentatio
 reusing the upstream component and theme.
 
 Search the records by command, reason, matched rule, task ID or `#record number`, and narrow them by
-status, decision source and request date. **Export** saves every matching record, not only the page on
-screen, as CSV or JSON. The file contains the recorded tool parameters and results, so handle it like
-the audit trail itself. The same export is available at `GET /api/intercept/export?format=csv|json`.
+status, decision source and request date. **Export** saves all matches as CSV or JSON. Choose a summary to include only record IDs, timestamps, statuses, decision sources and who settled each request. A detailed export can contain sensitive parameters, reasons and results. The API keeps detailed output by default. Add `&view=summary` to `GET /api/intercept/export?format=csv|json` for a summary. Check that the response includes `X-ScopeWeaver-Export: summary` before sharing a file.
+
+A task's Overview shows its status and recorded coverage separately. Download the status JSON for this snapshot. Missing totals and unrecorded stop reasons stay unknown. The model table shows cache reads and writes within input. Prices are unavailable from this usage data.
 
 Each record states who settled it: a person, a rule, a model, a timeout or a cancellation. Records made before
 this field existed say so when it cannot be worked out. There is one administrator account, so no personal name
@@ -313,10 +313,12 @@ an explicit empty `NEXT_PUBLIC_SSE_BASE` selects the same origin.
 ## Updating
 
 > Updates swap the program only; your data stays put. The Postgres volume `pgdata`, `./data`
-> (jwt.key / SQLite / …), and `./skills` are all preserved. **Database migrations run on their
+> (SQLite / …), and `./skills` are all preserved. **Database migrations run on their
 > own** — `scopeweaver` re-runs `schema.sql` idempotently on every start (including `ADD COLUMN` /
 > `CREATE INDEX IF NOT EXISTS`), so "restart is migrate." Still, back up `./data` and the database
 > before upgrading.
+>
+> Copy the configured data directory, including attachments, at the same point in time. Keep configuration and keys in a separate protected backup. By default, `jwt.key` is beside the executable.
 
 ### Option 1: in-app one-click update (recommended)
 

@@ -65,8 +65,9 @@
 <a id="asset-sync-scopesentry"></a>
 
 可按命令、原因、匹配规则、任务 ID 或 `#记录编号` 搜索记录，并按状态、决策来源和请求日期缩小范围。
-**导出**会将所有符合条件的记录（而不只是当前页）保存为 CSV 或 JSON。文件包含已记录的工具参数和结果，请像对待审计记录一样妥善保管。
-也可通过 `GET /api/intercept/export?format=csv|json` 执行相同的导出。
+**导出**可将全部匹配记录保存为 CSV 或 JSON。摘要仅包含记录 ID、时间、状态、决定来源及最终决定者。详情可能含有敏感参数、原因和结果。API 默认返回详情。如需摘要，请在 `GET /api/intercept/export?format=csv|json` 后追加 `&view=summary`。分享文件前，请确认响应中包含 `X-ScopeWeaver-Export: summary`。
+
+任务概览会分别显示状态和已记录的覆盖情况，可下载当前状态的 JSON 文件。总数或停止原因未记录时显示为未知。模型用量表中的输入已包含缓存读写。用量记录不含价格。
 
 每条记录都会注明由谁决定：人、规则、模型、超时或取消。此字段出现之前的记录若无法判断，会显示为未知。只有一个管理员账户，
 因此不保存人名。记录不会自动过期；删除对话时，属于该对话的审批记录也会删除。控制台不能修改记录，也不能更改已完成的决定，
@@ -269,7 +270,9 @@ location / {
 
 ## 更新
 
-> 更新只置换程序，数据会保留。Postgres 磁碟区 `pgdata`、`./data`（jwt.key／SQLite 等）及 `./skills` 都不会移除。**数据库迁移会自动运行**：`scopeweaver` 每次启动都会幂等地重新运行 `schema.sql`（包括 `ADD COLUMN`／`CREATE INDEX IF NOT EXISTS`），因此「重启即迁移」。升级前仍请备份 `./data` 与数据库。
+> 更新只置换程序，数据会保留。Postgres 磁碟区 `pgdata`、`./data`（SQLite 等）及 `./skills` 都不会移除。**数据库迁移会自动运行**：`scopeweaver` 每次启动都会幂等地重新运行 `schema.sql`（包括 `ADD COLUMN`／`CREATE INDEX IF NOT EXISTS`），因此「重启即迁移」。升级前仍请备份 `./data` 与数据库。
+>
+> 在同一时间点复制配置的数据目录，包括附件。 单独备份配置文件和密钥并妥善保管。默认情况下，`jwt.key` 与可执行文件在同一目录。
 
 <a id="option-1-in-app-one-click-update-recommended"></a>
 

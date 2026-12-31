@@ -1,7 +1,5 @@
 "use client";
 
-import { translate as swt } from "@/i18n/runtime";
-import { useI18n } from "@/i18n";
 import { useState } from "react";
 
 import { Check, KeyRound, LogOut } from "lucide-react";
@@ -11,9 +9,12 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useI18n } from "@/i18n";
+import { translate as swt } from "@/i18n/runtime";
 import { auth } from "@/lib/auth";
 import { cn, getInitials } from "@/lib/utils";
 
@@ -21,7 +22,9 @@ import { ChangePasswordDialog } from "./change-password-dialog";
 
 export function AccountSwitcher({
   users,
+  version,
 }: {
+  readonly version: string;
   readonly users: ReadonlyArray<{
     readonly id: string;
     readonly name: string;
@@ -49,10 +52,16 @@ export function AccountSwitcher({
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Avatar className="size-8 rounded-lg">
-            <AvatarImage src={activeUser.avatar || undefined} alt={activeUser.name} />
-            <AvatarFallback>{getInitials(activeUser.name)}</AvatarFallback>
-          </Avatar>
+          <button
+            type="button"
+            aria-label={swt("app.accountMenu")}
+            className="shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            <Avatar className="size-8 rounded-lg">
+              <AvatarImage src={activeUser.avatar || undefined} alt="" />
+              <AvatarFallback>{getInitials(activeUser.name)}</AvatarFallback>
+            </Avatar>
+          </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent className="min-w-56 space-y-1 rounded-lg" side="bottom" align="end" sideOffset={4}>
           {users.map((user) => (
@@ -69,7 +78,9 @@ export function AccountSwitcher({
                 </Avatar>
                 <div className="grid min-w-0 flex-1 text-left text-sm leading-tight">
                   <span className="truncate font-semibold">{user.name}</span>
-                  <span className="truncate text-xs capitalize">{user.role === "operator" ? swt("app.operator") : user.role}</span>
+                  <span className="truncate text-xs capitalize">
+                    {user.role === "operator" ? swt("app.operator") : user.role}
+                  </span>
                 </div>
                 <span
                   className={cn(
@@ -82,13 +93,20 @@ export function AccountSwitcher({
               </div>
             </DropdownMenuItem>
           ))}
+          {version && (
+            <DropdownMenuLabel className="break-all font-normal text-muted-foreground text-xs md:hidden">
+              {swt("app.versionLabel", { version })}
+            </DropdownMenuLabel>
+          )}
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={() => setPwOpen(true)}>
             <KeyRound />
-            {swt("interface.m0053")}</DropdownMenuItem>
+            {swt("interface.m0053")}
+          </DropdownMenuItem>
           <DropdownMenuItem onClick={handleLogout} className="text-destructive focus:text-destructive">
             <LogOut />
-            {swt("interface.m0054")}</DropdownMenuItem>
+            {swt("interface.m0054")}
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
       <ChangePasswordDialog open={pwOpen} onOpenChange={setPwOpen} />

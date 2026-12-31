@@ -187,6 +187,13 @@ export const settings: Record<keyof typeof settingsSource, string> = {
     "Las comprobaciones de actualizaciones y las descargas están desactivadas porque la red LLM exclusivamente local está activada. Es intencionado, no un problema de conexión. La versión actual y la reversión siguen disponibles; desactiva el modo exclusivamente local para buscar actualizaciones.",
   judgeLoadFailed:
     "No se pudieron cargar los ajustes de aprobación guardados; se ha desactivado el guardado para evitar sobrescribirlos con valores predeterminados.",
+  backupTitle: "Antes de actualizar",
+  backupDatabase: "Pausa las escrituras y guarda una copia de PostgreSQL.",
+  backupFiles: "Copia el directorio de datos configurado con sus adjuntos en el mismo momento.",
+  backupSecrets:
+    "Guarda la configuración y las claves por separado en una copia protegida. Por defecto, jwt.key está junto al ejecutable.",
+  rollbackScope:
+    "El inicio puede migrar la base de datos. La reversión solo recupera el programa anterior. Para recuperar los datos se necesitan ambas copias.",
 };
 
 import type { en as englishSource } from "./english.ts";
@@ -3631,6 +3638,26 @@ export const app: Record<keyof typeof appSource, string> = {
   approvalsExportScope: "{count} registros coincidentes",
   approvalsExportCSV: "CSV para hojas de cálculo",
   approvalsExportJSON: "JSON con todo el detalle de auditoría",
+  approvalsSummary: "Resumen · ID, fechas, estado y origen de la decisión",
+  approvalsSummaryCSV: "Resumen en CSV",
+  approvalsSummaryJSON: "Resumen en JSON",
+  approvalsFull: "Exportación detallada · incluye campos privados",
+  approvalsFullCSV: "Detalle en CSV",
+  approvalsConfirm:
+    "¿Descargar los detalles de {count} registros coincidentes? Los parámetros, motivos y resultados pueden contener datos confidenciales.",
+  approvalsSummaryUnavailable: "El servidor no confirmó la exportación del resumen. No se guardó ningún archivo.",
+  accountMenu: "Menú de cuenta",
+  stopReason: "Motivo de finalización",
+  stopFailed: "Falló la tarea",
+  stopLimit: "Se alcanzó el límite de tiempo",
+  pausedSummary: "En pausa",
+  coverageLabel: "Cobertura registrada",
+  incompleteFraction: "Parcial · {count} de {total}",
+  completeFraction: "Todo registrado · {count} de {total}",
+  summaryDownload: "Descargar estado en JSON",
+  cacheWrites: "Escrituras en caché",
+  cacheHint:
+    "La entrada incluye las lecturas y escrituras en caché. Se desconoce el coste porque el registro de uso no incluye los precios.",
 };
 
 import type { en as commonSource } from "./common.ts";

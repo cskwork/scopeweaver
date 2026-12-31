@@ -70,6 +70,24 @@ export const app: Record<keyof typeof appSource, string> = {
   approvalsExportScope: "{count} 筆符合的記錄",
   approvalsExportCSV: "用於試算表的 CSV",
   approvalsExportJSON: "包含完整稽核詳情的 JSON",
+  approvalsSummary: "摘要 · ID、日期、狀態與決定來源",
+  approvalsSummaryCSV: "摘要 CSV",
+  approvalsSummaryJSON: "摘要 JSON",
+  approvalsFull: "詳細匯出 · 包含敏感欄位",
+  approvalsFullCSV: "詳細 CSV",
+  approvalsConfirm: "要下載 {count} 筆符合條件的紀錄詳情嗎？參數、原因與結果可能含有敏感資訊。",
+  approvalsSummaryUnavailable: "伺服器未確認匯出的是摘要，未儲存檔案。",
+  accountMenu: "帳號選單",
+  stopReason: "停止原因",
+  stopFailed: "工作失敗",
+  stopLimit: "已達時間上限",
+  pausedSummary: "已暫停",
+  coverageLabel: "已記錄的涵蓋情況",
+  incompleteFraction: "部分 · {count}/{total}",
+  completeFraction: "全部已記錄 · {count}/{total}",
+  summaryDownload: "下載狀態 JSON",
+  cacheWrites: "快取寫入",
+  cacheHint: "輸入已包含快取讀寫。用量紀錄沒有單價，費用未知。",
 };
 
 import type { en as commonSource } from "./common.ts";
@@ -3496,4 +3514,9 @@ export const settings: Record<keyof typeof settingsSource, string> = {
   updateLocalOnly:
     "已開啟僅本地 LLM 網路，因此無法檢查或下載更新。這是有意為之，並非連線問題。目前版本和復原仍然可用；如需檢查更新，請關閉僅本地模式。",
   judgeLoadFailed: "無法載入已儲存的核准設定，為避免用預設值覆蓋，已停用儲存。",
+  backupTitle: "更新前的準備",
+  backupDatabase: "暫停寫入後備份 PostgreSQL。",
+  backupFiles: "在同一時間點複製設定的資料目錄，包括附件。",
+  backupSecrets: "請另外備份設定檔與金鑰並妥善保管。預設情況下，jwt.key 與執行檔位於同一個目錄。",
+  rollbackScope: "啟動時可能會移轉資料庫。回復舊版只會還原程式。復原資料需要兩份備份。",
 };

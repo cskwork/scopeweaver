@@ -1,5 +1,7 @@
 import { cloneDemoFixture } from "@/i18n/demo-fixture";
 import { translate as swt } from "@/i18n/runtime";
+
+import { approvalSummary } from "../approval-filter";
 // Mock router maps method/path to static lib/mock/data fixtures.
 // Unmatched routes return safe defaults ([] / {} / {ok:true}) to keep pages available.
 // api.ts http() enters here only when NEXT_PUBLIC_MOCK=1.
@@ -2586,13 +2588,30 @@ function route(m: string, path: string, seg: string[], q: URLSearchParams, b: Re
     return mockInterceptPending.find((p) => p.id === Number(seg[2])) ?? null;
   if (path === "/intercept/export" && m === "GET") {
     const rows = filterMockApprovals(q, q.get("task_id") ?? "");
+    const cell = (value: unknown) => `"${String(value ?? "").replaceAll('"', '""')}"`;
+    if (q.get("view") === "summary") {
+      const summary = rows.map(approvalSummary);
+      if (q.get("format") === "json") return JSON.stringify(summary, null, 2);
+      return [
+        [
+          "ID",
+          swt("interface.m2107"),
+          swt("interface.m2108"),
+          swt("common.status"),
+          swt("interface.m2149"),
+          swt("app.decidedBy"),
+        ]
+          .map(cell)
+          .join(","),
+        ...summary.map((row) => Object.values(row).map(cell).join(",")),
+      ].join("\n");
+    }
     if (q.get("format") === "json")
       return JSON.stringify(
         rows.map((row) => ({ ...row, audit: mockInterceptDetails[row.id] ?? null })),
         null,
         2,
       );
-    const cell = (value: unknown) => `"${String(value ?? "").replaceAll('"', '""')}"`;
     return [
       "ID,Requested at,Decided at,Status,Tool,Parameters,Matched rule,Reason,Task,Agent,Decided by",
       ...rows.map((r) =>
