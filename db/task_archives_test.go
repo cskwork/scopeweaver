@@ -490,7 +490,8 @@ func TestAdvanceIDSequences(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := advanceIDSequences(tx); err != nil {
+	snapshot := &TaskArchiveSnapshot{Tables: map[string]json.RawMessage{"tasks": json.RawMessage(`[{"id":1}]`)}}
+	if err := advanceIDSequences(tx, snapshot); err != nil {
 		t.Fatal(err)
 	}
 	if err := tx.Commit(); err != nil {
@@ -509,7 +510,7 @@ func TestAdvanceIDSequences(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := advanceIDSequences(tx2); err != nil {
+	if err := advanceIDSequences(tx2, snapshot); err != nil {
 		t.Fatal(err)
 	}
 	if err := tx2.Commit(); err != nil {
@@ -522,5 +523,264 @@ func TestAdvanceIDSequences(t *testing.T) {
 	defer func() { _ = d.DeleteTask(after.ID) }()
 	if after.ID <= next.ID {
 		t.Fatalf("expected later task id %d > previous %d (sequence moved backwards)", after.ID, next.ID)
+	}
+}
+
+// A private schema keeps deliberately lagging sequences separate from other
+// database tests. Restoring one archive must never edit a neighbouring table.
+func TestArchiveSequenceIsolationAndRollback(t *testing.T) {
+	d, err := Open(testDSN(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	tx, err := d.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback()
+	for _, stmt := range []string{
+		"CREATE SCHEMA archive_sequence_fixture",
+		"SET LOCAL search_path = archive_sequence_fixture",
+		"CREATE TABLE tasks(id bigserial PRIMARY KEY)",
+		"CREATE TABLE side_question_requests(ordinal bigserial UNIQUE)",
+		"CREATE TABLE unrelated_records(id bigserial PRIMARY KEY)",
+		"INSERT INTO tasks(id) VALUES (8)",
+		"INSERT INTO side_question_requests(ordinal) VALUES (42)",
+		"INSERT INTO unrelated_records(id) VALUES (9077)",
+		"SAVEPOINT before_advance",
+	} {
+		if _, err := tx.Exec(stmt); err != nil {
+			t.Fatal(err)
+		}
+	}
+	check := func(name string, want int64, called bool) {
+		t.Helper()
+		var value int64
+		var used bool
+		if err := tx.QueryRow("SELECT last_value, is_called FROM "+name).Scan(&value, &used); err != nil {
+			t.Fatal(err)
+		}
+		if value != want || used != called {
+			t.Errorf("%s: last_value=%d is_called=%v, want %d/%v", name, value, used, want, called)
+		}
+	}
+	snapshot := &TaskArchiveSnapshot{Tables: map[string]json.RawMessage{
+		"tasks":                  json.RawMessage(`[{"id":8}]`),
+		"side_question_requests": json.RawMessage(`[{"ordinal":42}]`),
+		"unrelated_records":      json.RawMessage(`[{"id":9077}]`),
+	}}
+	if err := advanceIDSequences(tx, snapshot); err != nil {
+		t.Fatal(err)
+	}
+	check("unrelated_records_id_seq", 1, false)
+	var ordinal int64
+	if err := tx.QueryRow("INSERT INTO side_question_requests DEFAULT VALUES RETURNING ordinal").Scan(&ordinal); err != nil {
+		t.Fatal(err)
+	}
+	if ordinal <= 42 {
+		t.Errorf("got ordinal %d after restoring 42", ordinal)
+	}
+	if _, err := tx.Exec("ROLLBACK TO SAVEPOINT before_advance"); err != nil {
+		t.Fatal(err)
+	}
+	check("tasks_id_seq", 1, false)
+	check("unrelated_records_id_seq", 1, false)
+}
+
+// The remap of an occupied asset ID needs a fresh ID before the rest of the
+// archive has been written. It must not consume a later explicit archive ID.
+func TestRestoreArchiveAssetsReservesIncomingIDs(t *testing.T) {
+	d, err := Open(testDSN(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	tx, err := d.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback()
+	for _, stmt := range []string{
+		"CREATE SCHEMA archive_asset_fixture",
+		"SET LOCAL search_path = archive_asset_fixture",
+		"CREATE TABLE assets(id bigserial PRIMARY KEY, type text, domain text UNIQUE, task_ids bigint[])",
+		"INSERT INTO assets (id,type,domain) VALUES (7,'root_domain','existing.example')",
+		"SELECT setval('assets_id_seq',4)",
+	} {
+		if _, err := tx.Exec(stmt); err != nil {
+			t.Fatal(err)
+		}
+	}
+	raw := json.RawMessage(`[{"id":5,"type":"root_domain","domain":"five.example"},{"id":7,"type":"root_domain","domain":"new.example"},{"id":8,"type":"root_domain","domain":"eight.example"}]`)
+	ids, _, err := restoreArchiveAssets(tx, 1, raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ids[5] != 5 || ids[7] <= 8 || ids[8] != 8 {
+		t.Fatalf("unexpected asset IDs: %v", ids)
+	}
+}
+
+// A primary key claimed by another task must not silently discard scope.
+// Replaying an identical natural key, however, remains idempotent.
+func TestRestoreTaskScopesRejectsForeignIDCollision(t *testing.T) {
+	d, err := Open(testDSN(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	first, err := d.CreateTaskWithOptions("first", "", TaskCreateOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.DeleteTask(first.ID)
+	second, err := d.CreateTaskWithOptions("second", "", TaskCreateOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.DeleteTask(second.ID)
+	tx, err := d.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback()
+	var row []byte
+	if err := tx.QueryRow(`INSERT INTO task_scope(task_id,kind,value) VALUES ($1,'keyword','fixture') RETURNING row_to_json(task_scope)`, first.ID).Scan(&row); err != nil {
+		t.Fatal(err)
+	}
+	raw := []byte("[" + string(row) + "]")
+	if _, err := restoreTaskScopes(tx, raw); err != nil {
+		t.Fatalf("identical scope: %v", err)
+	}
+	rows, err := decodeArchiveRows(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows[0]["task_id"] = second.ID
+	conflicting, err := json.Marshal(rows)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := restoreTaskScopes(tx, conflicting); err == nil {
+		t.Fatal("scope lost to unrelated primary key collision")
+	}
+}
+
+// Force both possible writer orders. The peer must wait before nextval,
+// not on a conflicting uncommitted key after having consumed its ID.
+func TestArchiveSequenceWriterOrdering(t *testing.T) {
+	dsn := testDSN(t)
+	d, err := Open(dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	for _, order := range []string{"writer-first", "restore-first", "reverse-order"} {
+		t.Run(order, func(t *testing.T) {
+			schema := fmt.Sprintf("archive_order_%d", time.Now().UnixNano())
+			if _, err := d.Exec("CREATE SCHEMA " + schema); err != nil {
+				t.Fatal(err)
+			}
+			defer func() {
+				if _, err := d.Exec("DROP SCHEMA " + schema + " CASCADE"); err != nil {
+					t.Error(err)
+				}
+			}()
+			for _, table := range []string{"activity", "llm_records", "unrelated", "explorations", "exploration_nodes"} {
+				if _, err := d.Exec("CREATE TABLE " + schema + "." + table + " (id bigserial PRIMARY KEY)"); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if _, err := d.Exec("SELECT setval('" + schema + ".activity_id_seq',41)"); err != nil {
+				t.Fatal(err)
+			}
+			restore, restorePID := openTaskDeleteTestDB(t, dsn)
+			peer, peerPID := openTaskDeleteTestDB(t, dsn)
+			for _, c := range []*DB{restore, peer} {
+				if _, err := c.Exec("SET search_path=" + schema); err != nil {
+					t.Fatal(err)
+				}
+			}
+			snapshot := &TaskArchiveSnapshot{
+				Tables:         map[string]json.RawMessage{"activity": json.RawMessage(`[{"id":42},{"id":43}]`), "llm_records": json.RawMessage(`[]`)},
+				StreamedTables: map[string]string{"llm_records": TaskArchiveLLMRecordsPath},
+				DataCounts:     map[string]int64{"llm_records": 2},
+			}
+			tx, err := restore.Begin()
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer tx.Rollback()
+			done := make(chan error, 1)
+			if order == "writer-first" || order == "reverse-order" {
+				first, err := peer.Begin()
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer first.Rollback()
+				statement := "INSERT INTO activity(id) VALUES(40)"
+				if order == "reverse-order" {
+					snapshot.Tables["explorations"] = json.RawMessage(`[{"id":1}]`)
+					snapshot.Tables["exploration_nodes"] = json.RawMessage(`[{"id":1}]`)
+					statement = "INSERT INTO explorations DEFAULT VALUES"
+				}
+				if _, err = first.Exec(statement); err != nil {
+					t.Fatal(err)
+				}
+				go func() { done <- lockArchiveSequenceTables(tx, snapshot) }()
+				if err := waitForTaskDeleteBlock(d, restorePID, done); err != nil {
+					t.Fatal(err)
+				}
+				if order == "reverse-order" {
+					// CreateTask writes these tables in dependency order. No
+					// partial lock set may prevent it from finishing.
+					if _, err := first.Exec("INSERT INTO exploration_nodes DEFAULT VALUES"); err != nil {
+						t.Fatal(err)
+					}
+				}
+				if err := first.Commit(); err != nil {
+					t.Fatal(err)
+				}
+				if err := waitForTaskDeleteResult(done); err != nil {
+					t.Fatal(err)
+				}
+			} else if err := lockArchiveSequenceTables(tx, snapshot); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := tx.Exec("INSERT INTO activity(id) VALUES (42),(43)"); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := insertArchiveJSONSequenceRows(tx, "llm_records", strings.NewReader(`{"id":2} {"id":91}`)); err != nil {
+				t.Fatal(err)
+			}
+			var next int64
+			go func() { done <- peer.QueryRow("INSERT INTO activity DEFAULT VALUES RETURNING id").Scan(&next) }()
+			if err := waitForTaskDeleteBlock(d, peerPID, done); err != nil {
+				t.Fatal(err)
+			}
+			var seq int64
+			if err := tx.QueryRow("SELECT last_value FROM activity_id_seq").Scan(&seq); err != nil || seq != 41 {
+				t.Fatalf("writer consumed ID before restore committed: last=%d err=%v", seq, err)
+			}
+			if _, err := d.Exec("INSERT INTO " + schema + ".unrelated DEFAULT VALUES"); err != nil {
+				t.Fatal(err)
+			}
+			if err := advanceIDSequences(tx, snapshot); err != nil {
+				t.Fatal(err)
+			}
+			if err := tx.Commit(); err != nil {
+				t.Fatal(err)
+			}
+			if err := waitForTaskDeleteResult(done); err != nil {
+				t.Fatal(err)
+			}
+			if next != 44 {
+				t.Fatalf("writer got %d, want 44", next)
+			}
+			if err := peer.QueryRow("INSERT INTO llm_records DEFAULT VALUES RETURNING id").Scan(&next); err != nil || next != 92 {
+				t.Fatalf("streamed rows next=%d err=%v", next, err)
+			}
+		})
 	}
 }

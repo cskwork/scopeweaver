@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"github.com/cskwork/scopeweaver/locale"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"io"
 	"strconv"
 	"strings"
@@ -193,6 +194,11 @@ func (d *DB) restoreTaskArchive(
 	if err := coordinateWithSchemaMigration(tx); err != nil {
 		return nil, err
 	}
+	// Take the writer locks before any row locks or explicit IDs. Otherwise
+	// an insert can wait on a restored key while we wait on its table lock.
+	if err := lockArchiveSequenceTables(tx, snapshot); err != nil {
+		return nil, err
+	}
 	var taskID, expID int64
 	var state string
 	if err := tx.QueryRow(`SELECT archive.task_id,task.exploration_id,archive.state
@@ -306,7 +312,7 @@ WHERE archive.id=$1 FOR UPDATE OF archive,task`, archiveID).Scan(&taskID, &expID
 	if err := restoreInterceptRows(tx, remappedTables["intercept_pending"]); err != nil {
 		return nil, err
 	}
-	if err := advanceIDSequences(tx); err != nil {
+	if err := advanceIDSequences(tx, snapshot); err != nil {
 		return nil, err
 	}
 	warningsRaw, _ := json.Marshal(warnings)
@@ -459,13 +465,23 @@ func restoreArchiveAssets(tx *sql.Tx, taskID int64, raw json.RawMessage) (map[in
 	if err != nil {
 		return nil, nil, err
 	}
+	var highest int64
+	for _, row := range rows {
+		id, ok := jsonInt64(row["id"])
+		if !ok || id <= 0 {
+			return nil, nil, locale.NewError("archived asset has invalid id")
+		}
+		highest = max(highest, id)
+	}
+	if highest > 0 {
+		if err := advanceArchiveSequence(tx, "assets", "id", highest); err != nil {
+			return nil, nil, err
+		}
+	}
 	mapping := make(map[int64]int64, len(rows))
 	warnings := []string{}
 	for _, row := range rows {
-		oldID, ok := jsonInt64(row["id"])
-		if !ok || oldID <= 0 {
-			return nil, nil, locale.NewError("archived asset has invalid id")
-		}
+		oldID, _ := jsonInt64(row["id"])
 		if companyID, ok := jsonInt64(row["company_id"]); ok && companyID > 0 && !rowExists(tx, "companies", companyID) {
 			row["company_id"] = nil
 			row["company_source"] = "explicit"
@@ -645,18 +661,28 @@ func restoreTaskScopes(tx *sql.Tx, raw json.RawMessage) ([]string, error) {
 	}
 	warnings := []string{}
 	kept := make([]map[string]any, 0, len(rows))
+	var highest int64
 	for _, row := range rows {
 		if companyID, ok := jsonInt64(row["company_id"]); ok && companyID > 0 && !rowExists(tx, "companies", companyID) {
 			warnings = append(warnings, locale.Text(locale.ServerDefault(), "Company %d was deleted; linked scope skipped", companyID))
 			continue
 		}
+		id, _ := jsonInt64(row["id"])
+		highest = max(highest, id)
 		kept = append(kept, row)
 	}
 	if len(kept) == 0 {
 		return warnings, nil
 	}
+	if err := advanceArchiveSequence(tx, "task_scope", "id", highest); err != nil {
+		return nil, err
+	}
+	// Preserve the natural-key deduplication from uq_task_scope_v2. A
+	// primary key taken by another task must abort the entire restore.
 	encoded, _ := json.Marshal(kept)
-	_, err = tx.Exec(`INSERT INTO task_scope SELECT * FROM json_populate_recordset(NULL::task_scope,$1::json) ON CONFLICT DO NOTHING`, string(encoded))
+	_, err = tx.Exec(`INSERT INTO task_scope SELECT * FROM json_populate_recordset(NULL::task_scope,$1::json)
+    ON CONFLICT (task_id, kind, (COALESCE(domain,'')), (COALESCE(net::text,'')),
+                 (COALESCE(company_id,0)), (COALESCE(value,''))) DO NOTHING`, string(encoded))
 	return warnings, err
 }
 
@@ -728,45 +754,105 @@ func restoreInterceptRows(tx *sql.Tx, raw json.RawMessage) error {
 	return err
 }
 
-// advanceIDSequences moves each table's id sequence past its largest id.
-// Restored rows keep their archived ids; without this the next insert in a
-// database that never held them would collide. It never moves a sequence
-// backwards.
-func advanceIDSequences(tx *sql.Tx) error {
-	rows, err := tx.Query(`SELECT c.relname, s.oid::regclass::text
-FROM pg_class s
-JOIN pg_depend d ON d.classid = 'pg_class'::regclass AND d.objid = s.oid
-  AND d.refclassid = 'pg_class'::regclass AND d.deptype IN ('a', 'i')
-JOIN pg_class c ON c.oid = d.refobjid
-JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum = d.refobjsubid
-WHERE s.relkind = 'S' AND a.attname = 'id' AND c.relkind IN ('r', 'p')
-  AND c.relnamespace = current_schema()::regnamespace`)
+// Keep a single, ordered list for both locking and sequence repair. Never
+// use table names supplied by an archive. Streamed records have no inline rows.
+func archiveSequenceTables(snapshot *TaskArchiveSnapshot) []string {
+	var tables []string
+	for _, table := range []string{
+		"activity", "assets", "exploration_nodes", "explorations", "finding_traffic_bindings",
+		"findings", "intercept_pending", "llm_records", "llm_usage", "side_question_requests",
+		"skill_usage", "task_constraints", "task_scope", "tasks", "tool_usage",
+	} {
+		raw := bytes.TrimSpace(snapshot.Tables[table])
+		inline := len(raw) > 0 && !bytes.Equal(raw, []byte("[]")) && !bytes.Equal(raw, []byte("null"))
+		streamed := table == "llm_records" && snapshot.StreamedTables[table] != "" && snapshot.DataCounts[table] > 0
+		if inline || streamed {
+			tables = append(tables, table)
+		}
+	}
+	return tables
+}
+
+// Ordinary transactions can write several tables in a different order. Never
+// wait with a partial lock set: roll back just the locks, wait on the single
+// busy table, then retry the set. No archive rows have been written yet.
+func lockArchiveSequenceTables(tx *sql.Tx, snapshot *TaskArchiveSnapshot) error {
+	tables := archiveSequenceTables(snapshot)
+	if len(tables) == 0 {
+		return nil
+	}
+	if _, err := tx.Exec("SAVEPOINT archive_locks"); err != nil {
+		return err
+	}
+	const rollback = "ROLLBACK TO SAVEPOINT archive_locks"
+retry:
+	for retries := 0; ; retries++ {
+		for _, table := range tables {
+			lock := "LOCK TABLE " + table + " IN SHARE ROW EXCLUSIVE MODE"
+			_, err := tx.Exec(lock + " NOWAIT")
+			if err == nil {
+				continue
+			}
+			var pgErr *pgconn.PgError
+			if !errors.As(err, &pgErr) || pgErr.Code != "55P03" || retries >= len(tables) {
+				return locale.Errorf("list id sequences: %w", err)
+			}
+			for _, stmt := range []string{rollback, lock, rollback} {
+				if _, err := tx.Exec(stmt); err != nil {
+					return locale.Errorf("list id sequences: %w", err)
+				}
+			}
+			continue retry
+		}
+		_, err := tx.Exec("RELEASE SAVEPOINT archive_locks")
+		return err
+	}
+}
+
+func advanceIDSequences(tx *sql.Tx, snapshot *TaskArchiveSnapshot) error {
+	for _, table := range archiveSequenceTables(snapshot) {
+		// These reserve their incoming IDs before conflict handling.
+		if table == "assets" || table == "task_scope" {
+			continue
+		}
+		column := "id"
+		if table == "side_question_requests" {
+			column = "ordinal"
+		}
+		if err := advanceArchiveSequence(tx, table, column, 0); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Both identifiers come from the fixed archive list above. PostgreSQL returns
+// the properly quoted, schema-qualified sequence name for a serial column.
+func advanceArchiveSequence(tx *sql.Tx, table, column string, reserved int64) error {
+	var sequence sql.NullString
+	if err := tx.QueryRow(`SELECT pg_get_serial_sequence($1,$2)`, table, column).Scan(&sequence); err != nil {
+		return locale.Errorf("list id sequences: %w", err)
+	}
+	if !sequence.Valid {
+		return nil
+	}
+	relation := pgx.Identifier{table}.Sanitize()
+	query := fmt.Sprintf(`SELECT high + 1
+        FROM (SELECT GREATEST(MAX(%s), $1::bigint) AS high FROM %s) ids, %s
+        WHERE high > last_value OR (high = last_value AND NOT is_called)`,
+		pgx.Identifier{column}.Sanitize(), relation, sequence.String)
+	var next int64
+	err := tx.QueryRow(query, reserved).Scan(&next)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
 	if err != nil {
-		return locale.Errorf("list id sequences: %w", err)
+		return locale.Errorf("advance %s id sequence: %w", table, err)
 	}
-	type idSequence struct {
-		table string
-		seq   string
-	}
-	var sequences []idSequence
-	for rows.Next() {
-		var table, seq string
-		if err := rows.Scan(&table, &seq); err != nil {
-			rows.Close()
-			return locale.Errorf("list id sequences: %w", err)
-		}
-		sequences = append(sequences, idSequence{table: table, seq: seq})
-	}
-	if err := rows.Close(); err != nil {
-		return locale.Errorf("list id sequences: %w", err)
-	}
-	for _, s := range sequences {
-		quoted := pgx.Identifier{s.table}.Sanitize()
-		stmt := fmt.Sprintf(`SELECT setval($1, m) FROM (SELECT MAX(id) AS m FROM %s) t
-WHERE m IS NOT NULL AND m >= (SELECT CASE WHEN is_called THEN last_value + 1 ELSE last_value END FROM %s)`, quoted, s.seq)
-		if _, err := tx.Exec(stmt, s.seq); err != nil {
-			return locale.Errorf("advance %s id sequence: %w", s.table, err)
-		}
+	// RESTART participates in the restore transaction. A later failure must
+	// roll back the reservation along with the restored rows.
+	if _, err := tx.Exec(fmt.Sprintf("ALTER SEQUENCE %s RESTART WITH %d", sequence.String, next)); err != nil {
+		return locale.Errorf("advance %s id sequence: %w", table, err)
 	}
 	return nil
 }
