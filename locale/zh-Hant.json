@@ -1848,6 +1848,8 @@
   "request or response; defaults to response": "request 或 response；預設為 response",
   "request_id must be 1-128 letters, digits, hyphens, underscores, dots, or colons": "request_id 必須是 1-128 位字母、數字、-、_、. 或 :",
   "restore %s: %w": "恢復 %s：%w",
+  "list id sequences: %w": "列出 ID 序列：%w",
+  "advance %s id sequence: %w": "推進 %s 的 ID 序列：%w",
   "restore destination already exists: %s": "恢復目標已存在：%s",
   "restore finding traffic: %w": "恢復發現流量：%w",
   "restore llm_records: %w": "恢復 llm_records：%w",

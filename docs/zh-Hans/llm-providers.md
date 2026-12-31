@@ -246,6 +246,7 @@ GLM-5.3 一律思考，因此本测量不涵盖关闭思考的影响。
 **提示词缓存：**
 
 - Claude：planner、worker、main-agent、chat（含 report writer）现在一律标记系统提示词与其前工具结构可缓存。其他含系统提示词但无边界的 Anthropic 请求（目标配置、对话／图摘要、侧问准备、审批裁决）会标记完整系统提示词。低于模型最小可缓存长度时，即使标记也不缓存。各不同系统提示词首次写入以输入价 1.25× 计费；有效期内后续呼叫依缓存价读取。Worker 提示词依意图不同，每个意图写一次。标记位置经测试验证；**真实节省未验证**，因无 Claude 密钥。
+- 对于 Anthropic 格式的 Messages 请求，如果标记数量未达上限，系统还会在最后一条消息中最后一个可缓存的内容块上添加 `cache_control`，请求所配置的提供商临时缓存截至该位置的对话。兼容网关可能忽略此标记。如果对话在缓存复用前结束，写入缓存可能会增加费用。仅验证了请求格式。
 - DeepSeek、Kimi、Z.ai 自动缓存前缀；DeepSeek／Kimi 文件说明 Anthropic 兼容端点忽略区块标记。OpenAI、Qwen、OpenRouter（DeepSeek Flash）也自动缓存相同前缀。
 - 测试确认三种云端格式中，同一会话连续工具回合保持相同系统提示词与工具结构，仅附加历史。压缩、收尾、新解锁延后工具会变更前缀。自定义提示词模板若用 `{{.Now}}`，每次运行都改变系统提示词。
 
@@ -441,6 +442,7 @@ ScopeWeaver 看不到 Ollama 后续行为。**Ollama 可将请求转发至云端
 | `API_KEY` | Anthropic／OpenAI 必填，除非基础明确本地；Ollama 为选用令牌 |
 | `CONTEXT_WINDOW_K`, `MAX_TOKENS`, `KEEP_ALIVE`, `MAX_CONCURRENT` | 上述控制 |
 | `THINKING_TYPE`, `REASONING_EFFORT`, `STREAM` | 既有推理与流式选项 |
+| `HEADER_TIMEOUT_SECONDS`, `IDLE_TIMEOUT_SECONDS` | 等待响应头或单次读取响应正文的超时时间（秒）。两项默认值均为 300，设为 `0` 可关闭相应限制。只有在传递首个事件之前且请求仍有效时，才可尝试下一个配置文件。 |
 
 政策变量：`SCOPEWEAVER_LOCAL_LLM_ONLY`／`ARTEX_LOCAL_LLM_ONLY`，以及逗号分隔的 `SCOPEWEAVER_LOCAL_LLM_ALLOWED_CIDRS`／`ARTEX_LOCAL_LLM_ALLOWED_CIDRS`。
 

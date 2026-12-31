@@ -275,6 +275,8 @@ func init() {
 	Register("%w: restore snapshot identity/state mismatch", "%w: restore snapshot identity/state mismatch", "%w: 복원 스냅샷 식별 정보/상태가 일치하지 않습니다")
 	Register("restore task row: expected one row: %w", "restore task row: expected one row: %w", "작업 행 복원: 한 행이 필요합니다: %w")
 	Register("restore %s: %w", "restore %s: %w", "%s 복원 실패: %w")
+	Register("list id sequences: %w", "list id sequences: %w", "ID 시퀀스 목록 조회 실패: %w")
+	Register("advance %s id sequence: %w", "advance %s id sequence: %w", "%s ID 시퀀스 이동 실패: %w")
 	Register("restore finding traffic: %w", "restore finding traffic: %w", "취약점 트래픽 복원 실패: %w")
 	Register("restore llm_records: %w", "restore llm_records: %w", "llm_records 복원 실패: %w")
 	Register("restore llm_records: row count %d does not match manifest %d", "restore llm_records: row count %d does not match manifest %d", "llm_records 복원: 행 수 %d이(가) 매니페스트의 %d과(와) 다릅니다")

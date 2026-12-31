@@ -4,12 +4,17 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"iter"
+	"net/http"
+	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/Autumn-27/norma/llm"
+	"github.com/cskwork/scopeweaver/llmnet"
 )
 
 // fakeProv is a scripted provider: script[i] is what the i-th call yields —
@@ -250,6 +255,34 @@ func TestShouldFailoverByStatus(t *testing.T) {
 	}
 }
 
+// A header or idle timeout from the shared llmnet transport is a member fault:
+// it must fail over (and count toward softTripAfter), even though net/http's
+// "timeout awaiting response headers" error itself errors.Is DeadlineExceeded.
+// A bare per-call cap (DeadlineExceeded with the parent alive) is a budget, not
+// a member fault, and must NOT fail over. A cancelled parent never fails over.
+func TestShouldFailoverOnTransportTimeouts(t *testing.T) {
+	header := fmt.Errorf("%w: %v", llmnet.ErrHeaderTimeout,
+		fmt.Errorf("net/http: timeout awaiting response headers"))
+	idle := fmt.Errorf("%w: %v", llmnet.ErrIdleTimeout,
+		fmt.Errorf("read tcp: use of closed network connection"))
+	if !shouldFailover(context.Background(), header) {
+		t.Error("header timeout should fail over")
+	}
+	if !shouldFailover(context.Background(), idle) {
+		t.Error("idle timeout should fail over")
+	}
+	// Bare per-call cap (deadline exceeded, parent alive): budget, not a fault.
+	if shouldFailover(context.Background(), context.DeadlineExceeded) {
+		t.Error("bare DeadlineExceeded should not fail over")
+	}
+	// Parent cancelled: never fail over, even if the wrapped error is a timeout.
+	cancelled, cancel := context.WithCancel(context.Background())
+	cancel()
+	if shouldFailover(cancelled, header) {
+		t.Error("cancelled parent should not fail over")
+	}
+}
+
 func TestHardVsSoftClassification(t *testing.T) {
 	for _, s := range []int{401, 402, 403, 404} {
 		if !isHardFailure(fmt.Errorf("status %d: x", s)) {
@@ -366,5 +399,33 @@ func TestExpiredWindowIsClosed(t *testing.T) {
 	reg.Restore(1, State{Trips: 1, OpenUntil: time.Now().Add(-time.Second)})
 	if reg.IsOpen(1) {
 		t.Fatal("expired window should read as closed")
+	}
+}
+
+// Real provider retries must not spend the entire caller budget on the first
+// profile when the transport already observed a response-header timeout.
+func TestHeaderTimeoutReachesBackupBeforeCallerDeadline(t *testing.T) {
+	var attempts atomic.Int32
+	stalled := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		attempts.Add(1)
+		_, _ = io.Copy(io.Discard, r.Body)
+		<-r.Context().Done()
+	}))
+	defer stalled.Close()
+	client, err := llmnet.NewClientTimeouts("", true, nil, llmnet.Timeouts{ResponseHeader: 100 * time.Millisecond})
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, err := llm.NewProvider(llm.Config{Format: llm.FormatAnthropic, Model: "local", BaseURL: stalled.URL, APIKey: "fixture", HTTPClient: client})
+	if err != nil {
+		t.Fatal(err)
+	}
+	backup := okProv("second", "ok")
+	pool := New([]*Member{member(1, "first", 2, first), member(2, "second", 1, backup)}, nil)
+	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
+	defer cancel()
+	got, err := drain(pool.Stream(ctx, llm.CompletionRequest{Messages: []llm.Message{llm.UserText("hello")}}))
+	if err != nil || got != "ok" || attempts.Load() != 1 || backup.calls != 1 {
+		t.Fatalf("result=%q err=%v requests=%d backup calls=%d", got, err, attempts.Load(), backup.calls)
 	}
 }

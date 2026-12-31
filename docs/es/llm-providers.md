@@ -218,6 +218,7 @@ Un puente `codex exec` ejecutó la plantilla OpenAI (gpt-6-luna, Responses) en u
 **Caché de instrucciones:**
 
 - Claude: ScopeWeaver ahora marca siempre las instrucciones de sistema y esquemas previos de herramientas como almacenables en caché en sesiones de planificador, trabajador, agente principal y chat (incluido redactor). Toda otra solicitud de formato Anthropic con instrucciones de sistema sin límite marcado ahora marca todo el texto: preparación de objetivos, resúmenes de conversaciones/grafos, preparación de preguntas paralelas y juez. Si el texto es menor que el mínimo del modelo no se almacena aun con marcador. El primer uso de cada texto distinto escribe caché a 1.25× el precio de entrada; las llamadas posteriores dentro de su vigencia leen al precio de caché. Las instrucciones de trabajador varían por intención, por lo que cada intención escribe una vez. La posición de marcadores se verifica con pruebas; **el ahorro real no está verificado** (sin clave Claude).
+- En las solicitudes Messages con formato Anthropic, si queda espacio para otra marca, se añade `cache_control` al último bloque apto del último mensaje. Se pide al proveedor configurado que almacene temporalmente en caché la conversación hasta ese punto. Las pasarelas compatibles pueden ignorar la marca. Si la conversación termina antes de reutilizar la caché, la escritura puede aumentar el coste. Solo se verificó el formato de la solicitud.
 - DeepSeek, Kimi y Z.ai almacenan prefijos automáticamente. DeepSeek y Kimi documentan que sus endpoints compatibles con Anthropic ignoran marcadores de bloque. OpenAI, Qwen y OpenRouter (DeepSeek Flash) también almacenan prefijos coincidentes automáticamente.
 - Las pruebas confirman que turnos consecutivos de herramientas en una sesión conservan instrucciones de sistema y esquemas iguales y solo añaden historial en los tres formatos de nube. La compresión, cierre y herramientas diferidas recién desbloqueadas cambian el prefijo. Una plantilla editada con `{{.Now}}` cambia las instrucciones en cada ejecución.
 
@@ -379,6 +380,7 @@ ScopeWeaver no puede ver qué hace después un servidor Ollama. **Ollama puede r
 | `API_KEY` | Obligatoria para Anthropic/OpenAI salvo URL base explícitamente local; token opcional para Ollama |
 | `CONTEXT_WINDOW_K`, `MAX_TOKENS`, `KEEP_ALIVE`, `MAX_CONCURRENT` | Controles descritos arriba |
 | `THINKING_TYPE`, `REASONING_EFFORT`, `STREAM` | Opciones existentes de razonamiento y transmisión |
+| `HEADER_TIMEOUT_SECONDS`, `IDLE_TIMEOUT_SECONDS` | Segundos de espera de las cabeceras o de una lectura bloqueada del cuerpo. Cada límite es de 300 s por defecto. El valor `0` desactiva el límite correspondiente. Solo se puede probar otro perfil antes del primer evento y mientras la solicitud siga activa. |
 
 Variables de política: `SCOPEWEAVER_LOCAL_LLM_ONLY` / `ARTEX_LOCAL_LLM_ONLY` y `SCOPEWEAVER_LOCAL_LLM_ALLOWED_CIDRS` / `ARTEX_LOCAL_LLM_ALLOWED_CIDRS` separados por comas.
 
