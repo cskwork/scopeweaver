@@ -1,8 +1,10 @@
+// Modified by ScopeWeaver on 2027-01-01: respect transport errors that prohibit a same-endpoint retry.
 package llm
 
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -40,7 +42,10 @@ func doStream(ctx context.Context, cfg Config, url string, body []byte, setHeade
 		retryable := false
 		switch {
 		case err != nil:
-			retryable = ctx.Err() == nil // transient network error (not cancellation)
+			// Transport timeouts with a dedicated budget can opt out so an
+			// outer provider pool still has time to try another member.
+			var policy interface{ SkipRetry() bool }
+			retryable = ctx.Err() == nil && (!errors.As(err, &policy) || !policy.SkipRetry())
 		case isRetryableStatus(resp.StatusCode):
 			retryable = true
 		}

@@ -4,13 +4,17 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"iter"
+	"net/http"
+	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
-	"github.com/cskwork/scopeweaver/llmnet"
 	"github.com/Autumn-27/norma/llm"
+	"github.com/cskwork/scopeweaver/llmnet"
 )
 
 // fakeProv is a scripted provider: script[i] is what the i-th call yields —
@@ -395,5 +399,33 @@ func TestExpiredWindowIsClosed(t *testing.T) {
 	reg.Restore(1, State{Trips: 1, OpenUntil: time.Now().Add(-time.Second)})
 	if reg.IsOpen(1) {
 		t.Fatal("expired window should read as closed")
+	}
+}
+
+// Real provider retries must not spend the entire caller budget on the first
+// profile when the transport already observed a response-header timeout.
+func TestHeaderTimeoutReachesBackupBeforeCallerDeadline(t *testing.T) {
+	var attempts atomic.Int32
+	stalled := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		attempts.Add(1)
+		_, _ = io.Copy(io.Discard, r.Body)
+		<-r.Context().Done()
+	}))
+	defer stalled.Close()
+	client, err := llmnet.NewClientTimeouts("", true, nil, llmnet.Timeouts{ResponseHeader: 100 * time.Millisecond})
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, err := llm.NewProvider(llm.Config{Format: llm.FormatAnthropic, Model: "local", BaseURL: stalled.URL, APIKey: "fixture", HTTPClient: client})
+	if err != nil {
+		t.Fatal(err)
+	}
+	backup := okProv("second", "ok")
+	pool := New([]*Member{member(1, "first", 2, first), member(2, "second", 1, backup)}, nil)
+	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
+	defer cancel()
+	got, err := drain(pool.Stream(ctx, llm.CompletionRequest{Messages: []llm.Message{llm.UserText("hello")}}))
+	if err != nil || got != "ok" || attempts.Load() != 1 || backup.calls != 1 {
+		t.Fatalf("result=%q err=%v requests=%d backup calls=%d", got, err, attempts.Load(), backup.calls)
 	}
 }

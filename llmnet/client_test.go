@@ -535,3 +535,49 @@ func TestIdleReadDoesNotFireOnSteadyStream(t *testing.T) {
 		t.Fatalf("read %d lines, want 30", lines)
 	}
 }
+
+func TestIdleTimeoutExcludesReaderBackpressure(t *testing.T) {
+	reader, writer := io.Pipe()
+	defer writer.Close()
+	body := &idleBody{ReadCloser: reader, idle: 40 * time.Millisecond, cancel: func() { _ = reader.Close() }}
+	defer body.Close()
+	// The caller is processing an earlier event. No read is blocked.
+	time.Sleep(100 * time.Millisecond)
+	go func() { _, _ = writer.Write([]byte("ok")) }()
+	buf := make([]byte, 2)
+	if _, err := io.ReadFull(body, buf); err != nil || string(buf) != "ok" {
+		t.Fatalf("slow consumer lost a responsive stream: %q err=%v", buf, err)
+	}
+}
+
+func TestIdleTimeoutInterruptsGzipHeader(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Encoding", "gzip")
+		w.WriteHeader(200)
+		w.(http.Flusher).Flush()
+		<-r.Context().Done()
+	}))
+	defer srv.Close()
+	client, err := NewClientTimeouts("", true, nil, Timeouts{Idle: 100 * time.Millisecond})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, srv.URL, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if !resp.Uncompressed {
+		t.Fatal("fixture must use the transport gzip reader")
+	}
+	_, err = io.ReadAll(resp.Body)
+	if !errors.Is(err, ErrIdleTimeout) || ctx.Err() != nil {
+		t.Fatalf("read=%v parent=%v", err, ctx.Err())
+	}
+}

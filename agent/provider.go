@@ -22,16 +22,16 @@ import (
 	"strings"
 	"time"
 
-	runtimeconfig "github.com/cskwork/scopeweaver/config"
-	"github.com/cskwork/scopeweaver/llmnet"
-	"github.com/cskwork/scopeweaver/llmrec"
-	"github.com/cskwork/scopeweaver/ollama"
-	"github.com/cskwork/scopeweaver/opencodesdk"
 	"github.com/Autumn-27/norma/agentcore"
 	"github.com/Autumn-27/norma/compaction"
 	"github.com/Autumn-27/norma/llm"
 	acperm "github.com/Autumn-27/norma/permission"
 	"github.com/Autumn-27/norma/transcript"
+	runtimeconfig "github.com/cskwork/scopeweaver/config"
+	"github.com/cskwork/scopeweaver/llmnet"
+	"github.com/cskwork/scopeweaver/llmrec"
+	"github.com/cskwork/scopeweaver/ollama"
+	"github.com/cskwork/scopeweaver/opencodesdk"
 )
 
 // Config describes the LLM backend resolved from the environment.
@@ -518,6 +518,9 @@ func (t quotaAwareTransport) RoundTrip(req *http.Request) (*http.Response, error
 	}
 	body, readErr := io.ReadAll(resp.Body)
 	_ = resp.Body.Close()
+	if errors.Is(readErr, llmnet.ErrIdleTimeout) {
+		return nil, readErr
+	}
 	resp.Body = io.NopCloser(bytes.NewReader(body))
 	resp.ContentLength = int64(len(body))
 	if readErr != nil {
@@ -608,7 +611,8 @@ func envSeconds(suffix string) (int64, bool) {
 		return 0, false
 	}
 	n, err := strconv.ParseInt(raw, 10, 64)
-	if err != nil || n < 0 {
+	const maxSeconds = (1<<63 - 1) / int64(time.Second)
+	if err != nil || n < 0 || n > maxSeconds {
 		log.Printf("agent: ignoring invalid SCOPEWEAVER_LLM_%s=%q", suffix, raw)
 		return 0, false
 	}

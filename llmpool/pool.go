@@ -11,8 +11,8 @@ import (
 	"strings"
 	"sync/atomic"
 
-	"github.com/cskwork/scopeweaver/llmnet"
 	"github.com/Autumn-27/norma/llm"
+	"github.com/cskwork/scopeweaver/llmnet"
 )
 
 // Member is one LLM profile in the chain, already built into a provider (wrapped

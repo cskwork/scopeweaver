@@ -20,9 +20,8 @@ import (
 
 // Timeouts bounds the LLM HTTP transport. ResponseHeader is how long to wait
 // for the response header after the request has been written; Idle is the
-// maximum gap between successive reads of the response body — an SSE wedge
-// detector: a stream that stops delivering bytes is torn down. A zero value
-// disables the respective knob.
+// maximum time a response-body read may block. Processing time between
+// reads does not count. A zero value disables the respective timeout.
 type Timeouts struct {
 	ResponseHeader time.Duration
 	Idle           time.Duration
@@ -32,13 +31,16 @@ type Timeouts struct {
 // normal, so these are wedge detectors, not latency SLOs.
 var DefaultTimeouts = Timeouts{ResponseHeader: 5 * time.Minute, Idle: 5 * time.Minute}
 
-var (
-	// ErrHeaderTimeout wraps a transport error caused by the response-header
-	// deadline expiring.
-	ErrHeaderTimeout = errors.New("llmnet: timeout awaiting response headers")
-	// ErrIdleTimeout wraps a response-body read that stalled past the idle
-	// window and was torn down.
-	ErrIdleTimeout = errors.New("llmnet: idle response read timeout")
+// The transport already spent this profile's wait allowance. Return the
+// error to the pool before retrying the same endpoint.
+type transportTimeout string
+
+func (e transportTimeout) Error() string { return string(e) }
+func (transportTimeout) SkipRetry() bool { return true }
+
+const (
+	ErrHeaderTimeout transportTimeout = "llmnet: timeout awaiting response headers"
+	ErrIdleTimeout   transportTimeout = "llmnet: idle response read timeout"
 )
 
 // IsLocalAddress accepts loopback, RFC1918, and IPv6 unique-local addresses.
@@ -202,75 +204,54 @@ type timeoutTransport struct {
 }
 
 func (t timeoutTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	parent := req.Context()
+	var cancel context.CancelFunc
+	if t.idle > 0 {
+		var ctx context.Context
+		ctx, cancel = context.WithCancel(parent)
+		req = req.WithContext(ctx)
+	}
 	resp, err := t.base.RoundTrip(req)
-	if err != nil {
-		if strings.Contains(err.Error(), "timeout awaiting response headers") {
-			return nil, fmt.Errorf("%w: %v", ErrHeaderTimeout, err)
+	if cancel != nil {
+		if err == nil && resp != nil && resp.Body != nil && resp.Body != http.NoBody {
+			resp.Body = &idleBody{ReadCloser: resp.Body, idle: t.idle, cancel: cancel}
+		} else {
+			cancel()
 		}
-		return resp, err
 	}
-	if t.idle > 0 && resp != nil && resp.Body != nil && resp.Body != http.NoBody {
-		resp.Body = newIdleBody(resp.Body, t.idle)
+	if err != nil && parent.Err() == nil && strings.Contains(err.Error(), "timeout awaiting response headers") {
+		return nil, fmt.Errorf("%w: %v", ErrHeaderTimeout, err)
 	}
-	return resp, nil
+	return resp, err
 }
 
-// idleBody tears down a stalled response body: every Read re-arms a timer that
-// closes the underlying body when it fires, so a stream that stops delivering
-// bytes fails with ErrIdleTimeout instead of blocking the reader forever.
+func (t timeoutTransport) CloseIdleConnections() {
+	if closer, ok := t.base.(interface{ CloseIdleConnections() }); ok {
+		closer.CloseIdleConnections()
+	}
+}
+
+// Bound a blocked read, never the time the caller spends processing data.
+// Cancel the request at the transport: closing a gzip reader can itself wait
+// behind the read that is stuck receiving the gzip header.
 type idleBody struct {
-	body  io.ReadCloser
-	idle  time.Duration
-	mu    sync.Mutex
-	timer *time.Timer
-	fired bool
-}
-
-func newIdleBody(body io.ReadCloser, idle time.Duration) *idleBody {
-	b := &idleBody{body: body, idle: idle}
-	b.arm()
-	return b
-}
-
-func (b *idleBody) arm() {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	if b.timer == nil {
-		b.timer = time.AfterFunc(b.idle, b.timeout)
-	} else {
-		b.timer.Reset(b.idle)
-	}
-}
-
-func (b *idleBody) timeout() {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	b.fired = true
-	b.body.Close()
+	io.ReadCloser
+	idle   time.Duration
+	cancel context.CancelFunc
 }
 
 func (b *idleBody) Read(p []byte) (int, error) {
-	n, err := b.body.Read(p)
-	if err != nil {
-		b.mu.Lock()
-		fired := b.fired
-		b.mu.Unlock()
-		if fired {
-			return n, fmt.Errorf("%w: %v", ErrIdleTimeout, err)
-		}
-		return n, err
+	timer := time.AfterFunc(b.idle, b.cancel)
+	n, err := b.ReadCloser.Read(p)
+	if !timer.Stop() {
+		return n, ErrIdleTimeout
 	}
-	b.arm()
-	return n, nil
+	return n, err
 }
 
 func (b *idleBody) Close() error {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	if b.timer != nil {
-		b.timer.Stop()
-	}
-	return b.body.Close()
+	b.cancel()
+	return b.ReadCloser.Close()
 }
 
 // policyTransport re-evaluates policy before every request, including connection
