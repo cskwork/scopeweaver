@@ -6,6 +6,11 @@ It contains exactly v0.4.3 (`320ae32989da97dd91469bb89164cbfe87d83d5d`)
 plus the upstream Apache-2.0 `LICENSE`: 211 files / 1,293,448 bytes before local
 changes. Original source, tests, module metadata and notices are retained.
 
+ScopeWeaver modified `llm/retry.go` on 2027-01-01 to honor transport errors
+that explicitly opt out of retries on the same endpoint. Header and body-read
+timeouts can then reach the profile pool within the original call budget.
+Other connection and HTTP status retries keep their existing behavior.
+
 ScopeWeaver modified these upstream files on 2026-10-25:
 
 - `harness/streaming.go`, `harness/tools.go`, `harness/rawinput_test.go`: capture
