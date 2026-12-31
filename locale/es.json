@@ -1848,6 +1848,8 @@
   "request or response; defaults to response": "request o response; response por defecto",
   "request_id must be 1-128 letters, digits, hyphens, underscores, dots, or colons": "request_id debe tener entre 1 y 128 letras, dígitos, guiones, guiones bajos, puntos o dos puntos",
   "restore %s: %w": "restaurar %s: %w",
+  "list id sequences: %w": "listar secuencias de ID: %w",
+  "advance %s id sequence: %w": "avanzar la secuencia de ID %s: %w",
   "restore destination already exists: %s": "el destino de restauración ya existe: %s",
   "restore finding traffic: %w": "restaurar tráfico del hallazgo: %w",
   "restore llm_records: %w": "restaurar llm_records: %w",
