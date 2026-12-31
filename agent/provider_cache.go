@@ -34,7 +34,7 @@ func markConversationCache(req *http.Request) error {
 		return nil
 	}
 	raw := []byte(requestBodySnapshot(req))
-	if len(raw) == 0 || bytes.Count(raw, []byte(`"cache_control"`)) >= anthropicMaxCacheBreakpoints {
+	if len(raw) == 0 || atCacheLimit(raw) {
 		return nil
 	}
 	at, ok := conversationCacheOffset(raw)
@@ -45,10 +45,54 @@ func markConversationCache(req *http.Request) error {
 	data = append(data, raw[:at]...)
 	data = append(data, conversationCacheMarker...)
 	data = append(data, raw[at:]...)
+	if req.Body != nil {
+		_ = req.Body.Close()
+	}
 	req.Body = io.NopCloser(bytes.NewReader(data))
 	req.ContentLength = int64(len(data))
 	req.GetBody = func() (io.ReadCloser, error) { return io.NopCloser(bytes.NewReader(data)), nil }
 	return nil
+}
+
+// Only direct block metadata consumes the API allowance. A message can
+// mention "cache_control", and tool inputs and schemas can use that key too.
+func atCacheLimit(raw []byte) bool {
+	// Norma marshals plain field names. Avoid another full decode when even
+	// the count including user-supplied data is below the limit.
+	if bytes.Count(raw, []byte(`"cache_control"`)) < anthropicMaxCacheBreakpoints {
+		return false
+	}
+	type block struct {
+		Marker json.RawMessage `json:"cache_control"`
+	}
+	var body struct {
+		Tools    []block `json:"tools"`
+		System   []block `json:"system"`
+		Messages []struct {
+			Content []block `json:"content"`
+		} `json:"messages"`
+		Marker json.RawMessage `json:"cache_control"`
+	}
+	if json.Unmarshal(raw, &body) != nil {
+		return true
+	}
+	count := 0
+	if body.Marker != nil {
+		count++
+	}
+	add := func(blocks []block) {
+		for _, b := range blocks {
+			if b.Marker != nil {
+				count++
+			}
+		}
+	}
+	add(body.Tools)
+	add(body.System)
+	for _, msg := range body.Messages {
+		add(msg.Content)
+	}
+	return count >= anthropicMaxCacheBreakpoints
 }
 
 // conversationCacheOffset returns the offset of the closing brace of the block

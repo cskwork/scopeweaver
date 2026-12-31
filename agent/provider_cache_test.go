@@ -211,3 +211,17 @@ func TestHTTPClientEnablesConversationCacheForAnthropicFormat(t *testing.T) {
 		}
 	}
 }
+
+// A message value or a nested tool argument can spell "cache_control" without
+// occupying one of the four API breakpoints.
+func TestConversationCacheCountsOnlyBlockMetadata(t *testing.T) {
+	raw := `{"system":[{"type":"text","text":"system","cache_control":{"type":"ephemeral"}}],"messages":[{"role":"assistant","content":[{"type":"tool_use","id":"abc","name":"fixture","input":{"cache_control":"cache_control"}}]},{"role":"user","content":[{"type":"text","text":"cache_control"}]}]}`
+	req := cacheTestRequest(t, "https://api.example.com/v1/messages", raw)
+	if err := markConversationCache(req); err != nil {
+		t.Fatal(err)
+	}
+	got := requestBodySnapshot(req)
+	if _, ok := cacheTestMessages(t, got)[1][0]["cache_control"]; !ok {
+		t.Fatal("message and tool data suppressed the conversation marker")
+	}
+}
