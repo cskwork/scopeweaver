@@ -260,6 +260,16 @@ func TestCloudWorkerToolPrefixAndClaudeTemplate(t *testing.T) {
 			if format == "openai-responses" {
 				historyKey = "input"
 			}
+			if format == "anthropic" {
+				// The conversation cache breakpoint moves to the newest block every
+				// turn; apart from that marker the history must stay byte-identical.
+				for i, wire := range []map[string]json.RawMessage{first, second} {
+					if n := bytes.Count(wire[historyKey], []byte(conversationCacheMarker)); n != 1 {
+						t.Fatalf("turn %d conversation breakpoints=%d want 1: %s", i+1, n, wire[historyKey])
+					}
+					wire[historyKey] = bytes.Replace(wire[historyKey], []byte(conversationCacheMarker), nil, 1)
+				}
+			}
 			var before, after []json.RawMessage
 			if err := json.Unmarshal(first[historyKey], &before); err != nil {
 				t.Fatal(err)
