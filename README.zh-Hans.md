@@ -383,6 +383,8 @@ Claude Code、Codex 与 Pi 可通过[智能体适配器](docs/zh-Hans/agent-adap
 
 **LLM**：`export ANTHROPIC_API_KEY=sk-...`（或 `OPENAI_API_KEY`），或在界面的「LLM 配置」页配置。选用值为 `SCOPEWEAVER_LLM_PROVIDER`／`SCOPEWEAVER_LLM_MODEL`／`SCOPEWEAVER_LLM_BASE_URL`／`SCOPEWEAVER_LLM_PROXY`。Ollama 也接受 `CONTEXT_WINDOW_K`、`MAX_CONCURRENT`、`KEEP_ALIVE` 与 `MAX_TOKENS` 后缀（[完整清单](docs/zh-Hans/llm-providers.md#environment-and-configuration)）。
 
+对于托管或自建的 OpenAI 兼容服务，可通过 `SCOPEWEAVER_LLM_BASE_URL` [指定基础 URL](docs/zh-Hans/llm-providers.md#custom-base-url)。
+
 **并行数**：每个任务的工作智能体数量在「系统配置」配置，默认为 3。
 
 **常用旗标**：`./start.sh -addr :8787 -proxy :8788`（`-addr` 为前端 + API，`-proxy` 为流量捕获代理）。启动脚本会将旗标直接传给 `scopeweaver`。

@@ -369,6 +369,8 @@ Claude Code、Codex、Pi は[エージェントアダプター](docs/ja/agent-ad
 
 **LLM**: `export ANTHROPIC_API_KEY=sk-...`（または `OPENAI_API_KEY`）、あるいは UI の「LLM 設定」で指定します。任意: `SCOPEWEAVER_LLM_PROVIDER` / `SCOPEWEAVER_LLM_MODEL` / `SCOPEWEAVER_LLM_BASE_URL` / `SCOPEWEAVER_LLM_PROXY`。Ollama は `CONTEXT_WINDOW_K`、`MAX_CONCURRENT`、`KEEP_ALIVE`、`MAX_TOKENS` の接尾辞も受け付けます（[全一覧](docs/ja/llm-providers.md#environment-and-configuration)）。
 
+ホスティングサービスや自前の OpenAI 互換サーバーでは、`SCOPEWEAVER_LLM_BASE_URL` で[ベース URL を指定](docs/ja/llm-providers.md#custom-base-url)できます。
+
 **同時実行数**: タスクごとのワークエージェント数は「システム設定」で指定します（既定 3）。
 
 **主なフラグ**: `./start.sh -addr :8787 -proxy :8788`（`-addr` はフロントエンド + API、`-proxy` は通信記録プロキシ）。起動スクリプトはフラグをそのまま `scopeweaver` に渡します。

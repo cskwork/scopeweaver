@@ -270,7 +270,6 @@ Las lecturas de caché se cuentan desde `prompt_tokens_details.cached_tokens`, `
 - El razonamiento es 0 si el proveedor no informa una cifra separada; 0 no demuestra ausencia de razonamiento.
 - Los nombres de campos de uso de búsqueda DeepSeek no están documentados (consulta [Causas conocidas de llamadas adicionales](#causas-conocidas-de-llamadas-adicionales)).
 - Gemini aún no tiene plantilla; necesita actualizar Norma SDK a v0.4.4 (seguimiento).
-- La caché de historial Claude (marcador en el último mensaje) necesita soporte SDK (seguimiento).
 - Modelos OpenRouter que solo respetan `reasoning.effort` unificado pueden ignorar `reasoning_effort` de la plantilla, único formato que envía el SDK (seguimiento).
 
 ## Ollama nativo (inferencia local)
@@ -319,6 +318,8 @@ Aumenta concurrencia solo si el servidor establece `OLLAMA_NUM_PARALLEL` por enc
 - **Precarga:** antes de la primera inferencia nativa, ScopeWeaver llama a `/api/show`, rechaza modelos sin `tools` y carga el modelo con una solicitud `/api/chat` vacía usando `num_ctx` y `keep_alive` del perfil. La precarga ocupa el mismo hueco de concurrencia.
 - **Compresión:** con Ollama nativo y ventana de 64K o menor, se activa al 72% y conserva pares completos de llamada/resultado. Si se activa noa experimental, esta protección tiene prioridad: se omite noa y se emite un aviso. A 32K o menos, la parte de cada salida dada al modelo se limita a 16,384 **bytes** (16 KiB, medidos como `len(s)` del SDK, no caracteres Unicode); por encima de 32K hasta 64K, el límite es 32,768 bytes (32 KiB). La salida completa se conserva en un archivo auxiliar referenciado por el resultado. Los formatos de nube conservan compresión y noa existentes.
 - **Juez de aprobación:** prevalece un perfil de juez seleccionado explícitamente. Si no, se prefiere el perfil nativo real del agente/ejecución de origen (incluido vínculo, grupo o conmutación); origen de nube o ausente usa el activo. Para juez nativo, tiempo predeterminado **90 s** y fallo predeterminado **preguntar**. Prevalecen ajustes guardados; la aprobación de usuario sigue caducando a los 300 segundos con denegación por defecto. La salida nativa se restringe a esquema JSON decision/comment y se valida. El formulario no puede guardar hasta cargar correctamente su configuración del servidor.
+
+<a id="custom-base-url"></a>
 
 ### Servidores genéricos compatibles con OpenAI (vLLM, LM Studio)
 

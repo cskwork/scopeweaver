@@ -427,6 +427,8 @@ LLM» de la interfaz. Opcionales: `SCOPEWEAVER_LLM_PROVIDER` / `SCOPEWEAVER_LLM_
 también acepta los sufijos `CONTEXT_WINDOW_K`, `MAX_CONCURRENT`, `KEEP_ALIVE` y `MAX_TOKENS`
 ([lista completa](docs/es/llm-providers.md#entorno-y-configuración)).
 
+Para un servicio compatible con OpenAI, alojado por terceros o en tu propio servidor, [indica la URL base](docs/es/llm-providers.md#custom-base-url) con `SCOPEWEAVER_LLM_BASE_URL`.
+
 **Concurrencia**: el número de agentes de trabajo por tarea se configura en «Configuración del sistema» (3 por defecto).
 
 **Opciones habituales**: `./start.sh -addr :8787 -proxy :8788` (`-addr` es frontend + API; `-proxy` es el

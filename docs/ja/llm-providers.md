@@ -287,7 +287,6 @@ ORDER BY SUM(input_tokens) + SUM(output_tokens) DESC;
 - 別の推論数値を返さないプロバイダーでは 0 です。0 は、モデルが推論しなかった証明ではありません。
 - DeepSeek 検索の使用量フィールド名は未文書化です（[追加呼び出しの原因](#known-causes-of-extra-calls)参照）。
 - Gemini のテンプレートは未対応で、Norma SDK v0.4.4 への更新が必要です（今後の対応）。
-- Claude の履歴のキャッシュ（最後のメッセージのマーカー）は SDK の対応が必要です（今後の対応）。
 - 統一された `reasoning.effort` のみを認識する OpenRouter モデルは、SDK が送れる唯一の形式 `reasoning_effort` を無視する場合があります（今後の対応）。
 
 <a id="native-ollama-local-inference"></a>
@@ -342,6 +341,8 @@ Ollama テンプレートの選択は、選択した接続先の `/api/tags` と
 - **承認判定:** 明示的な判定プロファイルを優先します。それ以外は呼び出し元の実行で実際に使ったネイティブプロファイル（紐付け、プール、フェイルオーバーを含む）を優先し、クラウド・起源不明は有効なプロファイルを使います。ネイティブ判定の既定は**90 秒**、失敗時は **ask** です。保存済みのタイムアウト・失敗時設定が優先し、人間の承認は引き続き既定で 300 秒後に deny となります。ネイティブ出力を decision/comment の JSON スキーマに制約し、さらに検証します。設定フォームは、サーバーの設定を正常に読み込むまで保存できません。
 
 <a id="generic-openai-compatible-servers-vllm-lm-studio"></a>
+<a id="custom-base-url"></a>
+
 ### 一般的な OpenAI 互換サーバー（vLLM、LM Studio）
 
 既存の形式を選択できます。**OpenAI（Chat Completions）**を選び、ベース URL をサーバーの `/v1` に向けてください。これらにネイティブ Ollama 形式は使わないでください。

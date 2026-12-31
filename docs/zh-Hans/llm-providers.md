@@ -310,7 +310,6 @@ ORDER BY SUM(input_tokens) + SUM(output_tokens) DESC;
 - 供应商无独立推理数字时记 0，不代表未推理。
 - DeepSeek 搜寻用量字段未文件化，见[额外呼叫原因](#known-causes-of-extra-calls)。
 - Gemini 尚无模板，需升级 Norma SDK v0.4.4（后续）。
-- Claude 历史缓存（最后消息标记）需 SDK 支持（后续）。
 - OpenRouter 部分模型仅接受统一 `reasoning.effort`，可能忽略模板 `reasoning_effort`；SDK 目前仅能送后者（后续）。
 
 <a id="native-ollama-local-inference"></a>
@@ -369,6 +368,8 @@ Ollama 文件的默认上下文说明不一致：[FAQ](https://docs.ollama.com/f
 - **审批裁决**：明确裁决配置优先，否则优先原始代理／运行实际使用的原生配置（含绑定、池、容错）；云端或无来源时用目前启用配置。原生裁决默认 **90 秒**、失败动作 **ask**，已存覆写优先；用户审批仍于 300 秒到期并默认拒绝。原生输出受 decision／comment JSON schema 约束并再次验证。系统配置成功加载前，表单不得保存。
 
 <a id="generic-openai-compatible-servers-vllm-lm-studio"></a>
+
+<a id="custom-base-url"></a>
 
 ### 一般 OpenAI 兼容服务器（vLLM、LM Studio）
 

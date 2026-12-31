@@ -420,6 +420,8 @@ Pi는 전용 확장을 사용합니다. 기본값은 읽기 전용이며, 작업
 `CONTEXT_WINDOW_K`, `MAX_CONCURRENT`, `KEEP_ALIVE`, `MAX_TOKENS` 접미사도 받습니다
 ([전체 목록](docs/ko/llm-providers.md#환경-변수와-설정-파일)).
 
+호스팅 서비스나 직접 운영하는 OpenAI 호환 서버는 `SCOPEWEAVER_LLM_BASE_URL`로 [기본 URL을 지정](docs/ko/llm-providers.md#custom-base-url)할 수 있습니다.
+
 **동시성**: 작업당 work 에이전트 수는 "시스템 설정"에서 지정합니다 (기본 3).
 
 **자주 쓰는 플래그**: `./start.sh -addr :8787 -proxy :8788` (`-addr`는 프런트엔드+API, `-proxy`는

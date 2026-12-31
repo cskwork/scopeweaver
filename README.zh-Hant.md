@@ -383,6 +383,8 @@ Claude Code、Codex 與 Pi 可透過[代理程式配接器](docs/zh-Hant/agent-a
 
 **LLM**：`export ANTHROPIC_API_KEY=sk-...`（或 `OPENAI_API_KEY`），或在介面的「LLM 設定」頁設定。選用值為 `SCOPEWEAVER_LLM_PROVIDER`／`SCOPEWEAVER_LLM_MODEL`／`SCOPEWEAVER_LLM_BASE_URL`／`SCOPEWEAVER_LLM_PROXY`。Ollama 也接受 `CONTEXT_WINDOW_K`、`MAX_CONCURRENT`、`KEEP_ALIVE` 與 `MAX_TOKENS` 後綴（[完整清單](docs/zh-Hant/llm-providers.md#environment-and-configuration)）。
 
+使用代管或自架的 OpenAI 相容服務時，可透過 `SCOPEWEAVER_LLM_BASE_URL` [指定基礎 URL](docs/zh-Hant/llm-providers.md#custom-base-url)。
+
 **並行數**：每個任務的工作代理程式數量在「系統設定」設定，預設為 3。
 
 **常用旗標**：`./start.sh -addr :8787 -proxy :8788`（`-addr` 為前端 + API，`-proxy` 為流量擷取代理）。啟動指令碼會將旗標直接傳給 `scopeweaver`。

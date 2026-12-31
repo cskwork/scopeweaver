@@ -423,6 +423,8 @@ configuration" page. Optional: `SCOPEWEAVER_LLM_PROVIDER` / `SCOPEWEAVER_LLM_MOD
 also accepts `CONTEXT_WINDOW_K`, `MAX_CONCURRENT`, `KEEP_ALIVE` and `MAX_TOKENS` suffixes
 ([full list](docs/llm-providers.md#environment-and-configuration)).
 
+For a hosted or self-hosted OpenAI-compatible service, [set the custom base URL](docs/llm-providers.md#custom-base-url) with `SCOPEWEAVER_LLM_BASE_URL`.
+
 **Concurrency**: the number of work agents per task is set in "System settings" (default 3).
 
 **Common flags**: `./start.sh -addr :8787 -proxy :8788` (`-addr` is frontend + API, `-proxy` is the
