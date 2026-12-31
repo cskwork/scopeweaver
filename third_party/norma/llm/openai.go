@@ -1,3 +1,4 @@
+// Modified by ScopeWeaver on 2027-01-01: reject unterminated streamed calls before synthesizing a stop.
 package llm
 
 import (
@@ -6,8 +7,12 @@ import (
 	"fmt"
 	"io"
 	"iter"
+	"maps"
 	"net/http"
+	"slices"
 	"strings"
+
+	"github.com/Autumn-27/norma/internal/rawinput"
 )
 
 type openaiProvider struct{ cfg Config }
@@ -50,14 +55,14 @@ type oaReq struct {
 	// MaxTokens and MaxCompletionTokens are mutually exclusive: buildBody fills
 	// exactly one of them per Config.MaxTokensField, and omitempty drops the
 	// other. Sending both would make OpenAI reject the request.
-	MaxTokens           int      `json:"max_tokens,omitempty"`
-	MaxCompletionTokens int      `json:"max_completion_tokens,omitempty"`
-	Temperature         *float64 `json:"temperature,omitempty"`
-	Stop            []string      `json:"stop,omitempty"`
-	Thinking        *oaThinking   `json:"thinking,omitempty"`
-	ReasoningEffort string        `json:"reasoning_effort,omitempty"`
-	Stream          bool          `json:"stream"`
-	StreamOptions   *oaStreamOpts `json:"stream_options,omitempty"`
+	MaxTokens           int           `json:"max_tokens,omitempty"`
+	MaxCompletionTokens int           `json:"max_completion_tokens,omitempty"`
+	Temperature         *float64      `json:"temperature,omitempty"`
+	Stop                []string      `json:"stop,omitempty"`
+	Thinking            *oaThinking   `json:"thinking,omitempty"`
+	ReasoningEffort     string        `json:"reasoning_effort,omitempty"`
+	Stream              bool          `json:"stream"`
+	StreamOptions       *oaStreamOpts `json:"stream_options,omitempty"`
 }
 
 type oaStreamOpts struct {
@@ -306,7 +311,7 @@ func (p *openaiProvider) Stream(ctx context.Context, req CompletionRequest) iter
 			// event was yielded — a retry only happens when nothing was, so the
 			// consumer never sees duplicated content across attempts.
 			scan := newSSEScanner(resp.Body)
-			started := map[int]bool{}
+			pending := make(map[int]*pendingOpenAICall)
 			var stopReason string
 			var usage Usage
 			emitted := false
@@ -328,7 +333,7 @@ func (p *openaiProvider) Stream(ctx context.Context, req CompletionRequest) iter
 				if data == "[DONE]" {
 					break
 				}
-				evs, sr, u, ok := parseOpenAIFrame(data, started)
+				evs, sr, u, ok := parseOpenAIFrame(data, pending)
 				if sr != "" {
 					stopReason = sr
 				}
@@ -354,6 +359,21 @@ func (p *openaiProvider) Stream(ctx context.Context, req CompletionRequest) iter
 			if streamErr != nil {
 				yield(StreamEvent{}, streamErr)
 				return
+			}
+			// Announcements can precede all argument deltas. Never expose a
+			// partially received batch, including a valid-looking prefix.
+			if len(pending) > 0 {
+				events, err := completedOpenAICalls(ctx, pending, stopReason)
+				if err != nil {
+					yield(StreamEvent{}, err)
+					return
+				}
+				for _, ev := range events {
+					if !yield(ev, nil) {
+						return
+					}
+				}
+				emitted = true
 			}
 			// Empty completion: re-request a few times before surfacing it. Safe
 			// to retry because nothing was yielded downstream this attempt.
@@ -507,7 +527,40 @@ func pickReasoning(fields ...string) string {
 	return ""
 }
 
-func parseOpenAIFrame(data string, started map[int]bool) (evs []StreamEvent, stopReason string, usage Usage, hasUsage bool) {
+type pendingOpenAICall struct {
+	id, name string
+	args     strings.Builder
+	invalid  bool
+}
+
+// Keep text streaming while call inputs are incomplete. Validate the entire
+// indexed batch before delivering even its first event to a consumer.
+func completedOpenAICalls(ctx context.Context, pending map[int]*pendingOpenAICall, reason string) ([]StreamEvent, error) {
+	if reason != "tool_use" && reason != "end_turn" {
+		return nil, io.ErrUnexpectedEOF
+	}
+	out := make([]StreamEvent, 0, len(pending)*2)
+	seen := make(map[string]bool, len(pending))
+	for _, index := range slices.Sorted(maps.Keys(pending)) {
+		call := pending[index]
+		if index < 0 || call.invalid || call.name == "" || call.id == "" || seen[call.id] {
+			return nil, fmt.Errorf("openai: incomplete or conflicting call metadata")
+		}
+		seen[call.id] = true
+		args := strings.TrimSpace(call.args.String())
+		if call.args.Len() == 0 {
+			args = "{}"
+		}
+		if !rawinput.Allows(ctx, call.name) && (!strings.HasPrefix(args, "{") || !json.Valid([]byte(args))) {
+			return nil, fmt.Errorf("openai: incomplete or invalid call arguments")
+		}
+		out = append(out, StreamEvent{Type: SEToolUseStart, ToolID: call.id, ToolName: call.name},
+			StreamEvent{Type: SEToolInputJSON, Text: args})
+	}
+	return out, nil
+}
+
+func parseOpenAIFrame(data string, pending map[int]*pendingOpenAICall) (evs []StreamEvent, stopReason string, usage Usage, hasUsage bool) {
 	var f struct {
 		Choices []struct {
 			Delta struct {
@@ -550,13 +603,24 @@ func parseOpenAIFrame(data string, started map[int]bool) (evs []StreamEvent, sto
 		evs = append(evs, StreamEvent{Type: SETextDelta, Text: ch.Delta.Refusal})
 	}
 	for _, tc := range ch.Delta.ToolCalls {
-		if !started[tc.Index] && (tc.ID != "" || tc.Function.Name != "") {
-			started[tc.Index] = true
-			evs = append(evs, StreamEvent{Type: SEToolUseStart, ToolID: tc.ID, ToolName: tc.Function.Name})
+		call := pending[tc.Index]
+		if call == nil {
+			call = &pendingOpenAICall{}
+			pending[tc.Index] = call
 		}
-		if tc.Function.Arguments != "" {
-			evs = append(evs, StreamEvent{Type: SEToolInputJSON, Text: tc.Function.Arguments})
+		if tc.ID != "" {
+			if call.id != "" && call.id != tc.ID {
+				call.invalid = true
+			}
+			call.id = tc.ID
 		}
+		if tc.Function.Name != "" {
+			if call.name != "" && call.name != tc.Function.Name {
+				call.invalid = true
+			}
+			call.name = tc.Function.Name
+		}
+		call.args.WriteString(tc.Function.Arguments)
 	}
 	if ch.FinishReason != "" {
 		stopReason = mapOpenAIFinish(ch.FinishReason)
