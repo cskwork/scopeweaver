@@ -1,5 +1,6 @@
 // Run after smoke.mjs, against the same fresh disposable database and real embedded binary.
-// Uses no intercepted browser/API responses. PostgreSQL fixtures are removed in finally.
+// Uses no intercepted browser/API responses, except one refused task-list request that stands in for an
+// unreachable server. PostgreSQL fixtures are removed in finally.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { execFileSync, spawn } from "node:child_process";
@@ -8,6 +9,7 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { chromium, request } from "playwright";
+import { LOCALES, namespaceMessages } from "./locale-resources.mjs";
 import { en as aEn, ko as aKo } from "../web/src/i18n/messages/app.ts";
 import { en as iEn, ko as iKo } from "../web/src/i18n/messages/interface.ts";
 import { en as sEn, ko as sKo } from "../web/src/i18n/messages/settings.ts";
@@ -23,6 +25,7 @@ fs.accessSync(binary, fs.constants.R_OK | fs.constants.X_OK);
 const out = path.resolve(process.env.E2E_OUT || "e2e-results", "dashboard-token-chart");
 fs.mkdirSync(out, { recursive: true });
 const prefix = `pr16-dashboard-${randomUUID().replaceAll("-", "")}`;
+const interfaces = namespaceMessages("interface"), apps = namespaceMessages("app");
 const texts = {
   en: { old: "Legacy", new: "New", all: "All", miss: "Input (cache miss)", output: "Output", cache: "Cache read", reasoning: aEn.reasoningInOutput, judgeTab: iEn.m1240, overviewTab: iEn.m0147, judgeOutput: sEn.judgeUsageOutput },
   ko: { old: "기존", new: "신규", all: "전체", miss: "입력(캐시 미적중)", output: "출력", cache: "캐시 읽기", reasoning: aKo.reasoningInOutput, judgeTab: iKo.m1240, overviewTab: iKo.m0147, judgeOutput: sKo.judgeUsageOutput },
@@ -180,6 +183,108 @@ try {
   assert.ok(judge.reasoning_tokens >= 200000 && judge.output_tokens >= 600000, `judge usage read-back ${JSON.stringify(judge)}`);
   fs.writeFileSync(`${out}/api-usage-readback.json`, JSON.stringify({ byModel, judge }, null, 2));
   browser = await chromium.launch();
+  // Phones hide the table headers and clip overflowing cards: every control must stay reachable in every language.
+  for (const locale of LOCALES) {
+    const scenario = `${locale}-phone`;
+    const text = interfaces[locale];
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await context.addInitScript(([l, t]) => { localStorage.setItem("scopeweaver.locale", l); localStorage.setItem("scopeweaver_token", t); }, [locale, token]);
+    const page = await context.newPage(); page.on("pageerror", e => errors.push(`${scenario}: ${e.message}`));
+    try {
+      await page.goto(`${base}/dashboard`);
+      for (const key of ["m0178", "m0179", "m0180", "m0181", "m0182"]) {
+        const button = page.getByRole("button", { name: text[key], exact: true });
+        await button.waitFor();
+        const [inner, outer] = await button.evaluate(el => [el, el.closest('[data-slot="card"]')].map(n => { const r = n.getBoundingClientRect(); return [r.left, r.right]; }));
+        assert.ok(inner[0] >= outer[0] && inner[1] <= outer[1], `${scenario} period ${text[key]} ${inner} is outside its card ${outer}`);
+        await button.click();
+      }
+      await page.screenshot({ path: `${out}/${scenario}-dashboard.png`, fullPage: true });
+      await page.goto(`${base}/function/tasks`);
+      const row = page.locator("tbody tr").filter({ hasText: `${prefix}-task` });
+      await row.waitFor();
+      for (const value of [`ID ${ownedTask.id}`, text.m0871, text.m0872]) assert.ok((await row.innerText()).includes(value), `${scenario} task row lacks ${value}`);
+      await page.getByRole("combobox", { name: apps[locale].sortBy, exact: true }).click();
+      await page.getByRole("option", { name: text.m0871, exact: true }).click();
+      const direction = value => page.getByRole("button", { name: text.m0874.replace("{p0}", text.m0871).replace("{p1}", value), exact: true });
+      await direction(text.m0595).click();
+      await direction(text.m0594).waitFor();
+      assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem("scopeweaver_task_list_sort"))), { field: "created", direction: "asc" }, `${scenario} sort preference`);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${scenario} tasks page scrolls sideways`);
+      await page.screenshot({ path: `${out}/${scenario}-tasks.png`, fullPage: true });
+      console.log(`PASS ${scenario}`);
+    } catch (e) { failures.push(scenario); console.log(`FAIL ${scenario}: ${e.message}`); await page.screenshot({ path: `${out}/${scenario}-failed.png`, fullPage: true }); }
+    await context.close();
+  }
+  // A wrong effect dependency shows up as a repeated, missing or endless request. The paused clock fires
+  // each poll only when the test advances it, so every count below is exact.
+  for (const [locale, other] of [["en", "ko"], ["ko", "en"]]) {
+    const scenario = `${locale}-requests`;
+    const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+    // Only the first load sets the language: a later one must restore the choice made on the page.
+    await context.addInitScript(([l, t]) => { localStorage.getItem("scopeweaver.locale") ?? localStorage.setItem("scopeweaver.locale", l); localStorage.setItem("scopeweaver_token", t); }, [locale, token]);
+    const page = await context.newPage(); page.on("pageerror", e => errors.push(`${scenario}: ${e.message}`));
+    let seen = {};
+    page.on("request", r => { const key = new URL(r.url()).pathname.replace("/api/", ""); seen[key] = (seen[key] || 0) + 1; });
+    const counted = async (label, ms, expected) => {
+      await page.clock.runFor(ms);
+      await page.waitForLoadState("networkidle");
+      await page.waitForTimeout(500);
+      const actual = Object.fromEntries(Object.keys(expected).map(key => [key, seen[key] || 0]));
+      assert.deepEqual(actual, expected, `${scenario} ${label} requests`);
+      seen = {};
+    };
+    const language = value => page.locator("select").filter({ has: page.locator('option[value="zh-Hant"]') }).first().selectOption(value);
+    try {
+      await page.clock.install(); await page.clock.pauseAt(new Date(Date.now() + 1000));
+      // The side bar and the setup guide also read tasks, stats and the pending queue once per load.
+      const fast = { "exploration/findings": 1, settings: 1, "exploration/activity": 1, "exploration/tokens": 1, "tokens/conversations": 1 };
+      const slow = { traffic: 1, "assets/counts": 1, agents: 1, mcp: 1, skills: 1, tools: 1, "llm/profiles": 1, "tokens/usage": 1 };
+      const none = counts => Object.fromEntries(Object.keys(counts).map(key => [key, 0]));
+      await page.goto(`${base}/dashboard`);
+      await counted("dashboard load", 100, { tasks: 2, ...fast, ...slow });
+      await language(other);
+      await counted("dashboard language", 100, { tasks: 0, ...none(fast), ...none(slow) });
+      await counted("dashboard poll", 5000, { tasks: 1, ...fast, ...none(slow) });
+
+      await language(locale);
+      await page.goto(`${base}/function/tasks`);
+      await counted("tasks load", 100, { tasks: 1, "task-categories": 1 });
+      await page.getByRole("combobox").nth(1).click();
+      await page.getByRole("option", { name: interfaces[locale].m0809, exact: true }).click();
+      await counted("tasks filter", 100, { tasks: 0, "task-categories": 0 });
+      await language(other);
+      await counted("tasks language", 100, { tasks: 0, "task-categories": 0 });
+      await counted("tasks poll", 10000, { tasks: 1, "task-categories": 0 });
+      // The archive list and the approval records reload once on a language switch.
+      await page.getByRole("tab").nth(1).click();
+      await counted("archives load", 100, { "task-archives": 1, tasks: 0 });
+      await language(locale);
+      await counted("archives language", 100, { "task-archives": 1, tasks: 0 });
+      await counted("archives poll", 2000, { "task-archives": 1, tasks: 0 });
+
+      await page.goto(`${base}/system/intercept/approvals`);
+      await counted("approvals load", 100, { "intercept/history": 1 });
+      await page.locator('[id$="-status"]').click();
+      await page.getByRole("option").nth(1).click();
+      await counted("approvals filter", 100, { "intercept/history": 1 });
+      await page.getByRole("searchbox").fill("curl");
+      await counted("approvals search", 400, { "intercept/history": 1 });
+      await language(other);
+      await counted("approvals language", 100, { "intercept/history": 1 });
+      await counted("approvals poll", 5000, { "intercept/history": 1 });
+
+      // An unreachable server is reported in the language on screen, also after a switch.
+      await language(locale);
+      await page.route(/\/api\/tasks(\?|$)/, route => route.abort());
+      await page.goto(`${base}/function/tasks`);
+      await page.getByRole("alert").filter({ hasText: apps[locale].serverUnreachable }).waitFor();
+      await language(other);
+      await page.getByRole("alert").filter({ hasText: apps[other].serverUnreachable }).waitFor({ timeout: 5000 });
+      console.log(`PASS ${scenario}`);
+    } catch (e) { failures.push(scenario); console.log(`FAIL ${scenario}: ${e.message}`); await page.screenshot({ path: `${out}/${scenario}-failed.png`, fullPage: true }); }
+    await context.close();
+  }
   for (const locale of ["en", "ko"]) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
     await context.addInitScript(([l, t]) => { localStorage.setItem("scopeweaver.locale", l); localStorage.setItem("scopeweaver_token", t); }, [locale, token]);
@@ -304,5 +409,5 @@ finally {
   }
 }
 if (bodyError || cleanupErrors.length) throw new AggregateError([...(bodyError ? [bodyError] : []), ...cleanupErrors], "dashboard regression or cleanup failed");
-console.log(failures.length ? `Dashboard E2E failed: ${failures.length} scenario(s)` : "Dashboard E2E passed: 14 scenarios");
+console.log(failures.length ? `Dashboard E2E failed: ${failures.length} scenario(s)` : "Dashboard E2E passed: 22 scenarios");
 process.exitCode = failures.length ? 1 : 0;

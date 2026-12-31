@@ -2,6 +2,16 @@
 
 [English](../VERIFICATION.md) · [한국어](../ko/VERIFICATION.md) · [简体中文](../zh-Hans/VERIFICATION.md) · [繁體中文](../zh-Hant/VERIFICATION.md) · [日本語](../ja/VERIFICATION.md) · Español
 
+<a id="summary"></a>
+
+## Resumen
+
+- **Probado.** El servidor tiene pruebas automáticas que se ejecutan con una base de datos PostgreSQL real. La consola y el adaptador para agentes tienen las suyas. El programa para Windows pasó sus propias pruebas. Se ejecutó un trabajador de tareas con un modelo en el mismo equipo (Ollama).
+- **Sin probar.** No se iniciaron la imagen de Docker ni el script `start.bat` de Windows. No se llamó a ningún modelo de pago ni se analizó nada fuera de los equipos de prueba. El control desde Claude Code, Codex y Pi se probó con respuestas de ejemplo, no con un proveedor real.
+- **Sin afirmar.** Nadie externo ha medido lo bien que encuentra problemas ni si sirve para entornos reales.
+
+Las secciones con fecha que siguen son los registros detallados, de más reciente a más antiguo.
+
 <a id="current-dev-pr-40-reconstruction--2026-10-25"></a>
 ## Reconstrucción de la PR #40 sobre el dev actual — 2026-10-25
 

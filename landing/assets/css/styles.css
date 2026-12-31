@@ -260,10 +260,6 @@ main[tabindex="-1"]:focus,
 section[tabindex="-1"]:focus {
   outline: none;
 }
-section[id],
-:target {
-  scroll-margin-block-start: calc(var(--header-height) + 1rem + env(safe-area-inset-top, 0px));
-}
 
 .skip-link {
   position: fixed;
@@ -812,7 +808,7 @@ section[id],
 }
 .hero h1 {
   /* Combines font-relative and viewport-relative units (max <= 2.5x min) for 200% zoom compliance */
-  font-size: clamp(2rem, 1.35rem + 2.3vw, 3.5rem);
+  font-size: clamp(1.875rem, 1.35rem + 1.8vw, 3rem);
   font-weight: 680;
   margin-block-end: 1.1rem;
 }
@@ -823,7 +819,7 @@ section[id],
   font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
   color: var(--ink-2);
   line-height: 1.6;
-  margin-block: 0 1.75rem;
+  margin-block: 0 0.9rem;
   max-inline-size: 56ch;
 }
 .hero__actions {
@@ -832,12 +828,42 @@ section[id],
   gap: 0.75rem;
   margin-block-end: 1.5rem;
 }
+.hero__who {
+  margin-block: 0 1.5rem;
+  font-weight: 600;
+}
+.use {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  max-inline-size: 34rem;
+}
+.use dt {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 640;
+}
+.use dd {
+  margin: 0;
+  padding-inline-start: 1.625rem;
+  color: var(--ink-2);
+}
+.hero__note {
+  margin-block: 0.75rem 0;
+  font-size: 0.9375rem;
+  color: var(--ink-3);
+  max-inline-size: 34rem;
+}
 .hero__stack {
   font-size: 0.9375rem;
   color: var(--ink-3);
   line-height: 1.55;
   margin: 0;
   max-inline-size: 62ch;
+}
+.hero__media .hero__stack {
+  margin-block-start: 0.75rem;
 }
 .hero__stack strong {
   color: var(--ink-2);
@@ -935,7 +961,7 @@ section[id],
 .shot__frame img {
   inline-size: 100%;
   block-size: auto;
-  aspect-ratio: 1440 / 1000;
+  cursor: zoom-in;
   background: var(--surface-sunk);
 }
 .hero__media {
@@ -964,37 +990,11 @@ figcaption.demo::before {
   transform: translateY(-0.08em);
 }
 
-/* ---------- Generic sections & offscreen rendering deferral ---------- */
+/* ---------- Generic sections ---------- */
 .section {
   padding-block: clamp(3.25rem, 6vw, 5.5rem);
   border-block-end: 1px solid var(--line);
 }
-/* Defer layout/paint for strictly below-the-fold sections with rem-derived intrinsic block sizes */
-.section--deferred {
-  content-visibility: auto;
-  contain-intrinsic-block-size: auto 38rem;
-}
-#bridge.section--deferred {
-  contain-intrinsic-block-size: auto 48rem;
-}
-#install.section--deferred {
-  contain-intrinsic-block-size: auto 38rem;
-}
-#requirements.section--deferred {
-  contain-intrinsic-block-size: auto 24rem;
-}
-#limits.section--deferred {
-  contain-intrinsic-block-size: auto 42rem;
-}
-.site-footer.section--deferred {
-  contain-intrinsic-block-size: auto 15rem;
-}
-@media print {
-  .section--deferred {
-    content-visibility: visible;
-  }
-}
-
 .section__head {
   max-inline-size: 48rem;
   margin-block-end: clamp(2rem, 4vw, 3rem);
@@ -1010,126 +1010,231 @@ figcaption.demo::before {
   max-inline-size: 66ch;
 }
 
-/* ---------- Walkthrough tabs ---------- */
-.walk-wrap {
-  container: walk-panel / inline-size;
-}
-.walk {
-  display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(min(100%, 22rem), 5fr);
-  gap: clamp(1.75rem, 4vw, 3.5rem);
-  align-items: start;
-}
-.walk__media {
-  min-inline-size: 0;
-  position: sticky;
-  inset-block-start: calc(var(--header-height) + 1.25rem);
-}
-.tablist {
+/* ---------- Walkthrough: numbered steps above one large picture ---------- */
+.steps {
   display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: inline proximity;
+  margin-block-end: clamp(1.25rem, 2.5vw, 2rem);
+  border-block-end: 1px solid var(--line-2);
 }
-.tab {
-  position: relative;
-  display: block;
-  inline-size: 100%;
-  min-block-size: var(--target-size);
-  text-align: start;
-  font: inherit;
-  cursor: pointer;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  padding-block: 0.95rem;
-  padding-inline: 1.15rem 1rem;
-  color: var(--ink-2);
-  transition: background-color var(--duration-fast) var(--ease),
-    border-color var(--duration-fast) var(--ease);
-}
-.tab:hover {
-  background: var(--surface);
-  border-color: var(--line);
-}
-.tab__title {
-  display: flex;
-  flex-wrap: wrap;
+.step {
+  flex: 1 0 auto;
+  scroll-snap-align: start;
+  display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.55rem;
-  font-weight: 640;
-  font-size: 1.0625rem;
-  color: var(--ink);
-  letter-spacing: -0.015em;
+  min-block-size: 3.25rem;
+  padding-inline: 1rem;
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--ink-2);
+  background: transparent;
+  border: 0;
+  border-block-end: 3px solid transparent;
+  cursor: pointer;
+  transition: color var(--duration-fast) var(--ease),
+    background-color var(--duration-fast) var(--ease);
 }
-.tab__step {
+.step:hover {
+  color: var(--ink);
+  background: var(--bg-hover);
+}
+.step:focus-visible {
+  outline-offset: -3px;
+}
+.step__n {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.625rem;
+  block-size: 1.625rem;
   font-family: var(--mono);
-  font-size: 0.875rem; /* 14px floor */
-  font-variant-numeric: tabular-nums;
-  color: var(--ink-3);
+  font-size: 0.875rem;
   border: 1px solid var(--border-control);
   border-radius: 5px;
-  padding-block: 0.05rem;
-  padding-inline: 0.45rem;
-  line-height: 1.45;
 }
-/* Collapsed row reaches zero height smoothly without blank gaps */
-.tab__desc {
-  display: grid;
-  grid-template-rows: minmax(0, 0fr);
-  min-block-size: 0;
-  margin: 0;
-  padding-block-start: 0;
-  font-size: 0.9375rem;
-  color: var(--ink-2);
-  line-height: 1.55;
-  opacity: 0;
-  overflow: hidden;
-  transition: grid-template-rows 0.28s var(--ease), opacity 0.2s var(--ease);
+.step[aria-selected="true"] {
+  color: var(--ink);
+  border-block-end-color: var(--blue);
 }
-.tab[aria-selected="true"] {
-  background: var(--surface);
-  border-color: var(--border-control);
-}
-/* Border-based non-color indicator survives Forced Colors Mode (unlike box-shadow) */
-.tab[aria-selected="true"]::before {
-  content: "";
-  position: absolute;
-  inset-block: 0.5rem;
-  inset-inline-start: 0;
-  border-inline-start: 3px solid var(--blue);
-  border-radius: 2px;
-}
-.tab[aria-selected="true"] .tab__step {
-  color: var(--blue-strong);
+.step[aria-selected="true"] .step__n {
+  color: #ffffff;
+  background: var(--blue);
   border-color: var(--blue);
-  background: var(--blue-wash);
 }
-.tab[aria-selected="true"] .tab__desc {
-  grid-template-rows: minmax(0, 1fr);
-  opacity: 1;
-  padding-block-start: 0.6rem;
+.step-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 20rem);
+  gap: clamp(1.5rem, 3.5vw, 3rem);
+  align-items: start;
 }
-.tabpanel {
+.step-panel__text h3 {
+  font-size: 1.5rem;
+  margin-block-end: 0.75rem;
+}
+.step-panel__text p {
   margin: 0;
+  color: var(--ink-2);
+  max-inline-size: 60ch;
 }
 /* Keep hidden="until-found" searchable via content-visibility: hidden while plain hidden stays display: none */
-.tabpanel[hidden]:not([hidden="until-found"]),
+.step-panel[hidden]:not([hidden="until-found"]),
 .agent-panel[hidden]:not([hidden="until-found"]) {
   display: none;
 }
-.tabpanel .shot__frame img {
+/* The closed panels of a grid still take their gap and padding without this */
+.step-panel[hidden="until-found"] {
+  display: block;
+  block-size: 0;
+}
+.step-panel .shot__frame img {
   transition: opacity 0.25s var(--ease);
 }
 .is-swapping .shot__frame img {
   opacity: 0.4;
 }
-
-@container walk-panel (inline-size < 54em) {
-  .walk {
+@media (max-width: 60em) {
+  .step-panel {
     grid-template-columns: minmax(0, 1fr);
   }
-  .walk__media {
-    position: static;
+  /* The explanation changes in view, directly below the steps */
+  .step-panel__text {
+    order: -1;
+  }
+}
+
+/* All five steps stay in view on a phone, so a change of step is never off screen */
+@media (max-width: 43.75em) {
+  .step {
+    flex-direction: column;
+    gap: 0.35rem;
+    min-block-size: 4.25rem;
+    padding-inline: 0.3rem;
+    font-size: 0.875rem;
+  }
+}
+
+/* ---------- What it blocks / what is kept / how it was made ---------- */
+.split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: clamp(1.75rem, 4vw, 3.5rem);
+}
+.split h3,
+.sub-h {
+  font-size: 1.25rem;
+}
+.split h3 {
+  margin-block-end: 0.5rem;
+}
+.sub-h {
+  margin-block: clamp(2.25rem, 4vw, 3.25rem) 1rem;
+}
+.mark-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-inline-size: 68ch;
+}
+.mark-list li {
+  position: relative;
+  padding-block: 1rem;
+  padding-inline-start: 2.25rem;
+  border-block-end: 1px solid var(--line);
+  color: var(--ink-2);
+}
+.mark-list strong {
+  color: var(--ink);
+  font-weight: 640;
+}
+/* Tick and cross are drawn, so they need no icon font and survive forced colours */
+.mark-list li::before,
+.use dt::before {
+  content: "";
+  flex: none;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  background: var(--mark);
+  mask: var(--mark-shape) center / contain no-repeat;
+}
+.mark-list li::before {
+  position: absolute;
+  inset-inline-start: 0.25rem;
+  inset-block-start: 1.3rem;
+}
+.mark-list--yes,
+.use__yes {
+  --mark: var(--status-ok);
+  --mark-shape: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>');
+}
+.mark-list--no,
+.use__no {
+  --mark: var(--status-err);
+  --mark-shape: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>');
+}
+.record {
+  margin: 0;
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius);
+  padding-inline: clamp(1rem, 2.5vw, 1.75rem);
+}
+.record > div {
+  display: grid;
+  grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
+  gap: 0.25rem 1.5rem;
+  padding-block: 0.9rem;
+}
+.record > div + div {
+  border-block-start: 1px solid var(--line);
+}
+.record dt {
+  font-weight: 640;
+}
+.record dd {
+  margin: 0;
+  color: var(--ink-2);
+  max-inline-size: 72ch;
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.75rem;
+  margin-block: 1.25rem 0;
+}
+.links a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-size);
+  font-weight: 600;
+}
+.hard {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: clamp(1.5rem, 3vw, 2.5rem);
+}
+.hard > div {
+  border-block-start: 2px solid var(--ink);
+  padding-block-start: 1rem;
+}
+.hard h4 {
+  margin: 0 0 0.6rem;
+  font-size: 1.0625rem;
+  font-weight: 640;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.hard p {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--ink-2);
+}
+@media (max-width: 36em) {
+  .record > div {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -1615,15 +1720,6 @@ figcaption.demo::before {
 .aside-card p:last-child {
   margin-block-end: 0;
 }
-.tagline-mark {
-  display: inline-block;
-  font-family: var(--mono);
-  font-size: 0.875rem; /* 14px floor */
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: var(--blue-strong);
-  margin-block-end: 0.55rem;
-}
 .credits {
   margin-block-start: 0.4rem;
   font-size: 0.875rem; /* 14px floor */
@@ -1699,9 +1795,10 @@ figcaption.demo::before {
   border-radius: var(--radius-lg);
   background: var(--surface);
   color: var(--ink);
-  inline-size: min(94dvw, 82rem);
-  max-inline-size: calc(100dvw - 1.5rem);
-  max-block-size: calc(100dvh - 2rem);
+  inline-size: calc(100dvw - 2rem);
+  block-size: calc(100dvh - 2rem);
+  max-inline-size: none;
+  max-block-size: none;
   box-shadow: 0 24px 64px color-mix(in oklab, var(--ink) 32%, transparent);
   opacity: 0;
   transition: opacity var(--duration-base) var(--ease),
@@ -1783,6 +1880,10 @@ figcaption.demo::before {
   margin: 0;
   line-height: 1.3;
 }
+.lightbox__title {
+  margin-inline-end: auto;
+  min-inline-size: 0;
+}
 .lightbox__close {
   display: inline-flex;
   align-items: center;
@@ -1805,21 +1906,44 @@ figcaption.demo::before {
   border-color: var(--ink);
 }
 .lightbox__body {
-  padding: clamp(0.75rem, 2vw, 1.25rem);
   overflow: auto;
   overscroll-behavior: contain;
+  background: var(--surface-sunk);
 }
 .lightbox__figure {
   margin: 0;
+  inline-size: 100%;
 }
+/* The picture is never shrunk to the window height: it fills the width and scrolls. */
 .lightbox__figure img {
   inline-size: 100%;
+  max-inline-size: none;
   block-size: auto;
-  max-block-size: calc(100dvh - 10rem);
-  object-fit: contain;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--line);
-  background: var(--surface-sunk);
+  cursor: zoom-in;
+}
+.lightbox.is-large .lightbox__figure img {
+  inline-size: 175%;
+  cursor: zoom-out;
+}
+.lightbox__figure figcaption.demo {
+  position: sticky;
+  inset-inline-start: 0;
+  inline-size: fit-content;
+  margin: 0;
+  padding: 0.75rem 1rem;
+}
+@media (max-width: 43.75em) {
+  .lightbox {
+    inline-size: 100dvw;
+    block-size: 100dvh;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+  .lightbox__header {
+    gap: 0.5rem;
+    padding-inline: 1rem 0.5rem;
+  }
 }
 
 /* ---------- Text-size-aware Container & Macro Breakpoints (em units for 200% zoom reflow) ---------- */
@@ -1866,7 +1990,7 @@ figcaption.demo::before {
     background: Highlight;
     color: HighlightText;
   }
-  .tab[aria-selected="true"]::before,
+  .step[aria-selected="true"],
   .primary-nav__list a:is(:target-current, .target-current)::after,
   .agent-tab[aria-selected="true"]::after {
     border-color: Highlight;

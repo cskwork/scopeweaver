@@ -1,7 +1,5 @@
 "use client";
 
-import { translate as swt } from "@/i18n/runtime";
-import { useI18n } from "@/i18n";
 import * as React from "react";
 
 import Link from "next/link";
@@ -19,11 +17,15 @@ import {
 import { Bar, BarChart, CartesianGrid, Tooltip as RechartsTooltip, XAxis, YAxis } from "recharts";
 
 import { StatusBadge } from "@/components/status-badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { Progress } from "@/components/ui/progress";
+import { useI18n } from "@/i18n";
+import { translate as swt } from "@/i18n/runtime";
 import { api } from "@/lib/api";
+import { taskTitle } from "@/lib/task-title";
 import type {
   Activity,
   Agent,
@@ -43,12 +45,29 @@ import type {
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
+import { SetupGuide } from "./_components/setup-guide";
+
 // ── chart constants ───────────────────────────────────────────────────────────
 
 const dailyTrendConfig = {
-  inputCacheMiss: { get label() { return swt("interface.m0175"); }, color: "hsl(217 91% 60%)" },
-  output: { get label() { return swt("interface.m0136"); }, color: "hsl(263 70% 60%)" },
-  cacheRead: { get label() { return swt("interface.m0137"); }, color: "hsl(160 60% 45%)" },
+  inputCacheMiss: {
+    get label() {
+      return swt("interface.m0175");
+    },
+    color: "hsl(217 91% 60%)",
+  },
+  output: {
+    get label() {
+      return swt("interface.m0136");
+    },
+    color: "hsl(263 70% 60%)",
+  },
+  cacheRead: {
+    get label() {
+      return swt("interface.m0137");
+    },
+    color: "hsl(160 60% 45%)",
+  },
 } satisfies ChartConfig;
 
 // ── helpers ──────────────────────────────────────────────────────────────────
@@ -72,12 +91,22 @@ function fmtTokens(n: number): string {
 }
 
 const ASSET_TYPE_LABELS: Record<string, string> = {
-  get root_domain() { return swt("interface.m0142"); },
+  get root_domain() {
+    return swt("interface.m0142");
+  },
   ip: "IP",
-  get subdomain() { return swt("interface.m0143"); },
-  get app() { return swt("interface.m0144"); },
-  get service() { return swt("interface.m0145"); },
-  get endpoint() { return swt("interface.m0146"); },
+  get subdomain() {
+    return swt("interface.m0143");
+  },
+  get app() {
+    return swt("interface.m0144");
+  },
+  get service() {
+    return swt("interface.m0145");
+  },
+  get endpoint() {
+    return swt("interface.m0146");
+  },
 };
 
 const ASSET_COLORS: Record<string, string> = {
@@ -90,10 +119,10 @@ const ASSET_COLORS: Record<string, string> = {
 };
 
 function statusColor(code: number): string {
-  if (code < 300) return "text-emerald-500";
-  if (code < 400) return "text-blue-400";
-  if (code < 500) return "text-amber-400";
-  return "text-red-400";
+  if (code < 300) return "text-emerald-700 dark:text-emerald-400";
+  if (code < 400) return "text-blue-700 dark:text-blue-400";
+  if (code < 500) return "text-amber-700 dark:text-amber-400";
+  return "text-red-700 dark:text-red-400";
 }
 
 function statusBg(code: number): string {
@@ -130,7 +159,7 @@ function SectionTitle({
         <Icon className="size-3.5 text-muted-foreground" />
         {children}
       </div>
-      {sub && <span className="text-[10px] text-muted-foreground">{sub}</span>}
+      {sub && <span className="text-xs text-muted-foreground">{sub}</span>}
     </div>
   );
 }
@@ -139,9 +168,10 @@ function SectionTitle({
 
 export default function DashboardPage() {
   "use no memo";
-  const { t: swt, locale: swLocale } = useI18n();
+  const { t: swt } = useI18n();
 
   // data state
+  const [connectionLost, setConnectionLost] = React.useState(false);
   const [tasks, setTasks] = React.useState<Task[]>([]);
   const [findings, setFindings] = React.useState<Finding[]>([]);
   const [stats, setStats] = React.useState<Stats | null>(null);
@@ -208,6 +238,7 @@ export default function DashboardPage() {
           api.conversationTokens(),
         ]);
         if (!alive) return;
+        setConnectionLost(false);
         setFindings(findings);
         setStats(stats);
         setSettings(settings);
@@ -217,6 +248,7 @@ export default function DashboardPage() {
         setConvTokens(conversationTokens);
       } catch {
         // Preserve stale data and retry on the next interval.
+        if (alive) setConnectionLost(true);
       } finally {
         loading = false;
       }
@@ -271,7 +303,7 @@ export default function DashboardPage() {
     const m: Record<string, number> = {};
     for (const t of tasks) m[t.status] = (m[t.status] ?? 0) + 1;
     return m;
-  }, [swLocale, tasks]);
+  }, [tasks]);
 
   const findingsBySev = React.useMemo(() => {
     const m = { critical: 0, high: 0, medium: 0, low: 0 };
@@ -279,19 +311,19 @@ export default function DashboardPage() {
       if (f.severity in m) m[f.severity as keyof typeof m]++;
     }
     return m;
-  }, [swLocale, findings]);
+  }, [findings]);
 
   const sortedTasks = React.useMemo(
     () =>
       [...tasks]
         .sort((a, b) => (b.last_activity_unix ?? b.created_unix ?? 0) - (a.last_activity_unix ?? a.created_unix ?? 0))
         .slice(0, 5),
-    [swLocale, tasks],
+    [tasks],
   );
 
   const recentFindings = React.useMemo(
     () => [...findings].sort((a, b) => Date.parse(b.ts) - Date.parse(a.ts)).slice(0, 8),
-    [swLocale, findings],
+    [findings],
   );
 
   const recentActivity = React.useMemo(
@@ -300,10 +332,10 @@ export default function DashboardPage() {
         .filter((a) => a.kind !== "usage")
         .sort((a, b) => b.seq - a.seq)
         .slice(0, 6),
-    [swLocale, activity],
+    [activity],
   );
 
-  const totalAssets = React.useMemo(() => Object.values(assetCounts).reduce((a, b) => a + b, 0), [swLocale, assetCounts]);
+  const totalAssets = React.useMemo(() => Object.values(assetCounts).reduce((a, b) => a + b, 0), [assetCounts]);
 
   // asset type breakdown
   const assetByType = React.useMemo(() => {
@@ -311,7 +343,7 @@ export default function DashboardPage() {
       .filter(([, n]) => n > 0)
       .sort(([, a], [, b]) => b - a)
       .slice(0, 8);
-  }, [swLocale, assetCounts]);
+  }, [assetCounts]);
 
   const assetMax = assetByType[0]?.[1] ?? 1;
 
@@ -325,7 +357,7 @@ export default function DashboardPage() {
     return Object.entries(m)
       .sort(([a], [b]) => Number(a) - Number(b))
       .map(([code, n]) => ({ code: Number(code), n }));
-  }, [swLocale, traffic]);
+  }, [traffic]);
 
   const trafficMax = Math.max(...trafficByCodes.map((x) => x.n), 1);
   const recentTraffic = [...traffic].sort((a, b) => Date.parse(b.ts) - Date.parse(a.ts)).slice(0, 5);
@@ -351,10 +383,17 @@ export default function DashboardPage() {
     const m = new Map<string, number>();
     for (const p of llmProfiles) m.set(p.name, Number(p.id));
     return m;
-  }, [swLocale, llmProfiles]);
+  }, [llmProfiles]);
 
   // reasoning is a subset of output (llm_usage only); it is shown separately and never added to totals.
-  type Bucket = { input: number; output: number; cacheRead: number; cacheWrite: number; reasoning: number; taskCount: number };
+  type Bucket = {
+    input: number;
+    output: number;
+    cacheRead: number;
+    cacheWrite: number;
+    reasoning: number;
+    taskCount: number;
+  };
 
   // Legacy profile buckets use task.tokens and conversation usage from activity.
   const tokenByProfileOld = React.useMemo<Map<number | null, Bucket>>(() => {
@@ -391,7 +430,7 @@ export default function DashboardPage() {
       );
     }
     return m;
-  }, [swLocale, tasks, convTokens, defaultProfileId]);
+  }, [tasks, convTokens, defaultProfileId]);
 
   // New profile buckets use precise per-call global llm_usage aggregates.
   const tokenByProfileNew = React.useMemo<Map<number | null, Bucket>>(() => {
@@ -410,7 +449,7 @@ export default function DashboardPage() {
       });
     }
     return m;
-  }, [swLocale, usageStats, profileIdByName, defaultProfileId]);
+  }, [usageStats, profileIdByName, defaultProfileId]);
 
   const tokenByProfile = tokenVersion === "new" ? tokenByProfileNew : tokenByProfileOld;
 
@@ -434,9 +473,16 @@ export default function DashboardPage() {
     }
     const v = tokenByProfile.get(tokenTab as number | null);
     return v
-      ? { input: v.input, output: v.output, cacheRead: v.cacheRead, cacheWrite: v.cacheWrite, reasoning: v.reasoning, taskCount: v.taskCount }
+      ? {
+          input: v.input,
+          output: v.output,
+          cacheRead: v.cacheRead,
+          cacheWrite: v.cacheWrite,
+          reasoning: v.reasoning,
+          taskCount: v.taskCount,
+        }
       : { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, reasoning: 0, taskCount: 0 };
-  }, [swLocale, tokenTab, tokenByProfile]);
+  }, [tokenTab, tokenByProfile]);
 
   // Legacy daily buckets assign total task/conversation usage to creation dates, an approximation.
   const dailyTokenDataOld = React.useMemo(() => {
@@ -447,7 +493,11 @@ export default function DashboardPage() {
     const fold = (date: string, inp: number, out: number, cr: number) => {
       if (date < cutoff) return;
       const prev = m.get(date) ?? { inputCacheMiss: 0, output: 0, cacheRead: 0 };
-      m.set(date, { inputCacheMiss: prev.inputCacheMiss + Math.max(0, inp - cr), output: prev.output + out, cacheRead: prev.cacheRead + cr });
+      m.set(date, {
+        inputCacheMiss: prev.inputCacheMiss + Math.max(0, inp - cr),
+        output: prev.output + out,
+        cacheRead: prev.cacheRead + cr,
+      });
     };
     for (const t of tasks) {
       if (tokenTab !== "all" && (t.llm_profile_id ?? defaultProfileId) !== tokenTab) continue;
@@ -463,7 +513,7 @@ export default function DashboardPage() {
       fold(c.created_at.slice(0, 10), c.input_tokens, c.output_tokens, c.cache_read_tokens);
     }
     return [...m.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, v]) => ({ date: date.slice(5), ...v }));
-  }, [swLocale, tasks, convTokens, tokenDays, tokenTab, defaultProfileId]);
+  }, [tasks, convTokens, tokenDays, tokenTab, defaultProfileId]);
 
   // New daily buckets use actual llm_usage call timestamps.
   const dailyTokenDataNew = React.useMemo(() => {
@@ -484,7 +534,7 @@ export default function DashboardPage() {
       });
     }
     return [...m.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, v]) => ({ date: date.slice(5), ...v }));
-  }, [swLocale, usageStats, tokenDays, tokenTab, profileIdByName, defaultProfileId]);
+  }, [usageStats, tokenDays, tokenTab, profileIdByName, defaultProfileId]);
 
   const dailyTokenData = tokenVersion === "new" ? dailyTokenDataNew : dailyTokenDataOld;
 
@@ -496,15 +546,15 @@ export default function DashboardPage() {
   }
 
   function workerColor(w: string): string {
-    if (w === "planner") return "text-violet-400";
-    if (w === "mainagent") return "text-cyan-400";
-    return "text-blue-400";
+    if (w === "planner") return "text-violet-700 dark:text-violet-400";
+    if (w === "mainagent") return "text-cyan-700 dark:text-cyan-400";
+    return "text-blue-700 dark:text-blue-400";
   }
 
   function workerBg(w: string): string {
-    if (w === "planner") return "bg-violet-500/10 text-violet-400 border-violet-500/20";
-    if (w === "mainagent") return "bg-cyan-500/10 text-cyan-400 border-cyan-500/20";
-    return "bg-blue-500/10 text-blue-400 border-blue-500/20";
+    if (w === "planner") return "bg-violet-500/10 text-violet-700 dark:text-violet-400 border-violet-500/20";
+    if (w === "mainagent") return "bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 border-cyan-500/20";
+    return "bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20";
   }
 
   // ── render ────────────────────────────────────────────────────────────────
@@ -519,59 +569,91 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      {connectionLost ? (
+        <Alert variant="destructive">
+          <AlertDescription>{swt("app.connectionLost")}</AlertDescription>
+        </Alert>
+      ) : null}
+
+      <SetupGuide />
+
       {/* ── Row 1: 5 stat cards ── */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {/* Active tasks. */}
         <Card className="gap-1">
           <CardHeader className="pb-0">
-            <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
-              <TargetIcon className="size-3" /> {swt("interface.m0149")}</div>
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <TargetIcon className="size-3" /> {swt("interface.m0149")}
+            </div>
             <div className="flex items-baseline gap-1.5">
               <span className="text-2xl font-semibold tabular-nums">{tasksByStatus.running ?? 0}</span>
               <span className="text-xs text-muted-foreground">/ {tasks.length}</span>
             </div>
           </CardHeader>
-          <CardContent className="flex flex-wrap gap-x-2.5 gap-y-0.5 text-[10px]">
-            {(tasksByStatus.running ?? 0) > 0 && <span className="text-blue-400">{swt("app.metricValue", { label: swt("interface.m2851"), value: tasksByStatus.running })}</span>}
-            {(tasksByStatus.paused ?? 0) > 0 && <span className="text-amber-400">{swt("app.metricValue", { label: swt("interface.m0564"), value: tasksByStatus.paused })}</span>}
-            {(tasksByStatus.done ?? 0) > 0 && <span className="text-emerald-400">{swt("app.metricValue", { label: swt("interface.m0809"), value: tasksByStatus.done })}</span>}
+          <CardContent className="flex flex-wrap gap-x-2.5 gap-y-0.5 text-xs">
+            {(tasksByStatus.running ?? 0) > 0 && (
+              <span className="text-blue-700 dark:text-blue-400">
+                {swt("app.metricValue", { label: swt("interface.m2851"), value: tasksByStatus.running })}
+              </span>
+            )}
+            {(tasksByStatus.paused ?? 0) > 0 && (
+              <span className="text-amber-700 dark:text-amber-400">
+                {swt("app.metricValue", { label: swt("interface.m0564"), value: tasksByStatus.paused })}
+              </span>
+            )}
+            {(tasksByStatus.done ?? 0) > 0 && (
+              <span className="text-emerald-700 dark:text-emerald-400">
+                {swt("app.metricValue", { label: swt("interface.m0809"), value: tasksByStatus.done })}
+              </span>
+            )}
             {tasks.length === 0 && <span className="text-muted-foreground">{swt("interface.m0152")}</span>}
           </CardContent>
         </Card>
 
-        {/* Confirmed findings. */}
+        {/* Every recorded finding, whatever its review status. */}
         <Card className="gap-1">
           <CardHeader className="pb-0">
-            <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
-              <BugIcon className="size-3" /> {swt("interface.m0153")}</div>
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <BugIcon className="size-3" /> {swt("interface.m0188")}
+            </div>
             <div className="text-2xl font-semibold tabular-nums">{findings.length}</div>
           </CardHeader>
-          <CardContent className="flex flex-wrap gap-2.5 text-[10px]">
-            <span className="text-rose-500">{swt("app.metricValue", { label: swt("interface.m0154"), value: findingsBySev.critical })}</span>
-            <span className="text-red-400">{swt("app.metricValue", { label: swt("interface.m0155"), value: findingsBySev.high })}</span>
-            <span className="text-amber-400">{swt("app.metricValue", { label: swt("interface.m0156"), value: findingsBySev.medium })}</span>
-            <span className="text-slate-400">{swt("app.metricValue", { label: swt("interface.m0157"), value: findingsBySev.low })}</span>
+          <CardContent className="flex flex-wrap gap-2.5 text-xs">
+            <span className="text-rose-700 dark:text-rose-400">
+              {swt("app.metricValue", { label: swt("interface.m0154"), value: findingsBySev.critical })}
+            </span>
+            <span className="text-red-700 dark:text-red-400">
+              {swt("app.metricValue", { label: swt("interface.m0155"), value: findingsBySev.high })}
+            </span>
+            <span className="text-amber-700 dark:text-amber-400">
+              {swt("app.metricValue", { label: swt("interface.m0156"), value: findingsBySev.medium })}
+            </span>
+            <span className="text-slate-600 dark:text-slate-400">
+              {swt("app.metricValue", { label: swt("interface.m0157"), value: findingsBySev.low })}
+            </span>
           </CardContent>
         </Card>
 
         {/* Asset nodes. */}
         <Card className="gap-1">
           <CardHeader className="pb-0">
-            <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
-              <NetworkIcon className="size-3" /> {swt("interface.m0158")}</div>
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <NetworkIcon className="size-3" /> {swt("interface.m0158")}
+            </div>
             <div className="text-2xl font-semibold tabular-nums">{totalAssets}</div>
           </CardHeader>
-          <CardContent className="text-[10px] text-muted-foreground">{swt("interface.m0159")}</CardContent>
+          <CardContent className="text-xs text-muted-foreground">{swt("interface.m0159")}</CardContent>
         </Card>
 
         {/* Traffic exchanges. */}
         <Card className="gap-1">
           <CardHeader className="pb-0">
-            <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
-              <ActivityIcon className="size-3" /> {swt("interface.m0160")}</div>
-            <div className="text-2xl font-semibold tabular-nums">{traffic.length}</div>
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <ActivityIcon className="size-3" /> {swt("interface.m0160")}
+            </div>
+            <div className="text-2xl font-semibold tabular-nums">{stats?.traffic ?? traffic.length}</div>
           </CardHeader>
-          <CardContent className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+          <CardContent className="flex items-center gap-1.5 text-xs text-muted-foreground">
             {settings?.traffic_capture ? (
               <>
                 <LiveDot />
@@ -583,17 +665,22 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
 
-        {/* LLM usage. */}
-        <Card className="gap-1">
+        {/* LLM usage. Fills the row it would otherwise leave half empty. */}
+        <Card className="col-span-2 gap-1 lg:col-span-1">
           <CardHeader className="pb-0">
-            <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
-              <ZapIcon className="size-3" /> {swt("interface.m0163")}</div>
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <ZapIcon className="size-3" /> {swt("interface.m0163")}
+            </div>
             <div className="text-2xl font-semibold tabular-nums">
               {fmtTokens(displayedTokens.input + displayedTokens.output) || "—"}
             </div>
           </CardHeader>
-          <CardContent className="text-[10px] text-muted-foreground">
-            {swt("app.tokenSummary", { input: fmtTokens(displayedTokens.input), cache: fmtTokens(displayedTokens.cacheRead), output: fmtTokens(displayedTokens.output) })}
+          <CardContent className="text-xs text-muted-foreground">
+            {swt("app.tokenSummary", {
+              input: fmtTokens(displayedTokens.input),
+              cache: fmtTokens(displayedTokens.cacheRead),
+              output: fmtTokens(displayedTokens.output),
+            })}
           </CardContent>
         </Card>
       </div>
@@ -604,7 +691,8 @@ export default function DashboardPage() {
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 text-xs font-semibold">
             <ZapIcon className="size-3.5 text-muted-foreground" />
-            {swt("interface.m0167")}{/* Legacy activity includes historical tasks; the more precise llm_usage ledger covers only data since enablement. */}
+            {swt("interface.m0167")}
+            {/* Legacy activity includes historical tasks; the more precise llm_usage ledger covers only data since enablement. */}
             <div className="ml-1 flex gap-0.5 rounded-md border bg-muted/30 p-0.5">
               {(
                 [
@@ -616,13 +704,9 @@ export default function DashboardPage() {
                   type="button"
                   key={v}
                   onClick={() => setTokenVersion(v)}
-                  title={
-                    v === "new"
-                      ? swt("interface.m0170")
-                      : swt("interface.m0171")
-                  }
+                  title={v === "new" ? swt("interface.m0170") : swt("interface.m0171")}
                   className={cn(
-                    "rounded px-2 py-0.5 text-[9px] font-medium transition-colors",
+                    "rounded px-2 py-0.5 text-[11px] font-medium transition-colors",
                     tokenVersion === v
                       ? "bg-background text-foreground shadow-sm"
                       : "text-muted-foreground hover:text-foreground",
@@ -632,7 +716,7 @@ export default function DashboardPage() {
                 </button>
               ))}
             </div>
-            <span className="text-[10px] font-normal text-muted-foreground">
+            <span className="text-xs font-normal text-muted-foreground">
               {tokenVersion === "new" ? "llm_usage" : "activity"}
             </span>
           </div>
@@ -642,13 +726,14 @@ export default function DashboardPage() {
               type="button"
               onClick={() => setTokenTab("all")}
               className={cn(
-                "rounded-md px-2.5 py-1 text-[10px] font-medium transition-colors",
+                "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
                 tokenTab === "all"
                   ? "bg-foreground text-background"
                   : "bg-muted/30 text-muted-foreground hover:text-foreground",
               )}
             >
-              {swt("interface.m0172")}</button>
+              {swt("interface.m0172")}
+            </button>
             {llmProfiles.map((p) => {
               const key = Number(p.id);
               const hasData = tokenByProfile.has(key) || (p.is_default && tokenByProfile.has(defaultProfileId));
@@ -659,7 +744,7 @@ export default function DashboardPage() {
                   key={p.id}
                   onClick={() => setTokenTab(resolvedKey)}
                   className={cn(
-                    "flex items-center gap-1 rounded-md px-2.5 py-1 text-[10px] font-medium transition-colors",
+                    "flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
                     tokenTab === resolvedKey
                       ? "bg-foreground text-background"
                       : "bg-muted/30 text-muted-foreground hover:text-foreground",
@@ -670,13 +755,14 @@ export default function DashboardPage() {
                   {p.is_default && (
                     <span
                       className={cn(
-                        "rounded px-1 py-0 text-[8px]",
+                        "rounded px-1 py-0 text-[11px]",
                         tokenTab === resolvedKey
                           ? "bg-background/20 text-background"
-                          : "bg-emerald-500/20 text-emerald-400",
+                          : "bg-emerald-500/20 text-emerald-700 dark:text-emerald-400",
                       )}
                     >
-                      {swt("interface.m0077")}</span>
+                      {swt("interface.m0077")}
+                    </span>
                   )}
                 </button>
               );
@@ -690,11 +776,13 @@ export default function DashboardPage() {
           <div className="flex flex-col gap-4">
             {/* Total */}
             <div>
-              <div className="text-[10px] text-muted-foreground">{swt("interface.m0173")}</div>
+              <div className="text-xs text-muted-foreground">{swt("interface.m0173")}</div>
               <div className="mt-0.5 text-3xl font-bold tabular-nums tracking-tight">
                 {fmtTokens(displayedTokens.input + displayedTokens.output) || "—"}
               </div>
-              <div className="mt-0.5 text-[10px] text-muted-foreground">{displayedTokens.taskCount} {swt("interface.m0174")}</div>
+              <div className="mt-0.5 text-xs text-muted-foreground">
+                {displayedTokens.taskCount} {swt("interface.m0174")}
+              </div>
             </div>
 
             {/* Per-type bars */}
@@ -707,25 +795,25 @@ export default function DashboardPage() {
                     label: swt("interface.m0175"),
                     value: displayedTokens.input - displayedTokens.cacheRead,
                     barColor: dailyTrendConfig.inputCacheMiss.color!,
-                    text: "text-blue-400",
+                    text: "text-blue-700 dark:text-blue-400",
                   },
                   {
                     label: swt("interface.m0176"),
                     value: displayedTokens.cacheRead,
                     barColor: dailyTrendConfig.cacheRead.color!,
-                    text: "text-emerald-400",
+                    text: "text-emerald-700 dark:text-emerald-400",
                   },
                   {
                     label: swt("interface.m0136"),
                     value: displayedTokens.output,
                     barColor: dailyTrendConfig.output.color!,
-                    text: "text-violet-400",
+                    text: "text-violet-700 dark:text-violet-400",
                   },
                 ].map(({ label, value, barColor, text }) => {
                   const pct = total > 0 ? (value / total) * 100 : 0;
                   return (
                     <div key={label}>
-                      <div className="mb-1 flex items-center justify-between text-[10px]">
+                      <div className="mb-1 flex items-center justify-between text-xs">
                         <span className="text-muted-foreground">{label}</span>
                         <span className={cn("font-mono font-semibold tabular-nums", text)}>{fmtTokens(value)}</span>
                       </div>
@@ -740,9 +828,11 @@ export default function DashboardPage() {
                 });
               })()}
               {tokenVersion === "new" && (
-                <div className="flex items-center justify-between text-[10px]">
+                <div className="flex items-center justify-between text-xs">
                   <span className="text-muted-foreground">{swt("app.reasoningInOutput")}</span>
-                  <span className="font-mono tabular-nums text-violet-400/80">{fmtTokens(displayedTokens.reasoning)}</span>
+                  <span className="font-mono tabular-nums text-violet-700 dark:text-violet-400/80">
+                    {fmtTokens(displayedTokens.reasoning)}
+                  </span>
                 </div>
               )}
             </div>
@@ -753,10 +843,13 @@ export default function DashboardPage() {
               const denominator = displayedTokens.input;
               const hitPct = denominator > 0 ? Math.round((displayedTokens.cacheRead / denominator) * 100) : 0;
               return (
-                <div className="flex items-center justify-between rounded-lg border bg-muted/20 px-3 py-2 text-[10px]">
+                <div className="flex items-center justify-between rounded-lg border bg-muted/20 px-3 py-2 text-xs">
                   <span className="text-muted-foreground">{swt("interface.m0177")}</span>
                   <span
-                    className={cn("font-semibold tabular-nums", hitPct > 50 ? "text-emerald-400" : "text-amber-400")}
+                    className={cn(
+                      "font-semibold tabular-nums",
+                      hitPct > 50 ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400",
+                    )}
                   >
                     {hitPct}%
                   </span>
@@ -767,8 +860,8 @@ export default function DashboardPage() {
 
           {/* Right: daily bar chart */}
           <div className="flex min-h-0 flex-col">
-            <div className="mb-2 flex items-center justify-between">
-              <div className="flex gap-3 text-[9px] text-muted-foreground">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
                 {(["inputCacheMiss", "output", "cacheRead"] as const).map((k) => (
                   <span key={k} className="flex items-center gap-1">
                     <span
@@ -779,7 +872,7 @@ export default function DashboardPage() {
                   </span>
                 ))}
               </div>
-              <div className="flex gap-0.5 rounded-md border bg-muted/30 p-0.5">
+              <div className="flex max-w-full flex-wrap gap-0.5 rounded-md border bg-muted/30 p-0.5">
                 {(
                   [
                     { days: 7, label: swt("interface.m0178") },
@@ -794,7 +887,7 @@ export default function DashboardPage() {
                     key={days}
                     onClick={() => setTokenDays(days)}
                     className={cn(
-                      "rounded px-2.5 py-0.5 text-[9px] font-medium transition-colors",
+                      "rounded px-2.5 py-0.5 text-[11px] font-medium transition-colors",
                       tokenDays === days
                         ? "bg-background text-foreground shadow-sm"
                         : "text-muted-foreground hover:text-foreground",
@@ -811,7 +904,10 @@ export default function DashboardPage() {
                 className="flex flex-1 items-center justify-center rounded-lg border bg-muted/10 text-xs text-muted-foreground"
                 style={{ minHeight: 180 }}
               >
-                {swt("interface.m0183")}</div>
+                {displayedTokens.input + displayedTokens.output > 0
+                  ? swt("app.usageRangeEmpty")
+                  : swt("interface.m0183")}
+              </div>
             ) : (
               <ChartContainer config={dailyTrendConfig} className="h-[200px] w-full">
                 <BarChart data={dailyTokenData} margin={{ top: 4, right: 4, bottom: 0, left: 0 }} maxBarSize={40}>
@@ -820,7 +916,7 @@ export default function DashboardPage() {
                     dataKey="date"
                     tickLine={false}
                     axisLine={false}
-                    tick={{ fontSize: 10 }}
+                    tick={{ fontSize: 11 }}
                     tickMargin={6}
                     interval="preserveStartEnd"
                   />
@@ -828,8 +924,8 @@ export default function DashboardPage() {
                     tickFormatter={(v) => fmtTokens(Number(v))}
                     tickLine={false}
                     axisLine={false}
-                    tick={{ fontSize: 10 }}
-                    width={44}
+                    tick={{ fontSize: 11 }}
+                    width={50}
                   />
                   <ChartTooltip
                     cursor={false}
@@ -837,7 +933,8 @@ export default function DashboardPage() {
                       <ChartTooltipContent
                         indicator="line"
                         formatter={(value, name, _item, _index, row) => {
-                          const reasoning = name === "output" ? Number((row as { reasoning?: number })?.reasoning ?? 0) : 0;
+                          const reasoning =
+                            name === "output" ? Number((row as { reasoning?: number })?.reasoning ?? 0) : 0;
                           return (
                             <div className="flex w-full flex-col gap-0.5">
                               <div className="flex w-full items-center justify-between gap-4">
@@ -877,15 +974,18 @@ export default function DashboardPage() {
           <div className="mb-3 flex items-center justify-between">
             <div className="flex items-center gap-1.5 text-xs font-semibold">
               <ActivityIcon className="size-3.5 text-muted-foreground" />
-              {swt("interface.m0184")}</div>
+              {swt("interface.m0184")}
+            </div>
             <div className="flex items-center gap-2">
-              <span className="text-[10px] text-muted-foreground">
-                {activity.filter((a) => a.kind !== "usage").length} {swt("interface.m0185")}</span>
+              <span className="text-xs text-muted-foreground">
+                {activity.filter((a) => a.kind !== "usage").length} {swt("interface.m0185")}
+              </span>
               <Link
                 href="/function/tasks"
-                className="flex items-center gap-0.5 text-[10px] text-muted-foreground hover:text-foreground"
+                className="flex items-center gap-0.5 text-xs text-muted-foreground hover:text-foreground"
               >
-                {swt("interface.m0186")}<ArrowUpRightIcon className="size-3" />
+                {swt("interface.m0186")}
+                <ArrowUpRightIcon className="size-3" />
               </Link>
             </div>
           </div>
@@ -895,7 +995,7 @@ export default function DashboardPage() {
               const count = activity.filter((a) => a.kind === kind).length;
               if (count === 0) return null;
               return (
-                <span key={kind} className="rounded border bg-muted/20 px-1.5 py-0.5 text-[9px] text-muted-foreground">
+                <span key={kind} className="rounded border bg-muted/20 px-1.5 py-0.5 text-[11px] text-muted-foreground">
                   {kind} <strong className="text-foreground/70">{count}</strong>
                 </span>
               );
@@ -910,21 +1010,21 @@ export default function DashboardPage() {
                 <div key={a.seq} className="flex gap-2.5 py-2">
                   <span
                     className={cn(
-                      "shrink-0 self-start rounded border px-1.5 py-0.5 font-mono text-[9px]",
+                      "shrink-0 self-start rounded border px-1.5 py-0.5 font-mono text-[11px]",
                       workerBg(a.worker),
                     )}
                   >
                     {a.worker}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <div className="text-[11px] font-medium">{kindLabel(a)}</div>
-                    <div className="mt-0.5 truncate text-[10px] text-muted-foreground">{a.summary}</div>
+                    <div className="text-sm font-medium">{kindLabel(a)}</div>
+                    <div className="mt-0.5 truncate text-xs text-muted-foreground">{a.summary}</div>
                   </div>
                   <div className="shrink-0 text-right">
-                    <Badge variant="outline" className="px-1.5 py-0 text-[9px] text-muted-foreground">
+                    <Badge variant="outline" className="px-1.5 py-0 text-[11px] text-muted-foreground">
                       {a.kind}
                     </Badge>
-                    <div className="mt-0.5 text-[9px] tabular-nums text-muted-foreground">{fmtRel(a.ts)}</div>
+                    <div className="mt-0.5 text-[11px] tabular-nums text-muted-foreground">{fmtRel(a.ts)}</div>
                   </div>
                 </div>
               ))
@@ -937,12 +1037,14 @@ export default function DashboardPage() {
           <div className="mb-3 flex items-center justify-between">
             <div className="flex items-center gap-1.5 text-xs font-semibold">
               <BugIcon className="size-3.5 text-muted-foreground" />
-              {swt("interface.m0188")}</div>
+              {swt("interface.m0188")}
+            </div>
             <Link
               href="/function/findings"
-              className="flex items-center gap-0.5 text-[10px] text-muted-foreground hover:text-foreground"
+              className="flex items-center gap-0.5 text-xs text-muted-foreground hover:text-foreground"
             >
-              {swt("interface.m0172")}<ArrowUpRightIcon className="size-3" />
+              {swt("interface.m0172")}
+              <ArrowUpRightIcon className="size-3" />
             </Link>
           </div>
 
@@ -952,23 +1054,17 @@ export default function DashboardPage() {
             ) : (
               recentFindings.map((f) => (
                 <div key={f.id} className="flex items-start gap-2 py-2">
-                  <StatusBadge
-                    domain="severity"
-                    value={f.severity}
-                    className="mt-0.5 shrink-0 px-1.5 py-0 text-[10px]"
-                  />
+                  <StatusBadge domain="severity" value={f.severity} className="mt-0.5 shrink-0 px-1.5 py-0 text-xs" />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[11px] font-semibold">{f.vulnclass}</span>
+                      <span className="text-sm font-semibold">{f.vulnclass}</span>
                       {f.task_description && (
-                        <span className="truncate text-[10px] text-muted-foreground">{f.task_description}</span>
+                        <span className="truncate text-xs text-muted-foreground">{f.task_description}</span>
                       )}
                     </div>
-                    <div className="mt-0.5 line-clamp-2 text-[10px] leading-snug text-muted-foreground">
-                      {f.summary}
-                    </div>
+                    <div className="mt-0.5 line-clamp-2 text-xs leading-snug text-muted-foreground">{f.summary}</div>
                   </div>
-                  <span className="shrink-0 text-[9px] tabular-nums text-muted-foreground">{fmtRel(f.ts)}</span>
+                  <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">{fmtRel(f.ts)}</span>
                 </div>
               ))
             )}
@@ -981,85 +1077,95 @@ export default function DashboardPage() {
         <div className="flex items-center justify-between border-b px-4 py-3">
           <div className="flex items-center gap-1.5 text-xs font-semibold">
             <ClockIcon className="size-3.5 text-muted-foreground" />
-            {swt("interface.m0190")}</div>
+            {swt("interface.m0190")}
+          </div>
           <div className="flex items-center gap-2">
-            <span className="text-[10px] text-muted-foreground">{tasks.length} {swt("interface.m0174")}</span>
+            <span className="text-xs text-muted-foreground">
+              {tasks.length} {swt("interface.m0174")}
+            </span>
             <Link
               href="/function/tasks"
-              className="flex items-center gap-0.5 text-[10px] text-muted-foreground hover:text-foreground"
+              className="flex items-center gap-0.5 text-xs text-muted-foreground hover:text-foreground"
             >
-              {swt("interface.m0172")}<ArrowUpRightIcon className="size-3" />
+              {swt("interface.m0172")}
+              <ArrowUpRightIcon className="size-3" />
             </Link>
           </div>
         </div>
-        <table className="w-full border-collapse text-xs">
-          <thead>
-            <tr className="border-b">
-              {[swt("interface.m0190"), swt("interface.m0191"), swt("interface.m0192"), swt("interface.m0193"), swt("interface.m0194"), swt("interface.m0195")].map((h) => (
-                <th
-                  key={h}
-                  className="px-4 py-2 text-left text-[9px] font-semibold uppercase tracking-widest text-muted-foreground first:pl-4"
-                >
-                  {h}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {sortedTasks.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="px-4 py-6 text-center text-xs text-muted-foreground">
-                  {swt("interface.m0152")}</td>
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-xs">
+            <thead>
+              <tr className="border-b">
+                {[
+                  swt("interface.m0190"),
+                  swt("interface.m0191"),
+                  swt("interface.m0192"),
+                  swt("interface.m0193"),
+                  swt("interface.m0194"),
+                  swt("interface.m0195"),
+                ].map((h) => (
+                  <th
+                    key={h}
+                    className="px-4 py-2 text-left text-[11px] font-semibold uppercase tracking-widest text-muted-foreground first:pl-4"
+                  >
+                    {h}
+                  </th>
+                ))}
               </tr>
-            ) : (
-              sortedTasks.map((t) => {
-                const goalsPct = t.goals_total ? Math.round(((t.goals_met ?? 0) / t.goals_total) * 100) : null;
-                return (
-                  <tr key={t.id} className="border-b last:border-0 transition-colors hover:bg-muted/30">
-                    <td className="max-w-xs px-4 py-3">
-                      <Link href={`/function/tasks/detail?id=${t.id}`} className="group flex flex-col">
-                        <span className="truncate font-medium group-hover:underline">{t.description}</span>
-                        <span className="mt-0.5 truncate font-mono text-[10px] text-muted-foreground">{t.id}</span>
-                      </Link>
-                    </td>
-                    <td className="px-4 py-3">
-                      <StatusBadge domain="task" value={t.status} dot className="px-1.5 py-0 text-[10px]" />
-                    </td>
-                    <td className="px-4 py-3">
-                      <StatusBadge
-                        domain="engine"
-                        value={t.engine_mode ?? "idle"}
-                        className="px-1.5 py-0 text-[10px]"
-                      />
-                    </td>
-                    <td className="px-4 py-3">
-                      {goalsPct !== null ? (
-                        <div className="flex items-center gap-2">
-                          <Progress value={goalsPct} className="h-1 w-14" />
-                          <span className="tabular-nums text-muted-foreground">
-                            {t.goals_met ?? 0}/{t.goals_total}
-                          </span>
-                        </div>
-                      ) : (
-                        <span className="text-muted-foreground">—</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 tabular-nums">
-                      {(t.in_flight ?? 0) > 0 ? (
-                        <span className="font-semibold">{t.in_flight}</span>
-                      ) : (
-                        <span className="text-muted-foreground">—</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 tabular-nums text-muted-foreground">
-                      {fmtRel(t.last_activity_unix ?? t.created_unix)}
-                    </td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {sortedTasks.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="px-4 py-6 text-center text-xs text-muted-foreground">
+                    {swt("interface.m0152")}
+                  </td>
+                </tr>
+              ) : (
+                sortedTasks.map((t) => {
+                  const goalsPct = t.goals_total ? Math.round(((t.goals_met ?? 0) / t.goals_total) * 100) : null;
+                  return (
+                    <tr key={t.id} className="border-b last:border-0 transition-colors hover:bg-muted/30">
+                      <td className="max-w-xs px-4 py-3">
+                        <Link href={`/function/tasks/detail?id=${t.id}`} className="group flex flex-col">
+                          <span className="truncate font-medium group-hover:underline">{taskTitle(t)}</span>
+                          <span className="mt-0.5 truncate font-mono text-xs text-muted-foreground">{t.id}</span>
+                        </Link>
+                      </td>
+                      <td className="px-4 py-3">
+                        <StatusBadge domain="task" value={t.status} dot className="px-1.5 py-0 text-xs" />
+                      </td>
+                      <td className="px-4 py-3">
+                        <StatusBadge domain="engine" value={t.engine_mode ?? "idle"} className="px-1.5 py-0 text-xs" />
+                      </td>
+                      <td className="px-4 py-3">
+                        {goalsPct !== null ? (
+                          <div className="flex items-center gap-2">
+                            <Progress value={goalsPct} className="h-1 w-14" />
+                            <span className="tabular-nums text-muted-foreground">
+                              {t.goals_met ?? 0}/{t.goals_total}
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 tabular-nums">
+                        {(t.in_flight ?? 0) > 0 ? (
+                          <span className="font-semibold">{t.in_flight}</span>
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 tabular-nums text-muted-foreground">
+                        {fmtRel(t.last_activity_unix ?? t.created_unix)}
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
       </Card>
 
       {/* Row 5: asset distribution, traffic status codes, interception, and pending approvals. */}
@@ -1067,7 +1173,8 @@ export default function DashboardPage() {
         {/* Asset distribution. */}
         <Card className="p-4">
           <SectionTitle icon={NetworkIcon} sub={swt("interface.m0196")}>
-            {swt("interface.m0197")}</SectionTitle>
+            {swt("interface.m0197")}
+          </SectionTitle>
 
           {assetByType.length === 0 ? (
             <div className="py-6 text-center text-xs text-muted-foreground">{swt("interface.m0198")}</div>
@@ -1075,9 +1182,7 @@ export default function DashboardPage() {
             <div className="flex flex-col gap-2">
               {assetByType.map(([type, count]) => (
                 <div key={type} className="flex items-center gap-2 text-xs">
-                  <span className="w-8 shrink-0 text-right text-[10px] text-muted-foreground">
-                    {ASSET_TYPE_LABELS[type] ?? type}
-                  </span>
+                  <span className="w-24 shrink-0 text-xs text-muted-foreground">{ASSET_TYPE_LABELS[type] ?? type}</span>
                   <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
                     <div
                       className={cn("h-full rounded-full", ASSET_COLORS[type] ?? "bg-slate-400")}
@@ -1090,13 +1195,16 @@ export default function DashboardPage() {
             </div>
           )}
 
-          <div className="mt-3 border-t pt-3 text-[10px] text-muted-foreground">{swt("interface.m0199")}{" "}{totalAssets} {swt("interface.m0200")}</div>
+          <div className="mt-3 border-t pt-3 text-xs text-muted-foreground">
+            {swt("interface.m0199")} {totalAssets} {swt("interface.m0200")}
+          </div>
         </Card>
 
         {/* Traffic status codes. */}
         <Card className="p-4">
           <SectionTitle icon={ActivityIcon} sub={swt("interface.m0201", { p0: traffic.length })}>
-            {swt("interface.m0202")}</SectionTitle>
+            {swt("interface.m0202")}
+          </SectionTitle>
 
           {/* bar chart */}
           {trafficByCodes.length === 0 ? (
@@ -1106,27 +1214,27 @@ export default function DashboardPage() {
               <div className="mb-3 flex items-end gap-2" style={{ height: 52 }}>
                 {trafficByCodes.map(({ code, n }) => (
                   <div key={code} className="flex flex-1 flex-col items-center gap-1">
-                    <span className="text-[9px] tabular-nums text-muted-foreground">{n}</span>
+                    <span className="text-[11px] tabular-nums text-muted-foreground">{n}</span>
                     <div
                       className={cn("w-full min-h-1 rounded-sm", statusBg(code), "opacity-80")}
                       style={{ height: Math.max(4, (n / trafficMax) * 36) }}
                     />
-                    <span className={cn("text-[9px] font-mono", statusColor(code))}>{code}</span>
+                    <span className={cn("text-[11px] font-mono", statusColor(code))}>{code}</span>
                   </div>
                 ))}
               </div>
 
               <div className="border-t pt-2.5">
-                <div className="mb-1.5 text-[10px] text-muted-foreground">{swt("interface.m0204")}</div>
+                <div className="mb-1.5 text-xs text-muted-foreground">{swt("interface.m0204")}</div>
                 <div className="flex flex-col gap-1.5">
                   {recentTraffic.map((e) => (
-                    <div key={e.id} className="flex items-center gap-1.5 text-[10px]">
+                    <div key={e.id} className="flex items-center gap-1.5 text-xs">
                       <span
                         className={cn(
-                          "shrink-0 rounded border px-1 py-0 font-mono text-[9px]",
+                          "shrink-0 rounded border px-1 py-0 font-mono text-[11px]",
                           e.method === "GET"
-                            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
-                            : "border-blue-500/30 bg-blue-500/10 text-blue-400",
+                            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                            : "border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-400",
                         )}
                       >
                         {e.method}
@@ -1135,7 +1243,7 @@ export default function DashboardPage() {
                         {e.host}
                         {e.url.replace(/^https?:\/\/[^/]+/, "").substring(0, 30)}
                       </span>
-                      <span className={cn("shrink-0 font-mono text-[9px]", statusColor(e.status))}>{e.status}</span>
+                      <span className={cn("shrink-0 font-mono text-[11px]", statusColor(e.status))}>{e.status}</span>
                     </div>
                   ))}
                 </div>
@@ -1150,14 +1258,14 @@ export default function DashboardPage() {
 
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between rounded-lg border bg-muted/20 px-3 py-2">
-              <div className="text-[10px] text-muted-foreground">{swt("interface.m0206")}</div>
+              <div className="text-xs text-muted-foreground">{swt("interface.m0206")}</div>
               <Badge
                 variant="outline"
                 className={cn(
-                  "text-[10px]",
+                  "text-xs",
                   stats?.llm_configured
-                    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
-                    : "border-red-500/30 bg-red-500/10 text-red-400",
+                    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                    : "border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400",
                 )}
               >
                 {stats?.llm_configured ? swt("interface.m0207") : swt("interface.m0208")}
@@ -1165,13 +1273,13 @@ export default function DashboardPage() {
             </div>
 
             <div className="flex items-center justify-between rounded-lg border bg-muted/20 px-3 py-2">
-              <div className="text-[10px] text-muted-foreground">{swt("interface.m0209")}</div>
+              <div className="text-xs text-muted-foreground">{swt("interface.m0209")}</div>
               <Badge
                 variant="outline"
                 className={cn(
-                  "text-[10px]",
+                  "text-xs",
                   settings?.traffic_capture
-                    ? "border-violet-500/30 bg-violet-500/10 text-violet-400"
+                    ? "border-violet-500/30 bg-violet-500/10 text-violet-700 dark:text-violet-400"
                     : "text-muted-foreground",
                 )}
               >
@@ -1181,8 +1289,8 @@ export default function DashboardPage() {
 
             {activeProfile && (
               <div className="flex items-center justify-between rounded-lg border bg-muted/20 px-3 py-2">
-                <div className="text-[10px] text-muted-foreground">{swt("interface.m0212")}</div>
-                <span className="font-mono text-[10px]">{activeProfile.model}</span>
+                <div className="text-xs text-muted-foreground">{swt("interface.m0212")}</div>
+                <span className="font-mono text-xs">{activeProfile.model}</span>
               </div>
             )}
           </div>
@@ -1190,7 +1298,10 @@ export default function DashboardPage() {
           {/* pending approvals */}
           {pendingCount > 0 && (
             <div className="mt-3">
-              <div className="mb-1.5 text-[10px] font-medium text-amber-400">{swt("interface.m0213")}{pendingCount})</div>
+              <div className="mb-1.5 text-xs font-medium text-amber-700 dark:text-amber-400">
+                {swt("interface.m0213")}
+                {pendingCount})
+              </div>
               <div className="flex flex-col gap-1.5">
                 {pending.slice(0, 3).map((p) => (
                   <Link
@@ -1199,27 +1310,29 @@ export default function DashboardPage() {
                     className="flex items-center justify-between rounded-lg border border-amber-500/20 bg-amber-500/5 px-2.5 py-2 hover:bg-amber-500/10"
                   >
                     <div className="min-w-0">
-                      <div className="text-[10px] font-medium">{p.tool_name}</div>
-                      <div className="text-[9px] text-muted-foreground">{p.agent_name}</div>
+                      <div className="text-xs font-medium">{p.tool_name}</div>
+                      <div className="text-[11px] text-muted-foreground">{p.agent_name}</div>
                     </div>
-                    <ArrowUpRightIcon className="size-3 shrink-0 text-amber-400" />
+                    <ArrowUpRightIcon className="size-3 shrink-0 text-amber-700 dark:text-amber-400" />
                   </Link>
                 ))}
                 {pendingCount > 3 && (
                   <Link
                     href="/system/intercept/approvals"
-                    className="text-center text-[10px] text-muted-foreground hover:text-foreground"
+                    className="text-center text-xs text-muted-foreground hover:text-foreground"
                   >
-                    {swt("interface.m0214")}{" "}{pendingCount - 3} {swt("interface.m0215")}</Link>
+                    {swt("interface.m0214")} {pendingCount - 3} {swt("interface.m0215")}
+                  </Link>
                 )}
               </div>
             </div>
           )}
 
           {pendingCount === 0 && (
-            <div className="mt-3 rounded-lg border bg-muted/10 px-3 py-3 text-center text-[10px] text-muted-foreground">
+            <div className="mt-3 rounded-lg border bg-muted/10 px-3 py-3 text-center text-xs text-muted-foreground">
               <ShieldCheckIcon className="mx-auto mb-1 size-4 text-emerald-500/50" />
-              {swt("interface.m0216")}</div>
+              {swt("interface.m0216")}
+            </div>
           )}
         </Card>
       </div>

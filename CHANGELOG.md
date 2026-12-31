@@ -4,6 +4,21 @@ This is the translated upstream ARTEX history from baseline `160fe13`, preservin
 
 ## [Unreleased]
 
+### Searchable, exportable approval records and a clearer first run
+
+#### Added
+- Approval records can be searched by command, reason, rule, task ID or `#record number`, narrowed by request date, and exported in full as CSV or JSON (`GET /api/intercept/export`). An export that fails part-way is aborted instead of being saved as a complete file.
+- The dashboard shows a setup guide until a model is connected and a task exists, and the new-task form warns when no model is connected.
+
+- Each approval record, the list and the export now state who settled it: a person, a rule, a model, a timeout or a cancellation. Older records are worked out where possible and otherwise marked unknown. The export gains `decided_by`; nothing was removed or renamed.
+
+#### Changed
+- The site explains in plain words what the console blocks and does not block, what an approval record keeps, and how the project was made. The site and the README also say that a command no rule matches runs without approval or an approval record, and where to find it. The site opens in the visitor's language on the address without one, and remembers the language chosen.
+- Demo data uses an isolated example lab. Its counts, dates, rules and approvals now agree with each other, and the demo task page and chat open again.
+- The interception rule table fits a phone.
+- The task list names each task by its name or description and keeps every value and action visible on narrow screens, where a **Sort by** control replaces the column headers. On wide screens the title replaces the view-details button. Loading and server failures are no longer shown as an empty list.
+- Status badges have darker light-mode text in every screen. The dashboard uses larger, higher-contrast text, counts all recorded traffic, and labels its finding total "Findings" because it includes unreviewed ones.
+
 ### Paused tasks stay paused when the server is rebuilt (#94)
 
 #### Fixed

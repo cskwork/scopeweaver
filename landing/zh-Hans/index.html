@@ -6,10 +6,7 @@
     <meta name="color-scheme" content="light" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <title>ScopeWeaver — 自行托管的多智能体安全研究控制台</title>
-    <meta
-      name="description"
-      content="ScopeWeaver 是自行托管的控制台，协调目标规划、自主智能体、资产范围、覆盖率与发现记录，仅供本地隔离安全研究。Go 后端、内嵌 Next.js、PostgreSQL。依 AGPL-3.0 开源授权。"
-    />
+    <meta name="description" content="安装在自己电脑上的安全研究控制台。AI 工作者检查隔离的实验环境，危险命令按规则被拦截或等待批准，发现连同证据保存。免费，AGPL-3.0。" />
     <link rel="canonical" href="https://cskwork.github.io/scopeweaver/zh-Hans/" />
     <link rel="alternate" hreflang="en" href="https://cskwork.github.io/scopeweaver/" />
     <link rel="alternate" hreflang="ko" href="https://cskwork.github.io/scopeweaver/ko/" />
@@ -26,10 +23,7 @@
       property="og:title"
       content="ScopeWeaver — 自行托管的多智能体安全研究控制台"
     />
-    <meta
-      property="og:description"
-      content="在同一自行托管的控制台中协调目标规划、自主智能体、资产范围、覆盖率与发现记录，仅供本地隔离研究。"
-    />
+    <meta property="og:description" content="安装在自己电脑上的安全研究控制台。AI 工作者检查隔离的实验环境，危险命令按规则被拦截或等待批准，发现连同证据保存。免费，AGPL-3.0。" />
     <meta property="og:url" content="https://cskwork.github.io/scopeweaver/zh-Hans/" />
     <meta property="og:image" content="https://cskwork.github.io/scopeweaver/assets/img/og-en.jpg" />
     <meta property="og:locale" content="zh_CN" />
@@ -71,11 +65,12 @@
             <span class="nav-toggle__label">菜单</span>
           </button>
           <ul class="primary-nav__list" id="primary-nav" popover="auto">
-            <li><a href="#walkthrough">操作导览</a></li>
-            <li><a href="#bridge">智能体桥接</a></li>
+            <li><a href="#walkthrough">导览</a></li>
+            <li><a href="#control">范围与记录</a></li>
+            <li><a href="#built">开发过程</a></li>
+            <li><a href="#bridge">智能体接入</a></li>
             <li><a href="#install">安装</a></li>
-            <li><a href="#requirements">需求</a></li>
-            <li><a href="#limits">限制</a></li>
+            <li><a href="#limits">局限</a></li>
           </ul>
         </nav>
 
@@ -110,22 +105,18 @@
       <section class="hero">
         <div class="wrap hero__inner">
           <div class="hero__lede">
-            <h1>自行托管的控制台，协调<span class="accent">多智能体安全探索</span>.
-            </h1>
-            <p class="hero__offer">ScopeWeaver 在同一审查界面中协调目标规划、自主智能体、资产范围、覆盖率与已记录的发现；在您自己的电脑上运行，仅适用于本地隔离的实验室目标。</p>
+            <h1>AI 查找安全弱点，<span class="accent">规则与审核由人负责</span>。</h1>
+            <p class="hero__offer">ScopeWeaver 是安装在自己电脑上的安全研究控制台。多个 AI 工作者检查隔离的实验环境。危险命令会按您设定的规则被拦截或等待批准，发现的问题会连同证据一起保存。</p>
+            <p class="hero__who">面向开发者和安全研究者的免费开源工具。</p>
             <div class="hero__actions">
-              <a
-                class="btn btn--primary"
-                href="https://github.com/cskwork/scopeweaver/releases/tag/v0.1.0"
-                rel="noopener noreferrer"
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14" />
-                </svg>下载 v0.1.0</a>
-              <a class="btn btn--ghost" href="#install">配置指南</a>
+              <a class="btn btn--primary" href="#walkthrough">查看真实界面</a>
+              <a class="btn btn--ghost" href="#install">安装说明</a>
             </div>
-            <p class="hero__stack">
-              <strong>Go 后端 · 内嵌 Next.js · PostgreSQL。</strong>依 AGPL-3.0 开源授权。</p>
+            <dl class="use">
+              <div class="use__yes"><dt>可以使用的地方</dt><dd>由您自己运行、与互联网隔离的实验环境</dd></div>
+              <div class="use__no"><dt>不可使用的地方</dt><dd>任何网站、在线服务或运行中的系统，即使获得所有者许可也不行</dd></div>
+            </dl>
+            <p class="hero__note">这是使用条件，软件不会替您检查。<a href="#control">查看软件会拦截什么</a></p>
           </div>
 
           <div class="hero__media">
@@ -133,25 +124,20 @@
               <div class="shot__frame">
                 <div class="shot__bar">
                   <span class="shot__dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                  <span class="shot__label">localhost:8787 · 仪表板</span>
-                  <button class="shot__zoom" type="button" aria-label="放大截图：localhost:8787 · 仪表板">
+                  <span class="shot__label">仪表板</span>
+                  <button class="shot__zoom" type="button" aria-label="放大截图：仪表板" data-full="../assets/img/en-dashboard-2560.webp">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
                     <span>放大</span>
                   </button>
                 </div>
                 <picture>
                   <source media="(min-width: 700px)" srcset="../assets/img/en-dashboard-1440.webp" type="image/webp" width="1440" height="1000" />
-                  <img
-                    src="../assets/img/en-dashboard-960.webp"
-                    width="1440"
-                    height="1000"
-                    alt="英文界面的 ScopeWeaver 仪表板，显示运行中任务、智能体活动与覆盖率摘要。"
-                    fetchpriority="high"
-                  />
+                  <img src="../assets/img/en-dashboard-phone.webp" width="780" height="1120" alt="ScopeWeaver 仪表板，显示 2 个活动任务、按严重程度分类的 17 个发现和令牌用量。" fetchpriority="high" />
                 </picture>
               </div>
-              <figcaption class="demo">虚构示范数据，并非任何真实系统的扫描。</figcaption>
+              <figcaption class="demo">虚构示例数据，并非扫描真实系统的结果。</figcaption>
             </figure>
+            <p class="hero__stack"><strong>Go 后端 · 内嵌 Next.js · PostgreSQL。</strong>AGPL-3.0 许可证。</p>
           </div>
         </div>
       </section>
@@ -160,132 +146,238 @@
       <section class="section" id="walkthrough" aria-labelledby="walk-h" tabindex="-1">
         <div class="wrap">
           <div class="section__head">
-            <h2 id="walk-h">通过实际画面走完一项任务</h2>
-            <p>ScopeWeaver 将<em>目标是什么</em>与<em>已测试到哪里</em>分为两张相连的图：共用资产图及各任务的探索图。选取画面，即可查看各阶段的位置。</p>
+            <h2 id="walk-h">通过真实界面了解一个任务</h2>
+            <p>从设定范围到审核结果，共五步。选择一步，图片和说明会一起切换。图片是静态画面，点击可放大。</p>
           </div>
 
-          <div class="walk-wrap"><div class="walk">
-            <div class="walk__media">
-              <figure class="tabpanel" id="panel-dashboard" role="tabpanel" aria-labelledby="tab-dashboard" tabindex="0">
-                <div class="shot__frame">
-                  <div class="shot__bar">
+          <div class="steps" role="tablist" aria-label="产品界面">
+            <button class="step" id="tab-scope" role="tab" aria-selected="true" aria-controls="panel-scope" tabindex="0" type="button"><span class="step__n" aria-hidden="true">1</span>范围</button>
+            <button class="step" id="tab-rules" role="tab" aria-selected="false" aria-controls="panel-rules" tabindex="-1" type="button"><span class="step__n" aria-hidden="true">2</span>拦截规则</button>
+            <button class="step" id="tab-approvals" role="tab" aria-selected="false" aria-controls="panel-approvals" tabindex="-1" type="button"><span class="step__n" aria-hidden="true">3</span>审批记录</button>
+            <button class="step" id="tab-tasks" role="tab" aria-selected="false" aria-controls="panel-tasks" tabindex="-1" type="button"><span class="step__n" aria-hidden="true">4</span>任务</button>
+            <button class="step" id="tab-findings" role="tab" aria-selected="false" aria-controls="panel-findings" tabindex="-1" type="button"><span class="step__n" aria-hidden="true">5</span>发现</button>
+          </div>
+
+          <div class="step-panel" id="panel-scope" role="tabpanel" aria-labelledby="tab-scope" tabindex="0">
+            <figure class="shot">
+              <div class="shot__frame">
+                <div class="shot__bar">
                   <span class="shot__dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                  <span class="shot__label">仪表板</span>
-                  <button class="shot__zoom" type="button" aria-label="放大截图：仪表板">
+                  <span class="shot__label">范围</span>
+                  <button class="shot__zoom" type="button" aria-label="放大截图：范围" data-full="../assets/img/en-scope-2560.webp">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
                     <span>放大</span>
                   </button>
                 </div>
-                  <picture>
-                    <source media="(min-width: 700px)" srcset="../assets/img/en-dashboard-1440.webp" type="image/webp" width="1440" height="1000" />
-                    <img src="../assets/img/en-dashboard-960.webp" width="1440" height="1000" alt="仪表板，显示任务概览与近期智能体活动。" loading="lazy" decoding="async" />
-                  </picture>
-                </div>
-                <figcaption class="demo">虚构示范数据，并非任何真实系统的扫描。</figcaption>
-              </figure>
+                <picture>
+                  <source media="(min-width: 700px)" srcset="../assets/img/en-scope-1440.webp" type="image/webp" width="1440" height="1000" />
+                  <img src="../assets/img/en-scope-phone.webp" width="780" height="1120" alt="任务概览：允许实验网络、禁止生产地址，以及资产拦截和允许规则。" loading="lazy" decoding="async" />
+                </picture>
+              </div>
+              <figcaption class="demo">虚构示例数据，并非扫描真实系统的结果。</figcaption>
+            </figure>
+            <div class="step-panel__text">
+              <h3>写明可以做和不可以做的事</h3>
+              <p>为每个任务写明 AI 工作者可以做什么、不可以做什么，以及可以记录哪些资产。AI 工作者会把它当作指示。它不会切断网络，请与下一步的拦截规则一起使用。</p>
+            </div>
+          </div>
 
-              <figure class="tabpanel" id="panel-tasks" role="tabpanel" aria-labelledby="tab-tasks" hidden="until-found">
-                <div class="shot__frame">
-                  <div class="shot__bar">
+          <div class="step-panel" id="panel-rules" role="tabpanel" aria-labelledby="tab-rules" hidden="until-found">
+            <figure class="shot">
+              <div class="shot__frame">
+                <div class="shot__bar">
+                  <span class="shot__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="shot__label">拦截规则</span>
+                  <button class="shot__zoom" type="button" aria-label="放大截图：拦截规则" data-full="../assets/img/en-rules-2560.webp">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
+                    <span>放大</span>
+                  </button>
+                </div>
+                <picture>
+                  <source media="(min-width: 700px)" srcset="../assets/img/en-rules-1440.webp" type="image/webp" width="1440" height="1000" />
+                  <img src="../assets/img/en-rules-phone.webp" width="780" height="1120" alt="规则列表：拦截生产地址、拦截递归强制删除、批量导出前询问人。" loading="lazy" decoding="async" />
+                </picture>
+              </div>
+              <figcaption class="demo">虚构示例数据，并非扫描真实系统的结果。</figcaption>
+            </figure>
+            <div class="step-panel__text">
+              <h3>在命令运行前拦下它</h3>
+              <p>每条命令在运行前都会与规则比对。规则可以拦截、询问人或允许。“拦截生产地址”是需要自行添加的示例；禁止递归强制删除的规则从一开始就有。没有匹配任何规则的命令不经批准就会运行。</p>
+            </div>
+          </div>
+
+          <div class="step-panel" id="panel-approvals" role="tabpanel" aria-labelledby="tab-approvals" hidden="until-found">
+            <figure class="shot">
+              <div class="shot__frame">
+                <div class="shot__bar">
+                  <span class="shot__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="shot__label">审批记录</span>
+                  <button class="shot__zoom" type="button" aria-label="放大截图：审批记录" data-full="../assets/img/en-approvals-2560.webp">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
+                    <span>放大</span>
+                  </button>
+                </div>
+                <picture>
+                  <source media="(min-width: 700px)" srcset="../assets/img/en-approvals-1440.webp" type="image/webp" width="1440" height="1000" />
+                  <img src="../assets/img/en-approvals-phone.webp" width="780" height="1120" alt="展开的审批记录，显示由人决定、请求和决定时间、完整命令和结果。" loading="lazy" decoding="async" />
+                </picture>
+              </div>
+              <figcaption class="demo">虚构示例数据，并非扫描真实系统的结果。</figcaption>
+            </figure>
+            <div class="step-panel__text">
+              <h3>查看由谁决定、为什么</h3>
+              <p>展开记录即可看到决定者、请求和决定的时间、完整命令、原因和运行结果。记录可以搜索和导出。</p>
+            </div>
+          </div>
+
+          <div class="step-panel" id="panel-tasks" role="tabpanel" aria-labelledby="tab-tasks" hidden="until-found">
+            <figure class="shot">
+              <div class="shot__frame">
+                <div class="shot__bar">
                   <span class="shot__dots" aria-hidden="true"><i></i><i></i><i></i></span>
                   <span class="shot__label">任务</span>
-                  <button class="shot__zoom" type="button" aria-label="放大截图：任务">
+                  <button class="shot__zoom" type="button" aria-label="放大截图：任务" data-full="../assets/img/en-tasks-2560.webp">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
                     <span>放大</span>
                   </button>
                 </div>
-                  <picture>
-                    <source media="(min-width: 700px)" srcset="../assets/img/en-tasks-1440.webp" type="image/webp" width="1440" height="1000" />
-                    <img src="../assets/img/en-tasks-960.webp" width="1440" height="1000" alt="任务清单，显示状态、智能体数量与各任务探索检视。" loading="lazy" decoding="async" />
-                  </picture>
-                </div>
-                <figcaption class="demo">虚构示范数据，并非任何真实系统的扫描。</figcaption>
-              </figure>
-
-              <figure class="tabpanel" id="panel-findings" role="tabpanel" aria-labelledby="tab-findings" hidden="until-found">
-                <div class="shot__frame">
-                  <div class="shot__bar">
-                  <span class="shot__dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                  <span class="shot__label">发现</span>
-                  <button class="shot__zoom" type="button" aria-label="放大截图：发现">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
-                    <span>放大</span>
-                  </button>
-                </div>
-                  <picture>
-                    <source media="(min-width: 700px)" srcset="../assets/img/en-findings-1440.webp" type="image/webp" width="1440" height="1000" />
-                    <img src="../assets/img/en-findings-960.webp" width="1440" height="1000" alt="发现清单，包含已记录的证据与报告详情。" loading="lazy" decoding="async" />
-                  </picture>
-                </div>
-                <figcaption class="demo">虚构示范数据，并非任何真实系统的扫描。</figcaption>
-              </figure>
-
-              <figure class="tabpanel" id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" hidden="until-found">
-                <div class="shot__frame">
-                  <div class="shot__bar">
-                  <span class="shot__dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                  <span class="shot__label">系统配置</span>
-                  <button class="shot__zoom" type="button" aria-label="放大截图：系统配置">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
-                    <span>放大</span>
-                  </button>
-                </div>
-                  <picture>
-                    <source media="(min-width: 700px)" srcset="../assets/img/en-settings-1440.webp" type="image/webp" width="1440" height="1000" />
-                    <img src="../assets/img/en-settings-960.webp" width="1440" height="1000" alt="系统配置，包含工作智能体并行数、版本与更新。" loading="lazy" decoding="async" />
-                  </picture>
-                </div>
-                <figcaption class="demo">虚构示范数据，并非任何真实系统的扫描。</figcaption>
-              </figure>
-
-              <figure class="tabpanel" id="panel-llm" role="tabpanel" aria-labelledby="tab-llm" hidden="until-found">
-                <div class="shot__frame">
-                  <div class="shot__bar">
-                  <span class="shot__dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                  <span class="shot__label">LLM · 新增</span>
-                  <button class="shot__zoom" type="button" aria-label="放大截图：LLM · 新增">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
-                    <span>放大</span>
-                  </button>
-                </div>
-                  <picture>
-                    <source media="(min-width: 700px)" srcset="../assets/img/en-llm-templates-1440.webp" type="image/webp" width="1440" height="1000" />
-                    <img src="../assets/img/en-llm-templates-960.webp" width="1440" height="1000" alt="LLM 配置表单，内含 GLM-5.3 供应商模板。" loading="lazy" decoding="async" />
-                  </picture>
-                </div>
-                <figcaption class="demo">虚构示范数据，并非任何真实系统的扫描。</figcaption>
-              </figure>
-            </div>
-
-            <div class="tablist" role="tablist" aria-orientation="vertical" aria-label="产品画面">
-              <button class="tab" id="tab-dashboard" role="tab" aria-selected="true" aria-controls="panel-dashboard" tabindex="0" type="button">
-                <span class="tab__title"><span class="tab__step">概览</span> 仪表板</span>
-                <span class="tab__desc">每项任务、其智能体与近期活动集中于同一概览，让您从目前工作状态开始。</span>
-              </button>
-              <button class="tab" id="tab-tasks" role="tab" aria-selected="false" aria-controls="panel-tasks" tabindex="-1" type="button">
-                <span class="tab__title"><span class="tab__step">探索</span> 任务</span>
-                <span class="tab__desc">规划器读取探索图，每次派发一个意图；工作智能体领取单一意图，运行真实工具，再将新资产、事实与发现写回两张图。</span>
-              </button>
-              <button class="tab" id="tab-findings" role="tab" aria-selected="false" aria-controls="panel-findings" tabindex="-1" type="button">
-                <span class="tab__title"><span class="tab__step">审查</span> 发现</span>
-                <span class="tab__desc">发现保留其证据与报告。人员可审批或拦截；「复测」分页运行独立复测会话，更新发现状态，而无须重启原任务。</span>
-              </button>
-              <button class="tab" id="tab-settings" role="tab" aria-selected="false" aria-controls="panel-settings" tabindex="-1" type="button">
-                <span class="tab__title"><span class="tab__step">配置</span> 系统配置</span>
-                <span class="tab__desc">在运行中的后端配置每个任务的工作智能体数量（默认三个）、界面语言，以及应用程序内版本与更新控制。</span>
-              </button>
-              <button class="tab" id="tab-llm" role="tab" aria-selected="false" aria-controls="panel-llm" tabindex="-1" type="button">
-                <span class="tab__title"><span class="tab__step">供应商</span> LLM 模板</span>
-                <span class="tab__desc">「LLM → 新增」表单内附 GLM-5.3 配置模板。请自行加入 API 密钥；选取模板不会保存、启用或联络任何供应商。</span>
-              </button>
+                <picture>
+                  <source media="(min-width: 700px)" srcset="../assets/img/en-tasks-1440.webp" type="image/webp" width="1440" height="1000" />
+                  <img src="../assets/img/en-tasks-phone.webp" width="780" height="1120" alt="任务列表，显示状态、运行中的工作者、各严重程度的发现数量和暂停按钮。" loading="lazy" decoding="async" />
+                </picture>
+              </div>
+              <figcaption class="demo">虚构示例数据，并非扫描真实系统的结果。</figcaption>
+            </figure>
+            <div class="step-panel__text">
+              <h3>了解进度，随时暂停</h3>
+              <p>列表显示每个任务的状态、运行中的 AI 工作者数量和发现的问题数量。可以暂停任务，之后再继续。</p>
             </div>
           </div>
-</div>
+
+          <div class="step-panel" id="panel-findings" role="tabpanel" aria-labelledby="tab-findings" hidden="until-found">
+            <figure class="shot">
+              <div class="shot__frame">
+                <div class="shot__bar">
+                  <span class="shot__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="shot__label">发现</span>
+                  <button class="shot__zoom" type="button" aria-label="放大截图：发现" data-full="../assets/img/en-findings-2560.webp">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
+                    <span>放大</span>
+                  </button>
+                </div>
+                <picture>
+                  <source media="(min-width: 700px)" srcset="../assets/img/en-findings-1440.webp" type="image/webp" width="1440" height="1000" />
+                  <img src="../assets/img/en-findings-phone.webp" width="780" height="1120" alt="按严重程度分类的 17 个发现，显示状态、资产和时间。" loading="lazy" decoding="async" />
+                </picture>
+              </div>
+              <figcaption class="demo">虚构示例数据，并非扫描真实系统的结果。</figcaption>
+            </figure>
+            <div class="step-panel__text">
+              <h3>查看证据，由人判断</h3>
+              <p>每个问题都附有记录的证据和报告。由人审核并设定状态。修复后，可以只重新验证这一个问题。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ CONTROL & RECORDS ============ -->
+      <section class="section" id="control" aria-labelledby="control-h" tabindex="-1">
+        <div class="wrap">
+          <div class="section__head">
+            <h2 id="control-h">会拦截什么，会留下什么记录</h2>
+            <p>评估或审计时最先要确认的两件事。</p>
+          </div>
+          <div class="split">
+            <div>
+              <h3>软件会拦截</h3>
+              <ul class="mark-list mark-list--yes">
+                <li><strong>破坏性命令，从一开始就拦截。</strong>内置规则会在运行前拒绝强制删除、磁盘格式化、删除数据库、关机等命令。</li>
+                <li><strong>符合您自定规则的命令。</strong>命令会被拒绝或等待人批准。超时没有答复时，默认拒绝。</li>
+                <li><strong>被拦截资产的记录。</strong>拦截列表中的域名不会保存为资产。.gov 和 .edu 从一开始就在列表中。</li>
+              </ul>
+            </div>
+            <div>
+              <h3>软件无法自动拦截</h3>
+              <ul class="mark-list mark-list--no">
+                <li><strong>没有匹配任何规则的命令。</strong>这些命令不经批准就会运行，也不会留下审批记录。可以让模型来判断并留下记录，但该功能一开始是关闭的。</li>
+                <li><strong>超出范围的连接。</strong>一开始没有这样的规则，需要自行添加拒绝这些地址的规则。</li>
+                <li><strong>命令文字中看不到的内容。</strong>规则读取命令的文字。藏在脚本里的地址可能漏过。</li>
+                <li><strong>整个网络。</strong>要真正隔离，请在防火墙内或独立网络中运行。</li>
+              </ul>
+            </div>
+          </div>
+
+          <h3 class="sub-h">一条审批记录保存的内容</h3>
+          <dl class="record">
+            <div><dt>由谁决定</dt><dd>区分人、规则、模型和超时。只有一个管理员账户，因此不记录人名。</dd></div>
+            <div><dt>时间</dt><dd>请求时间和决定时间</dd></div>
+            <div><dt>内容</dt><dd>任务、AI 工作者、工具、完整命令、匹配的规则和原因</dd></div>
+            <div><dt>结果</dt><dd>允许或拒绝，以及运行结果</dd></div>
+            <div><dt>保存多久</dt><dd>不会自动删除。删除对话时，属于该对话的审批记录也会删除。</dd></div>
+            <div><dt>修改</dt><dd>控制台不能修改记录，也不能更改已完成的决定。无法防止能直接改动数据库的人。</dd></div>
+            <div><dt>导出</dt><dd>CSV 或 JSON</dd></div>
+            <div id="unmatched"><dt>没有审批记录的命令</dt><dd>因没有匹配规则而直接运行的命令没有审批记录。如果由任务运行，“工具执行”页面会保存时间、AI 工作者、完整命令、输出和是否失败。如果在任务之外的对话中运行，则保留在该对话中。删除任务或对话时，这些内容也会删除。</dd></div>
+          </dl>
+          <p class="links">
+            <a href="https://github.com/cskwork/scopeweaver/blob/main/README.zh-Hans.md#%E5%AE%A1%E6%89%B9%E8%AE%B0%E5%BD%95" rel="noopener noreferrer">阅读审批记录说明</a>
+            <a href="https://github.com/cskwork/scopeweaver/blob/main/README.zh-Hans.md#%E6%B5%8B%E8%AF%95%E8%8C%83%E5%9B%B4%E4%B8%8E%E8%B5%84%E4%BA%A7%E8%A7%84%E5%88%99" rel="noopener noreferrer">阅读范围说明</a>
+          </p>
+        </div>
+      </section>
+
+      <!-- ============ HOW IT WAS MADE ============ -->
+      <section class="section" id="built" aria-labelledby="built-h" tabindex="-1">
+        <div class="wrap">
+          <div class="section__head">
+            <h2 id="built-h">开发过程</h2>
+            <p>ScopeWeaver 并非从零开始编写。它是 AGPL-3.0 开源项目 <a href="https://github.com/Autumn-27/ARTEX" rel="noopener noreferrer">ARTEX</a> 的独立衍生项目。</p>
+          </div>
+          <div class="split">
+            <div>
+              <h3>来自 ARTEX</h3>
+              <ul class="limit-list">
+                <li>负责规划的 AI 与负责执行的 AI 分开的结构</li>
+                <li>资产图和每个任务的探索图</li>
+                <li>命令规则与审批功能的基础</li>
+                <li>Web 控制台的最初版本</li>
+              </ul>
+            </div>
+            <div>
+              <h3>在此新增或修改</h3>
+              <ul class="limit-list">
+                <li>六种语言的界面、服务器消息和文档</li>
+                <li>审批记录的搜索、导出和决定者显示</li>
+                <li>从 Claude Code、Codex 和 Pi 控制（默认只读）</li>
+                <li>更严格的资产规则地址比对</li>
+                <li>修复长时间运行和已暂停任务的问题</li>
+              </ul>
+            </div>
+          </div>
+
+          <h3 class="sub-h">三个难题</h3>
+          <div class="hard">
+            <div>
+              <h4>把相似的名称当成同一个地址</h4>
+              <p>拦截 .gov 时，a.government.com 也被拦截；允许 juice-shop.internal 时，juice-shop.internal.attacker.com 也能通过。现在会逐段比对以点分隔的名称。如果无法读取规则，AI 工作者就不能扩大范围。</p>
+            </div>
+            <div>
+              <h4>长时间运行会丢失上下文</h4>
+              <p>对话超过模型可读取的长度时需要做摘要，但有时下一次摘要没有启动。我们修复了智能体库，并遵循设定的长度。原始对话始终保留。</p>
+            </div>
+            <div>
+              <h4>已暂停的任务又开始运行</h4>
+              <p>服务器在已有任务的情况下重新构建时，已暂停的任务会开始运行。现在会在任何工作开始前先应用保存的暂停状态，并有测试验证。</p>
+            </div>
+          </div>
+          <p class="links">
+            <a href="https://github.com/cskwork/scopeweaver/blob/main/docs/zh-Hans/PROVENANCE.md" rel="noopener noreferrer">查看完整的来源与变更</a>
+            <a href="https://github.com/cskwork/scopeweaver/blob/main/docs/zh-Hans/VERIFICATION.md#summary" rel="noopener noreferrer">查看验证内容</a>
+          </p>
         </div>
       </section>
 
       <!-- ============ AGENT BRIDGE ============ -->
-      <section class="section section--deferred band-dark" id="bridge" aria-labelledby="bridge-h" tabindex="-1">
+      <section class="section band-dark" id="bridge" aria-labelledby="bridge-h" tabindex="-1">
         <div class="wrap">
           <div class="section__head">
             <h2 id="bridge-h">通过编程智能体操作</h2>
@@ -378,7 +470,7 @@
       </section>
 
       <!-- ============ INSTALL ============ -->
-      <section class="section section--deferred" id="install" aria-labelledby="install-h" tabindex="-1">
+      <section class="section" id="install" aria-labelledby="install-h" tabindex="-1">
         <div class="wrap install">
           <div class="section__head">
             <h2 id="install-h">安装并在本地运行</h2>
@@ -449,17 +541,18 @@
                 <span class="chip">windows amd64</span>
                 <span class="chip">GHCR Docker 镜像</span>
               </div>
+              <a class="btn btn--primary" href="https://github.com/cskwork/scopeweaver/releases/latest" rel="noopener noreferrer">下载最新版本</a>
               </div>
             </article>
           </div>
 
-          <p class="hero__stack install__footnote">每个封存档均包含内嵌网页界面、监督脚本、技能、配置示例与智能体适配器。<a href="https://github.com/cskwork/scopeweaver/releases/tag/v0.1.0" rel="noopener noreferrer">查看 v0.1.0 与 SHA256SUMS →</a>
+          <p class="hero__stack install__footnote">每个封存档均包含内嵌网页界面、监督脚本、技能、配置示例与智能体适配器。<a href="https://github.com/cskwork/scopeweaver/releases/latest" rel="noopener noreferrer">查看最新版本与 SHA256SUMS →</a>
           </p>
         </div>
       </section>
 
       <!-- ============ REQUIREMENTS ============ -->
-      <section class="section section--deferred" id="requirements" aria-labelledby="req-h" tabindex="-1">
+      <section class="section" id="requirements" aria-labelledby="req-h" tabindex="-1">
         <div class="wrap">
           <div class="section__head">
             <h2 id="req-h">事前需求</h2>
@@ -471,12 +564,12 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3" /><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3" /></svg>
                 PostgreSQL
               </h3>
-              <p>可连接的 Postgres 数据库。结构已内嵌，每次启动都会幂等创建。</p>
+              <p>可连接的 Postgres 数据库。程序启动时会自动创建所需的数据表。</p>
             </div>
             <div class="req">
               <h3>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2a7 7 0 00-4 12.7V18h8v-3.3A7 7 0 0012 2zM9 22h6M10 18v4M14 18v4" /></svg>模型供应商</h3>
-              <p>单独配置的 LLM：设置 <code>ANTHROPIC_API_KEY</code> 或 <code>OPENAI_API_KEY</code>，也可以在界面中输入。未配置模型时无法运行探索。</p>
+              <p>语言模型需要另行准备。设置 <code>ANTHROPIC_API_KEY</code> 或 <code>OPENAI_API_KEY</code>，或在控制台选择 GLM-5.3 等模板并填入密钥。没有模型就无法运行检查，模型供应商可能会收费。</p>
             </div>
             <div class="req">
               <h3>
@@ -485,37 +578,33 @@
             </div>
             <div class="req">
               <h3>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="2" /><path d="M8 20h8M12 18v2" /></svg>本地实验室目标</h3>
-              <p>仅能用于您拥有且隔离运行的系统。ScopeWeaver 适用于本地隔离研究，禁止线上测试。</p>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="2" /><path d="M8 20h8M12 18v2" /></svg>
+                隔离的实验环境
+              </h3>
+              <p>由您自己运行、与互联网隔离的测试系统。即使获得许可，也不能以网站、在线服务或运行中的系统为目标。</p>
             </div>
           </div>
         </div>
       </section>
 
       <!-- ============ LIMITS & CREDITS ============ -->
-      <section class="section section--deferred" id="limits" aria-labelledby="limits-h" tabindex="-1">
+      <section class="section" id="limits" aria-labelledby="limits-h" tabindex="-1">
         <div class="wrap">
           <div class="section__head">
             <h2 id="limits-h">如实说明限制</h2>
-            <p>以下说明本版本的能力与限制，均可对照仓库查证。</p>
+            <p>这个版本做不到的事。每一点都可以在仓库中核对。</p>
           </div>
 
           <div class="limits-wrap"><div class="limits-layout">
             <ul class="limit-list">
-              <li><strong>仅限本地隔离研究。</strong>继承的使用限制禁止扫描、探测或攻击任何线上服务，无论是否获得授权。仅得用于您拥有且已隔离的系统。</li>
-              <li><strong>不宣称可供正式环境使用或具备已验证的成效。</strong>本专案不宣称已具备正式环境渗透测试就绪程度，也不宣称安全结果经独立验证。</li>
-              <li><strong>未验证的运行环境。</strong>尚未验证 Docker 镜像与 Windows 批次档的实际运行。封装测试数据不代表真实 Windows 运行环境测试。</li>
-              <li><strong>依赖包仍需改善。</strong>针对工具的更新未解决所有审计问题。目前审计命令与剩余限制请见验证说明。</li>
-              <li><strong>适配器测试使用本地测试数据。</strong>测试仅证明本地请求／响应契约；尚未独立验证编程智能体至供应商的实际运行。详见 <a href="https://github.com/cskwork/scopeweaver/blob/main/docs/zh-Hans/VERIFICATION.md" rel="noopener noreferrer">验证详情</a>.</li>
+              <li><strong>仅限隔离的实验环境。</strong>即使是您拥有或获准测试的系统，也不得扫描或攻击网站、在线服务或运行中的系统。这是<a href="https://github.com/cskwork/scopeweaver/blob/main/README.zh-Hans.md#%E6%8E%88%E6%9D%83%E4%B8%8E%E5%85%8D%E8%B4%A3%E5%A3%B0%E6%98%8E" rel="noopener noreferrer">使用条件</a>，软件不会检查。</li>
+              <li><strong>不声称效果已获证实。</strong>查找问题的能力以及能否用于实际运营，都没有经过外部确认。</li>
+              <li><strong>我们没有启动过 Docker 镜像和 Windows 启动脚本。</strong>Windows 程序本身已通过测试。对于 Docker 和 <code>start.bat</code>，只检查了打包内容。</li>
+              <li><strong>智能体接入只在一台电脑上测试过。</strong>与 Claude Code、Codex 和 Pi 的连接使用本地示例响应测试，没有连接真实的模型供应商。</li>
+              <li><strong>您可以自行核对。</strong><a href="https://github.com/cskwork/scopeweaver/blob/main/docs/zh-Hans/VERIFICATION.md#summary" rel="noopener noreferrer">验证文档</a>开头简要列出了已测试和未测试的内容。</li>
             </ul>
 
             <div class="limits-asides">
-              <div class="aside-card">
-                <span class="tagline-mark">拥有者工作流 · 已去识别化</span>
-                <h3>已观察到的协作流程</h3>
-                <p>已在拥有者工作区观察到：从对话创建任务、检查工作智能体追踪，以及韩文进度更新。已省略可识别信息与安全发现。</p>
-                <p>此为协作流程的证据，并非独立安全评估、已验证发现或正式环境就绪证明。</p>
-              </div>
 
               <div class="aside-card">
                 <h3>来源与致谢</h3>
@@ -530,7 +619,7 @@
       </section>
     </main>
 
-    <footer class="site-footer section--deferred">
+    <footer class="site-footer">
       <div class="wrap">
         <div class="footer-top">
           <a class="brand" href="./" aria-label="ScopeWeaver 首页">
@@ -539,8 +628,8 @@
           </a>
           <nav class="footer-links" aria-label="页尾">
             <a href="https://github.com/cskwork/scopeweaver" rel="noopener noreferrer">GitHub</a>
-            <a href="https://github.com/cskwork/scopeweaver/releases/tag/v0.1.0" rel="noopener noreferrer">版本 v0.1.0</a>
-            <a href="https://github.com/cskwork/scopeweaver/tree/main/docs" rel="noopener noreferrer">文件</a>
+            <a href="https://github.com/cskwork/scopeweaver/releases/latest" rel="noopener noreferrer">最新版本</a>
+            <a href="https://github.com/cskwork/scopeweaver/tree/main/docs/zh-Hans" rel="noopener noreferrer">文件</a>
             <a href="https://github.com/cskwork/scopeweaver/blob/main/docs/zh-Hans/agent-adapter.md" rel="noopener noreferrer">智能体适配器</a>
             <a href="https://github.com/cskwork/scopeweaver/blob/main/docs/zh-Hans/PROVENANCE.md" rel="noopener noreferrer">来源</a>
             <a href="https://github.com/cskwork/scopeweaver/blob/main/docs/zh-Hans/VERIFICATION.md" rel="noopener noreferrer">验证</a>
@@ -557,6 +646,7 @@
     <dialog id="shot-lightbox" class="lightbox" closedby="any" aria-labelledby="lightbox-title">
       <div class="lightbox__header">
         <h1 id="lightbox-title" class="lightbox__title">仪表板</h1>
+        <button type="button" class="lightbox__close lightbox__size" id="lightbox-size"></button>
         <form method="dialog">
           <button type="submit" class="lightbox__close" autofocus>关闭</button>
         </form>

@@ -6,10 +6,7 @@
     <meta name="color-scheme" content="light" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <title>ScopeWeaver — 멀티 에이전트 보안 연구용 자체 호스팅 콘솔</title>
-    <meta
-      name="description"
-      content="ScopeWeaver는 목표 설계, 자율 에이전트, 자산 범위, 커버리지, 기록된 발견 항목을 하나의 검토 화면으로 묶는 자체 호스팅 콘솔입니다. 로컬 격리 환경의 보안 연구를 위한 도구입니다. Go 백엔드, 내장 Next.js, PostgreSQL. AGPL-3.0 라이선스."
-    />
+    <meta name="description" content="내 컴퓨터에 설치하는 보안 연구용 콘솔입니다. AI 작업자가 격리된 실험 환경을 점검하고, 위험한 명령은 규칙에 따라 막히거나 승인을 기다리며, 발견 사항은 증거와 함께 남습니다. 무료, AGPL-3.0." />
     <link rel="canonical" href="https://cskwork.github.io/scopeweaver/ko/" />
     <link rel="alternate" hreflang="en" href="https://cskwork.github.io/scopeweaver/" />
     <link rel="alternate" hreflang="ko" href="https://cskwork.github.io/scopeweaver/ko/" />
@@ -26,10 +23,7 @@
       property="og:title"
       content="ScopeWeaver — 멀티 에이전트 보안 연구용 자체 호스팅 콘솔"
     />
-    <meta
-      property="og:description"
-      content="목표 설계, 자율 에이전트, 자산 범위, 커버리지, 기록된 발견 항목을 하나의 자체 호스팅 콘솔로. 로컬 격리 환경 연구를 위한 도구."
-    />
+    <meta property="og:description" content="내 컴퓨터에 설치하는 보안 연구용 콘솔입니다. AI 작업자가 격리된 실험 환경을 점검하고, 위험한 명령은 규칙에 따라 막히거나 승인을 기다리며, 발견 사항은 증거와 함께 남습니다. 무료, AGPL-3.0." />
     <meta property="og:url" content="https://cskwork.github.io/scopeweaver/ko/" />
     <meta property="og:image" content="https://cskwork.github.io/scopeweaver/assets/img/og-ko.jpg" />
     <meta property="og:locale" content="ko_KR" />
@@ -72,9 +66,10 @@
           </button>
           <ul class="primary-nav__list" id="primary-nav" popover="auto">
             <li><a href="#walkthrough">둘러보기</a></li>
+            <li><a href="#control">범위와 기록</a></li>
+            <li><a href="#built">만든 과정</a></li>
             <li><a href="#bridge">에이전트 연동</a></li>
             <li><a href="#install">설치</a></li>
-            <li><a href="#requirements">준비물</a></li>
             <li><a href="#limits">한계</a></li>
           </ul>
         </nav>
@@ -110,32 +105,18 @@
       <section class="hero">
         <div class="wrap hero__inner">
           <div class="hero__lede">
-            <h1>
-              <span class="accent">멀티 에이전트 보안 탐색</span>을 위한
-              자체 호스팅 콘솔.
-            </h1>
-            <p class="hero__offer">
-              ScopeWeaver는 목표 설계, 자율 에이전트, 자산 범위, 커버리지,
-              기록된 발견 항목을 하나의 검토 화면으로 묶습니다. 내 장비에서
-              로컬로 격리된 실험 대상을 상대로 실행하도록 만들어졌습니다.
-            </p>
+            <h1>AI가 보안 약점을 찾고, <span class="accent">규칙과 검토는 사람이</span> 맡습니다.</h1>
+            <p class="hero__offer">ScopeWeaver는 내 컴퓨터에 설치해서 쓰는 보안 연구용 콘솔입니다. 여러 AI 작업자가 격리된 실험 환경을 점검합니다. 위험한 명령은 내가 정한 규칙에 따라 막히거나 승인을 기다리고, 찾은 문제는 증거와 함께 남습니다.</p>
+            <p class="hero__who">개발자와 보안 연구자를 위한 무료 오픈소스입니다.</p>
             <div class="hero__actions">
-              <a
-                class="btn btn--primary"
-                href="https://github.com/cskwork/scopeweaver/releases/tag/v0.1.0"
-                rel="noopener noreferrer"
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14" />
-                </svg>
-                v0.1.0 내려받기
-              </a>
+              <a class="btn btn--primary" href="#walkthrough">실제 화면 보기</a>
               <a class="btn btn--ghost" href="#install">설치 안내</a>
             </div>
-            <p class="hero__stack">
-              <strong>Go 백엔드 · 내장 Next.js · PostgreSQL.</strong>
-              AGPL-3.0 오픈소스 라이선스.
-            </p>
+            <dl class="use">
+              <div class="use__yes"><dt>써도 되는 곳</dt><dd>직접 운영하고 인터넷과 분리한 실험 환경</dd></div>
+              <div class="use__no"><dt>쓰면 안 되는 곳</dt><dd>모든 웹사이트, 온라인 서비스, 운영 중인 시스템. 주인이 허락해도 안 됩니다.</dd></div>
+            </dl>
+            <p class="hero__note">이것은 사용 조건이며, 프로그램이 대신 확인해 주지는 않습니다. <a href="#control">프로그램이 막아 주는 것 보기</a></p>
           </div>
 
           <div class="hero__media">
@@ -143,27 +124,20 @@
               <div class="shot__frame">
                 <div class="shot__bar">
                   <span class="shot__dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                  <span class="shot__label">localhost:8787 · 대시보드</span>
-                  <button class="shot__zoom" type="button" aria-label="스크린샷 확대: localhost:8787 · 대시보드">
+                  <span class="shot__label">대시보드</span>
+                  <button class="shot__zoom" type="button" aria-label="스크린샷 확대: 대시보드" data-full="../assets/img/ko-dashboard-2560.webp">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
                     <span>확대</span>
                   </button>
                 </div>
                 <picture>
                   <source media="(min-width: 700px)" srcset="../assets/img/ko-dashboard-1440.webp" type="image/webp" width="1440" height="1000" />
-                  <img
-                    src="../assets/img/ko-dashboard-960.webp"
-                    width="1440"
-                    height="1000"
-                    alt="진행 중인 작업, 에이전트 활동, 커버리지 요약을 보여주는 ScopeWeaver 한국어 대시보드."
-                    fetchpriority="high"
-                  />
+                  <img src="../assets/img/ko-dashboard-phone.webp" width="780" height="1120" alt="활성 작업 2개, 심각도별 발견 사항 17개, 토큰 사용량이 보이는 ScopeWeaver 대시보드." fetchpriority="high" />
                 </picture>
               </div>
-              <figcaption class="demo">
-                가상의 데모 데이터 — 실제 시스템을 스캔한 결과가 아닙니다.
-              </figcaption>
+              <figcaption class="demo">가상의 데모 데이터 — 실제 시스템을 스캔한 결과가 아닙니다.</figcaption>
             </figure>
+            <p class="hero__stack"><strong>Go 백엔드 · 내장 Next.js · PostgreSQL.</strong> AGPL-3.0 라이선스.</p>
           </div>
         </div>
       </section>
@@ -173,136 +147,237 @@
         <div class="wrap">
           <div class="section__head">
             <h2 id="walk-h">하나의 작업을 실제 화면으로 따라가기</h2>
-            <p>
-              ScopeWeaver는 <em>대상이 무엇인지</em>와
-              <em>어디까지 테스트했는지</em>를 두 개의 연결된 그래프로
-              나눕니다. 공유되는 자산 그래프와 작업별 탐색 그래프입니다.
-              화면을 선택해 각 단계가 어디에 있는지 확인하세요.
-            </p>
+            <p>범위를 정하는 화면부터 결과를 검토하는 화면까지 다섯 단계입니다. 단계를 누르면 그림과 설명이 함께 바뀝니다. 그림은 정지 화면이며, 누르면 크게 볼 수 있습니다.</p>
           </div>
 
-          <div class="walk-wrap"><div class="walk">
-            <div class="walk__media">
-              <figure class="tabpanel" id="panel-dashboard" role="tabpanel" aria-labelledby="tab-dashboard" tabindex="0">
-                <div class="shot__frame">
-                  <div class="shot__bar">
+          <div class="steps" role="tablist" aria-label="제품 화면">
+            <button class="step" id="tab-scope" role="tab" aria-selected="true" aria-controls="panel-scope" tabindex="0" type="button"><span class="step__n" aria-hidden="true">1</span>범위</button>
+            <button class="step" id="tab-rules" role="tab" aria-selected="false" aria-controls="panel-rules" tabindex="-1" type="button"><span class="step__n" aria-hidden="true">2</span>차단 규칙</button>
+            <button class="step" id="tab-approvals" role="tab" aria-selected="false" aria-controls="panel-approvals" tabindex="-1" type="button"><span class="step__n" aria-hidden="true">3</span>승인 기록</button>
+            <button class="step" id="tab-tasks" role="tab" aria-selected="false" aria-controls="panel-tasks" tabindex="-1" type="button"><span class="step__n" aria-hidden="true">4</span>작업</button>
+            <button class="step" id="tab-findings" role="tab" aria-selected="false" aria-controls="panel-findings" tabindex="-1" type="button"><span class="step__n" aria-hidden="true">5</span>발견 사항</button>
+          </div>
+
+          <div class="step-panel" id="panel-scope" role="tabpanel" aria-labelledby="tab-scope" tabindex="0">
+            <figure class="shot">
+              <div class="shot__frame">
+                <div class="shot__bar">
                   <span class="shot__dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                  <span class="shot__label">대시보드</span>
-                  <button class="shot__zoom" type="button" aria-label="스크린샷 확대: 대시보드">
+                  <span class="shot__label">범위</span>
+                  <button class="shot__zoom" type="button" aria-label="스크린샷 확대: 범위" data-full="../assets/img/ko-scope-2560.webp">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
                     <span>확대</span>
                   </button>
                 </div>
-                  <picture>
-                    <source media="(min-width: 700px)" srcset="../assets/img/ko-dashboard-1440.webp" type="image/webp" width="1440" height="1000" />
-                    <img src="../assets/img/ko-dashboard-960.webp" width="1440" height="1000" alt="작업 개요와 최근 에이전트 활동이 보이는 대시보드." loading="lazy" decoding="async" />
-                  </picture>
-                </div>
-                <figcaption class="demo">가상의 데모 데이터 — 실제 시스템을 스캔한 결과가 아닙니다.</figcaption>
-              </figure>
+                <picture>
+                  <source media="(min-width: 700px)" srcset="../assets/img/ko-scope-1440.webp" type="image/webp" width="1440" height="1000" />
+                  <img src="../assets/img/ko-scope-phone.webp" width="780" height="1120" alt="실험망 허용, 운영 주소 금지, 자산 차단·허용 규칙이 보이는 작업 개요 화면." loading="lazy" decoding="async" />
+                </picture>
+              </div>
+              <figcaption class="demo">가상의 데모 데이터 — 실제 시스템을 스캔한 결과가 아닙니다.</figcaption>
+            </figure>
+            <div class="step-panel__text">
+              <h3>해도 되는 일과 안 되는 일을 적습니다</h3>
+              <p>작업마다 AI 작업자가 해도 되는 일, 하면 안 되는 일, 기록해도 되는 자산을 적습니다. AI 작업자는 이 내용을 지침으로 받습니다. 네트워크를 끊어 주는 기능은 아니므로 다음 단계의 차단 규칙과 함께 쓰세요.</p>
+            </div>
+          </div>
 
-              <figure class="tabpanel" id="panel-tasks" role="tabpanel" aria-labelledby="tab-tasks" hidden="until-found">
-                <div class="shot__frame">
-                  <div class="shot__bar">
+          <div class="step-panel" id="panel-rules" role="tabpanel" aria-labelledby="tab-rules" hidden="until-found">
+            <figure class="shot">
+              <div class="shot__frame">
+                <div class="shot__bar">
+                  <span class="shot__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="shot__label">차단 규칙</span>
+                  <button class="shot__zoom" type="button" aria-label="스크린샷 확대: 차단 규칙" data-full="../assets/img/ko-rules-2560.webp">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
+                    <span>확대</span>
+                  </button>
+                </div>
+                <picture>
+                  <source media="(min-width: 700px)" srcset="../assets/img/ko-rules-1440.webp" type="image/webp" width="1440" height="1000" />
+                  <img src="../assets/img/ko-rules-phone.webp" width="780" height="1120" alt="운영 서버 주소 차단, 재귀 강제 삭제 차단, 대량 내보내기 승인 요청 규칙이 보이는 목록." loading="lazy" decoding="async" />
+                </picture>
+              </div>
+              <figcaption class="demo">가상의 데모 데이터 — 실제 시스템을 스캔한 결과가 아닙니다.</figcaption>
+            </figure>
+            <div class="step-panel__text">
+              <h3>실행되기 전에 명령을 멈춥니다</h3>
+              <p>AI가 명령을 실행하기 직전에 규칙과 비교합니다. 규칙마다 막기, 사람에게 묻기, 허용하기 중 하나를 정합니다. ‘운영 서버 주소 차단’은 직접 추가하는 규칙의 예시이고, 재귀 강제 삭제를 막는 규칙은 처음부터 들어 있습니다. 어느 규칙에도 걸리지 않은 명령은 승인 없이 실행됩니다.</p>
+            </div>
+          </div>
+
+          <div class="step-panel" id="panel-approvals" role="tabpanel" aria-labelledby="tab-approvals" hidden="until-found">
+            <figure class="shot">
+              <div class="shot__frame">
+                <div class="shot__bar">
+                  <span class="shot__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="shot__label">승인 기록</span>
+                  <button class="shot__zoom" type="button" aria-label="스크린샷 확대: 승인 기록" data-full="../assets/img/ko-approvals-2560.webp">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
+                    <span>확대</span>
+                  </button>
+                </div>
+                <picture>
+                  <source media="(min-width: 700px)" srcset="../assets/img/ko-approvals-1440.webp" type="image/webp" width="1440" height="1000" />
+                  <img src="../assets/img/ko-approvals-phone.webp" width="780" height="1120" alt="사람이 허용한 기록 하나를 펼쳐 결정 주체, 시각, 명령, 결과를 보여 주는 승인 기록 화면." loading="lazy" decoding="async" />
+                </picture>
+              </div>
+              <figcaption class="demo">가상의 데모 데이터 — 실제 시스템을 스캔한 결과가 아닙니다.</figcaption>
+            </figure>
+            <div class="step-panel__text">
+              <h3>누가 왜 결정했는지 확인합니다</h3>
+              <p>기록을 펼치면 결정한 주체, 요청한 시각과 결정한 시각, 명령 전문, 이유, 실행 결과가 나옵니다. 기록을 검색하고 파일로 내보낼 수 있습니다.</p>
+            </div>
+          </div>
+
+          <div class="step-panel" id="panel-tasks" role="tabpanel" aria-labelledby="tab-tasks" hidden="until-found">
+            <figure class="shot">
+              <div class="shot__frame">
+                <div class="shot__bar">
                   <span class="shot__dots" aria-hidden="true"><i></i><i></i><i></i></span>
                   <span class="shot__label">작업</span>
-                  <button class="shot__zoom" type="button" aria-label="스크린샷 확대: 작업">
+                  <button class="shot__zoom" type="button" aria-label="스크린샷 확대: 작업" data-full="../assets/img/ko-tasks-2560.webp">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
                     <span>확대</span>
                   </button>
                 </div>
-                  <picture>
-                    <source media="(min-width: 700px)" srcset="../assets/img/ko-tasks-1440.webp" type="image/webp" width="1440" height="1000" />
-                    <img src="../assets/img/ko-tasks-960.webp" width="1440" height="1000" alt="상태와 에이전트 수, 작업별 탐색 화면이 보이는 작업 목록." loading="lazy" decoding="async" />
-                  </picture>
-                </div>
-                <figcaption class="demo">가상의 데모 데이터 — 실제 시스템을 스캔한 결과가 아닙니다.</figcaption>
-              </figure>
-
-              <figure class="tabpanel" id="panel-findings" role="tabpanel" aria-labelledby="tab-findings" hidden="until-found">
-                <div class="shot__frame">
-                  <div class="shot__bar">
-                  <span class="shot__dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                  <span class="shot__label">발견 항목</span>
-                  <button class="shot__zoom" type="button" aria-label="스크린샷 확대: 발견 항목">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
-                    <span>확대</span>
-                  </button>
-                </div>
-                  <picture>
-                    <source media="(min-width: 700px)" srcset="../assets/img/ko-findings-1440.webp" type="image/webp" width="1440" height="1000" />
-                    <img src="../assets/img/ko-findings-960.webp" width="1440" height="1000" alt="기록된 증거와 보고서 상세가 보이는 발견 항목 목록." loading="lazy" decoding="async" />
-                  </picture>
-                </div>
-                <figcaption class="demo">가상의 데모 데이터 — 실제 시스템을 스캔한 결과가 아닙니다.</figcaption>
-              </figure>
-
-              <figure class="tabpanel" id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" hidden="until-found">
-                <div class="shot__frame">
-                  <div class="shot__bar">
-                  <span class="shot__dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                  <span class="shot__label">시스템 설정</span>
-                  <button class="shot__zoom" type="button" aria-label="스크린샷 확대: 시스템 설정">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
-                    <span>확대</span>
-                  </button>
-                </div>
-                  <picture>
-                    <source media="(min-width: 700px)" srcset="../assets/img/ko-settings-1440.webp" type="image/webp" width="1440" height="1000" />
-                    <img src="../assets/img/ko-settings-960.webp" width="1440" height="1000" alt="작업 동시 실행 수와 버전·업데이트가 보이는 시스템 설정." loading="lazy" decoding="async" />
-                  </picture>
-                </div>
-                <figcaption class="demo">가상의 데모 데이터 — 실제 시스템을 스캔한 결과가 아닙니다.</figcaption>
-              </figure>
-
-              <figure class="tabpanel" id="panel-llm" role="tabpanel" aria-labelledby="tab-llm" hidden="until-found">
-                <div class="shot__frame">
-                  <div class="shot__bar">
-                  <span class="shot__dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                  <span class="shot__label">LLM · 신규</span>
-                  <button class="shot__zoom" type="button" aria-label="스크린샷 확대: LLM · 신규">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
-                    <span>확대</span>
-                  </button>
-                </div>
-                  <picture>
-                    <source media="(min-width: 700px)" srcset="../assets/img/ko-llm-templates-1440.webp" type="image/webp" width="1440" height="1000" />
-                    <img src="../assets/img/ko-llm-templates-960.webp" width="1440" height="1000" alt="GLM-5.3 공급자 템플릿이 있는 LLM 설정 화면." loading="lazy" decoding="async" />
-                  </picture>
-                </div>
-                <figcaption class="demo">가상의 데모 데이터 — 실제 시스템을 스캔한 결과가 아닙니다.</figcaption>
-              </figure>
-            </div>
-
-            <div class="tablist" role="tablist" aria-orientation="vertical" aria-label="제품 화면">
-              <button class="tab" id="tab-dashboard" role="tab" aria-selected="true" aria-controls="panel-dashboard" tabindex="0" type="button">
-                <span class="tab__title"><span class="tab__step">개요</span> 대시보드</span>
-                <span class="tab__desc">모든 작업과 에이전트, 최근 활동이 한 화면에 모입니다. 빈 화면이 아니라 현재 작업 상태에서 시작합니다.</span>
-              </button>
-              <button class="tab" id="tab-tasks" role="tab" aria-selected="false" aria-controls="panel-tasks" tabindex="-1" type="button">
-                <span class="tab__title"><span class="tab__step">탐색</span> 작업</span>
-                <span class="tab__desc">플래너가 탐색 그래프를 읽고 한 번에 하나의 인텐트를 보냅니다. 워커는 인텐트 하나를 받아 실제 도구를 실행하고, 새 자산·사실·발견 항목을 두 그래프에 기록합니다.</span>
-              </button>
-              <button class="tab" id="tab-findings" role="tab" aria-selected="false" aria-controls="panel-findings" tabindex="-1" type="button">
-                <span class="tab__title"><span class="tab__step">검토</span> 발견 항목</span>
-                <span class="tab__desc">발견 항목은 증거와 보고서를 유지합니다. 사람이 승인하거나 개입하며, 재검증 탭은 원래 작업을 다시 시작하지 않고 별도 세션으로 상태를 갱신합니다.</span>
-              </button>
-              <button class="tab" id="tab-settings" role="tab" aria-selected="false" aria-controls="panel-settings" tabindex="-1" type="button">
-                <span class="tab__title"><span class="tab__step">설정</span> 시스템 설정</span>
-                <span class="tab__desc">작업당 워커 에이전트 수(기본 3), 인터페이스 언어, 앱 내 버전·업데이트 제어를 실행 중인 백엔드에서 바로 설정합니다.</span>
-              </button>
-              <button class="tab" id="tab-llm" role="tab" aria-selected="false" aria-controls="panel-llm" tabindex="-1" type="button">
-                <span class="tab__title"><span class="tab__step">공급자</span> LLM 템플릿</span>
-                <span class="tab__desc">LLM → 신규 화면에 GLM-5.3 설정 템플릿이 들어 있습니다. API 키는 직접 입력하며, 템플릿 선택만으로는 저장·활성화되거나 공급자에 연결되지 않습니다.</span>
-              </button>
+                <picture>
+                  <source media="(min-width: 700px)" srcset="../assets/img/ko-tasks-1440.webp" type="image/webp" width="1440" height="1000" />
+                  <img src="../assets/img/ko-tasks-phone.webp" width="780" height="1120" alt="작업별 상태, 실행 중인 작업자 수, 심각도별 발견 수, 일시 중지 버튼이 보이는 목록." loading="lazy" decoding="async" />
+                </picture>
+              </div>
+              <figcaption class="demo">가상의 데모 데이터 — 실제 시스템을 스캔한 결과가 아닙니다.</figcaption>
+            </figure>
+            <div class="step-panel__text">
+              <h3>진행 상황을 보고 멈출 수 있습니다</h3>
+              <p>작업마다 상태, 실행 중인 AI 작업자 수, 찾은 문제 수가 나옵니다. 작업을 일시 중지했다가 나중에 이어서 할 수 있습니다.</p>
             </div>
           </div>
-</div>
+
+          <div class="step-panel" id="panel-findings" role="tabpanel" aria-labelledby="tab-findings" hidden="until-found">
+            <figure class="shot">
+              <div class="shot__frame">
+                <div class="shot__bar">
+                  <span class="shot__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="shot__label">발견 사항</span>
+                  <button class="shot__zoom" type="button" aria-label="스크린샷 확대: 발견 사항" data-full="../assets/img/ko-findings-2560.webp">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
+                    <span>확대</span>
+                  </button>
+                </div>
+                <picture>
+                  <source media="(min-width: 700px)" srcset="../assets/img/ko-findings-1440.webp" type="image/webp" width="1440" height="1000" />
+                  <img src="../assets/img/ko-findings-phone.webp" width="780" height="1120" alt="심각도별 발견 사항 17개와 상태, 자산, 시각이 보이는 목록." loading="lazy" decoding="async" />
+                </picture>
+              </div>
+              <figcaption class="demo">가상의 데모 데이터 — 실제 시스템을 스캔한 결과가 아닙니다.</figcaption>
+            </figure>
+            <div class="step-panel__text">
+              <h3>증거를 보고 사람이 판단합니다</h3>
+              <p>찾은 문제마다 기록된 증거와 보고서가 붙습니다. 사람이 검토해 상태를 정합니다. 문제를 고친 뒤에는 그 문제만 다시 검증할 수 있습니다.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ CONTROL & RECORDS ============ -->
+      <section class="section" id="control" aria-labelledby="control-h" tabindex="-1">
+        <div class="wrap">
+          <div class="section__head">
+            <h2 id="control-h">막아 주는 것과 남는 기록</h2>
+            <p>도입이나 감사를 검토할 때 가장 먼저 확인하는 두 가지입니다.</p>
+          </div>
+          <div class="split">
+            <div>
+              <h3>프로그램이 막아 줍니다</h3>
+              <ul class="mark-list mark-list--yes">
+                <li><strong>파괴적인 명령은 처음부터 막습니다.</strong> 강제 삭제, 디스크 포맷, 데이터베이스 삭제, 시스템 종료 같은 명령을 실행 전에 거부하는 규칙이 들어 있습니다.</li>
+                <li><strong>직접 만든 규칙에 걸린 명령을 막습니다.</strong> 명령은 거부되거나 사람의 승인을 기다립니다. 제한 시간 안에 답이 없으면 기본값은 거부입니다.</li>
+                <li><strong>차단한 자산은 기록하지 않습니다.</strong> 차단 목록에 있는 도메인은 자산으로 저장되지 않습니다. .gov와 .edu는 처음부터 목록에 있습니다.</li>
+              </ul>
+            </div>
+            <div>
+              <h3>저절로 막아 주지는 못합니다</h3>
+              <ul class="mark-list mark-list--no">
+                <li><strong>어느 규칙에도 걸리지 않은 명령.</strong> 승인 없이 실행되고 승인 기록도 남지 않습니다. 모델이 대신 판단하고 기록을 남기게 하는 기능이 있지만, 처음에는 꺼져 있습니다.</li>
+                <li><strong>범위 밖으로 나가는 연결.</strong> 처음에는 이를 막는 규칙이 없습니다. 해당 주소를 거부하는 규칙을 직접 추가해야 합니다.</li>
+                <li><strong>명령 글자에 드러나지 않는 내용.</strong> 규칙은 명령의 글자를 읽습니다. 스크립트 안에 숨은 주소는 놓칠 수 있습니다.</li>
+                <li><strong>네트워크 전체.</strong> 확실하게 격리하려면 방화벽 안쪽이나 분리된 네트워크에서 실행하세요.</li>
+              </ul>
+            </div>
+          </div>
+
+          <h3 class="sub-h">승인 기록 한 건에 남는 내용</h3>
+          <dl class="record">
+            <div><dt>누가 결정했나</dt><dd>사람, 규칙, 모델, 시간 초과를 구분해 남깁니다. 관리자 계정이 하나이므로 사람 이름은 남지 않습니다.</dd></div>
+            <div><dt>언제</dt><dd>요청한 시각과 결정한 시각</dd></div>
+            <div><dt>무엇을</dt><dd>작업, AI 작업자, 도구, 명령 전문, 걸린 규칙과 이유</dd></div>
+            <div><dt>결과</dt><dd>허용 또는 거부, 그리고 실행 결과</dd></div>
+            <div><dt>보관 기간</dt><dd>자동으로 지우지 않습니다. 대화를 삭제하면 그 대화에 딸린 승인 기록도 함께 지워집니다.</dd></div>
+            <div><dt>수정</dt><dd>콘솔에서는 기록을 고치거나 끝난 결정을 바꿀 수 없습니다. 데이터베이스를 직접 바꿀 수 있는 사람까지 막지는 못합니다.</dd></div>
+            <div><dt>내보내기</dt><dd>CSV 또는 JSON</dd></div>
+            <div id="unmatched"><dt>승인 기록이 없는 명령</dt><dd>규칙에 걸리지 않고 실행된 명령에는 승인 기록이 없습니다. 작업에서 실행했다면 ‘도구 실행’ 화면에 시각, AI 작업자, 명령 전문, 출력, 실패 여부가 남습니다. 작업 밖의 대화에서 실행했다면 그 대화에 남습니다. 작업이나 대화를 삭제하면 이 내용도 함께 지워집니다.</dd></div>
+          </dl>
+          <p class="links">
+            <a href="https://github.com/cskwork/scopeweaver/blob/main/README.ko.md#%EC%8A%B9%EC%9D%B8-%EA%B8%B0%EB%A1%9D" rel="noopener noreferrer">승인 기록 안내 읽기</a>
+            <a href="https://github.com/cskwork/scopeweaver/blob/main/README.ko.md#%ED%85%8C%EC%8A%A4%ED%8A%B8-%EB%B2%94%EC%9C%84%EC%99%80-%EC%9E%90%EC%82%B0-%EA%B7%9C%EC%B9%99" rel="noopener noreferrer">범위 안내 읽기</a>
+          </p>
+        </div>
+      </section>
+
+      <!-- ============ HOW IT WAS MADE ============ -->
+      <section class="section" id="built" aria-labelledby="built-h" tabindex="-1">
+        <div class="wrap">
+          <div class="section__head">
+            <h2 id="built-h">만든 과정</h2>
+            <p>ScopeWeaver는 처음부터 새로 만든 제품이 아닙니다. AGPL-3.0 오픈소스인 <a href="https://github.com/Autumn-27/ARTEX" rel="noopener noreferrer">ARTEX</a>를 이어받아 따로 발전시킨 파생 프로젝트입니다.</p>
+          </div>
+          <div class="split">
+            <div>
+              <h3>ARTEX에서 가져온 것</h3>
+              <ul class="limit-list">
+                <li>계획하는 AI와 실행하는 AI를 나눈 구조</li>
+                <li>자산 지도와 작업별 탐색 지도</li>
+                <li>명령 규칙과 승인 기능의 바탕</li>
+                <li>웹 콘솔의 첫 버전</li>
+              </ul>
+            </div>
+            <div>
+              <h3>여기서 더하거나 고친 것</h3>
+              <ul class="limit-list">
+                <li>여섯 언어로 된 화면, 서버 메시지, 문서</li>
+                <li>승인 기록의 검색, 내보내기, 결정 주체 표시</li>
+                <li>Claude Code, Codex, Pi에서 조작하는 기능(기본은 읽기 전용)</li>
+                <li>더 엄격한 자산 규칙의 주소 비교</li>
+                <li>오래 실행되는 작업과 일시 중지한 작업의 오류 수정</li>
+              </ul>
+            </div>
+          </div>
+
+          <h3 class="sub-h">어려웠던 문제 세 가지</h3>
+          <div class="hard">
+            <div>
+              <h4>비슷한 이름을 같은 주소로 착각했습니다</h4>
+              <p>.gov를 막으면 a.government.com까지 막혔고, juice-shop.internal을 허용하면 juice-shop.internal.attacker.com까지 통과했습니다. 이제 점으로 나눈 이름을 하나씩 비교합니다. 규칙을 읽지 못하면 AI 작업자가 범위를 넓힐 수 없습니다.</p>
+            </div>
+            <div>
+              <h4>오래 실행하면 맥락을 잃었습니다</h4>
+              <p>대화가 모델이 읽을 수 있는 길이를 넘으면 요약해야 하는데, 다음 요약이 시작되지 않을 때가 있었습니다. 에이전트 라이브러리를 고치고 설정한 길이를 그대로 따르게 했습니다. 원래 대화는 항상 남겨 둡니다.</p>
+            </div>
+            <div>
+              <h4>멈춘 작업이 다시 움직였습니다</h4>
+              <p>이미 작업을 가진 상태에서 서버를 다시 구성하면 일시 중지한 작업이 실행됐습니다. 이제 작업을 시작하기 전에 저장된 일시 중지 상태를 먼저 적용하고, 테스트로 확인합니다.</p>
+            </div>
+          </div>
+          <p class="links">
+            <a href="https://github.com/cskwork/scopeweaver/blob/main/docs/ko/PROVENANCE.md" rel="noopener noreferrer">출처와 변경 사항 전체 보기</a>
+            <a href="https://github.com/cskwork/scopeweaver/blob/main/docs/ko/VERIFICATION.md#summary" rel="noopener noreferrer">검증한 내용 보기</a>
+          </p>
         </div>
       </section>
 
       <!-- ============ AGENT BRIDGE ============ -->
-      <section class="section section--deferred band-dark" id="bridge" aria-labelledby="bridge-h" tabindex="-1">
+      <section class="section band-dark" id="bridge" aria-labelledby="bridge-h" tabindex="-1">
         <div class="wrap">
           <div class="section__head">
             <h2 id="bridge-h">코딩 에이전트로 조작하기</h2>
@@ -408,7 +483,7 @@
       </section>
 
       <!-- ============ INSTALL ============ -->
-      <section class="section section--deferred" id="install" aria-labelledby="install-h" tabindex="-1">
+      <section class="section" id="install" aria-labelledby="install-h" tabindex="-1">
         <div class="wrap install">
           <div class="section__head">
             <h2 id="install-h">로컬에서 설치하고 실행하기</h2>
@@ -483,6 +558,7 @@
                 <span class="chip">windows amd64</span>
                 <span class="chip">ghcr docker 이미지</span>
               </div>
+              <a class="btn btn--primary" href="https://github.com/cskwork/scopeweaver/releases/latest" rel="noopener noreferrer">최신 버전 내려받기</a>
               </div>
             </article>
           </div>
@@ -490,13 +566,13 @@
           <p class="hero__stack install__footnote">
             모든 아카이브에는 내장 웹 인터페이스, 슈퍼바이저, skills, 설정 예시,
             에이전트 어댑터가 함께 들어 있습니다.
-            <a href="https://github.com/cskwork/scopeweaver/releases/tag/v0.1.0" rel="noopener noreferrer">릴리스 v0.1.0과 SHA256SUMS 보기 →</a>
+            <a href="https://github.com/cskwork/scopeweaver/releases/latest" rel="noopener noreferrer">최신 릴리스와 SHA256SUMS 보기 →</a>
           </p>
         </div>
       </section>
 
       <!-- ============ REQUIREMENTS ============ -->
-      <section class="section section--deferred" id="requirements" aria-labelledby="req-h" tabindex="-1">
+      <section class="section" id="requirements" aria-labelledby="req-h" tabindex="-1">
         <div class="wrap">
           <div class="section__head">
             <h2 id="req-h">먼저 필요한 것</h2>
@@ -508,14 +584,14 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3" /><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3" /></svg>
                 PostgreSQL
               </h3>
-              <p>연결 가능한 Postgres 데이터베이스. 스키마는 내장되어 있으며 시작할 때마다 멱등적으로 생성됩니다.</p>
+              <p>연결 가능한 Postgres 데이터베이스. 필요한 표는 프로그램을 시작할 때 자동으로 만들어집니다.</p>
             </div>
             <div class="req">
               <h3>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2a7 7 0 00-4 12.7V18h8v-3.3A7 7 0 0012 2zM9 22h6M10 18v4M14 18v4" /></svg>
                 모델 공급자
               </h3>
-              <p>별도로 설정하는 LLM — <code>ANTHROPIC_API_KEY</code> 또는 <code>OPENAI_API_KEY</code>를 설정하거나 UI에 입력합니다. 이것 없이는 탐색이 실행되지 않습니다.</p>
+              <p>언어 모델은 따로 준비합니다. <code>ANTHROPIC_API_KEY</code>나 <code>OPENAI_API_KEY</code>를 넣거나, 콘솔에서 GLM-5.3 같은 템플릿을 고르고 키를 입력하세요. 모델이 없으면 점검이 실행되지 않으며, 모델 회사에서 요금을 청구할 수 있습니다.</p>
             </div>
             <div class="req">
               <h3>
@@ -527,45 +603,32 @@
             <div class="req">
               <h3>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="2" /><path d="M8 20h8M12 18v2" /></svg>
-                로컬 실험 대상
+                격리된 실험 환경
               </h3>
-              <p>직접 소유하거나 격리해 운영하는 시스템에만 사용하세요. ScopeWeaver는 온라인 테스트가 아니라 로컬 격리 연구를 위한 도구입니다.</p>
+              <p>직접 운영하고 인터넷과 분리한 시험용 시스템입니다. 웹사이트, 온라인 서비스, 운영 중인 시스템은 허락을 받아도 대상으로 쓸 수 없습니다.</p>
             </div>
           </div>
         </div>
       </section>
 
       <!-- ============ LIMITS & CREDITS ============ -->
-      <section class="section section--deferred" id="limits" aria-labelledby="limits-h" tabindex="-1">
+      <section class="section" id="limits" aria-labelledby="limits-h" tabindex="-1">
         <div class="wrap">
           <div class="section__head">
             <h2 id="limits-h">솔직한 한계</h2>
-            <p>이 릴리스가 무엇이고 무엇이 아닌지 — 저장소에서 직접 확인할 수 있는 내용입니다.</p>
+            <p>이 버전이 하지 못하는 일입니다. 모두 저장소에서 직접 확인할 수 있습니다.</p>
           </div>
 
           <div class="limits-wrap"><div class="limits-layout">
             <ul class="limit-list">
-              <li><strong>로컬 격리 연구 전용.</strong> 상속된 사용 제한은 권한 여부와 무관하게 온라인 서비스를 스캔·탐지·공격하는 것을 금지합니다. 직접 소유한 시스템을 격리 환경에서만 사용하세요.</li>
-              <li><strong>프로덕션·효과성 주장 없음.</strong> 프로덕션 모의해킹 준비 완료나 독립적으로 검증된 보안 결과를 주장하지 않습니다.</li>
-              <li><strong>미검증 런타임.</strong> Docker 이미지 실행과 Windows 배치 실행은 검증하지 않았습니다. 패키징 픽스처는 실제 Windows 런타임 테스트를 주장하지 않습니다.</li>
-              <li><strong>의존성 보강 필요.</strong> 개발 도구 의존성을 일부 업데이트했지만 모든 감사 지적 사항이 해결된 것은 아닙니다. 현재 감사 명령과 남은 한계는 검증 문서에서 확인하세요.</li>
-              <li><strong>어댑터 테스트는 로컬 픽스처를 사용합니다.</strong> 로컬 요청/응답 계약만 증명하며, 코딩 에이전트에서 모델 공급자까지의 실제 실행은 독립적으로 검증하지 않았습니다. <a href="https://github.com/cskwork/scopeweaver/blob/main/docs/VERIFICATION.md" rel="noopener noreferrer">검증 세부 내용</a>을 참고하세요.</li>
+              <li><strong>격리된 실험 환경에서만 씁니다.</strong> 내 소유이거나 허락을 받았더라도 웹사이트, 온라인 서비스, 운영 중인 시스템을 스캔하거나 공격하면 안 됩니다. 이것은 <a href="https://github.com/cskwork/scopeweaver/blob/main/README.ko.md#%EB%9D%BC%EC%9D%B4%EC%84%A0%EC%8A%A4%EC%99%80-%EB%A9%B4%EC%B1%85-%EC%A1%B0%ED%95%AD" rel="noopener noreferrer">사용 조건</a>이며, 프로그램이 확인해 주지는 않습니다.</li>
+              <li><strong>성능이 입증됐다고 주장하지 않습니다.</strong> 문제를 얼마나 잘 찾는지, 실제 운영에 쓸 수 있는지는 외부에서 확인한 적이 없습니다.</li>
+              <li><strong>Docker 이미지와 Windows 시작 스크립트는 직접 켜 보지 않았습니다.</strong> Windows용 프로그램 자체는 시험을 통과했습니다. Docker와 <code>start.bat</code>은 배포 구성만 검사했습니다.</li>
+              <li><strong>에이전트 연동은 한 컴퓨터 안에서만 시험했습니다.</strong> Claude Code, Codex, Pi와의 연결은 준비한 예시 응답으로 시험했으며, 실제 모델 회사까지 이어지는 실행은 확인하지 않았습니다.</li>
+              <li><strong>직접 확인할 수 있습니다.</strong> <a href="https://github.com/cskwork/scopeweaver/blob/main/docs/ko/VERIFICATION.md#summary" rel="noopener noreferrer">검증 문서</a> 맨 앞에 시험한 것과 시험하지 않은 것을 짧게 정리했습니다.</li>
             </ul>
 
             <div class="limits-asides">
-              <div class="aside-card">
-                <span class="tagline-mark">소유자 워크플로 · 비식별</span>
-                <h3>관찰된 오케스트레이션</h3>
-                <p>
-                  소유자 작업 공간에서 관찰됨: 채팅으로 작업 생성, 워커 추적
-                  검사, 한국어 진행 업데이트. 식별 정보와 보안 발견 항목은
-                  제외했습니다.
-                </p>
-                <p>
-                  이것은 오케스트레이션의 증거이며, 독립적인 보안 평가나 검증된
-                  발견 항목, 프로덕션 준비 완료를 뜻하지 않습니다.
-                </p>
-              </div>
 
               <div class="aside-card">
                 <h3>출처 &amp; 크레딧</h3>
@@ -577,8 +640,7 @@
                   활용합니다.
                 </p>
                 <p class="credits">
-                  스크린샷은 데모 데이터로 표시된 번들 가상 데모 픽스처이며,
-                  실제 대상을 스캔한 결과가 아닙니다. 표시용 글꼴은 자체 호스팅한
+                  스크린샷은 함께 제공하는 가상의 데모 데이터이며, 실제 대상을 스캔한 결과가 아닙니다. 표시용 글꼴은 자체 호스팅한
                   Schibsted Grotesk와 JetBrains Mono(SIL 오픈 폰트 라이선스)이며,
                   한국어 본문은 독자 시스템의 한글 글꼴을 사용합니다.
                 </p>
@@ -590,7 +652,7 @@
       </section>
     </main>
 
-    <footer class="site-footer section--deferred">
+    <footer class="site-footer">
       <div class="wrap">
         <div class="footer-top">
           <a class="brand" href="./" aria-label="ScopeWeaver 홈">
@@ -599,11 +661,11 @@
           </a>
           <nav class="footer-links" aria-label="푸터">
             <a href="https://github.com/cskwork/scopeweaver" rel="noopener noreferrer">GitHub</a>
-            <a href="https://github.com/cskwork/scopeweaver/releases/tag/v0.1.0" rel="noopener noreferrer">릴리스 v0.1.0</a>
-            <a href="https://github.com/cskwork/scopeweaver/tree/main/docs" rel="noopener noreferrer">문서</a>
-            <a href="https://github.com/cskwork/scopeweaver/blob/main/adapters/agent/README.md" rel="noopener noreferrer">에이전트 어댑터</a>
-            <a href="https://github.com/cskwork/scopeweaver/blob/main/docs/PROVENANCE.md" rel="noopener noreferrer">출처</a>
-            <a href="https://github.com/cskwork/scopeweaver/blob/main/docs/VERIFICATION.md" rel="noopener noreferrer">검증</a>
+            <a href="https://github.com/cskwork/scopeweaver/releases/latest" rel="noopener noreferrer">최신 릴리스</a>
+            <a href="https://github.com/cskwork/scopeweaver/tree/main/docs/ko" rel="noopener noreferrer">문서</a>
+            <a href="https://github.com/cskwork/scopeweaver/blob/main/docs/ko/agent-adapter.md" rel="noopener noreferrer">에이전트 어댑터</a>
+            <a href="https://github.com/cskwork/scopeweaver/blob/main/docs/ko/PROVENANCE.md" rel="noopener noreferrer">출처</a>
+            <a href="https://github.com/cskwork/scopeweaver/blob/main/docs/ko/VERIFICATION.md" rel="noopener noreferrer">검증</a>
           </nav>
         </div>
         <div class="footer-bottom">
@@ -621,6 +683,7 @@
     <dialog id="shot-lightbox" class="lightbox" closedby="any" aria-labelledby="lightbox-title">
       <div class="lightbox__header">
         <h1 id="lightbox-title" class="lightbox__title">대시보드</h1>
+        <button type="button" class="lightbox__close lightbox__size" id="lightbox-size"></button>
         <form method="dialog">
           <button type="submit" class="lightbox__close" autofocus>닫기</button>
         </form>

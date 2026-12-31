@@ -59,35 +59,37 @@ Single column of hairline-separated sections, varying density deliberately:
 
 1. **Hero** — split 5/7: offer copy + actions on the left, one large framed real
    dashboard screenshot on the right.
-2. **Walkthrough** — 7/5 split. A vertical ARIA tablist (five real screens:
-   Dashboard, Tasks, Findings, System settings, LLM templates) swaps a sticky
-   framed screenshot and expands a one-line explanation per screen. Mechanism
-   (two linked graphs, planner → single-intent workers → facts/findings, human
-   review, retest) is explained in prose — there is no generated diagram.
-3. **Agent bridge** — full-bleed ink band. A horizontal ARIA tablist swaps the
+2. **Walkthrough** — five numbered steps (Scope, Rules, Approvals, Tasks, Findings) in one row above a large
+   framed screenshot, with the explanation beside it (below it on narrow screens). All five steps stay in view on a
+   phone. A phone gets its own 390px capture; "Enlarge" or a tap on the picture opens it larger than the page shows it.
+3. **What it blocks and what is kept** — what is blocked, what is not, and a table of what one approval record keeps.
+   The wording must stay true to `README.md`: scope is guidance, rules read command text, real isolation is external.
+4. **How it was made** — what came from ARTEX, what was added here, and three hard problems with their fixes.
+5. **Agent bridge** — full-bleed ink band. A horizontal ARIA tablist swaps the
    Claude Code / Codex / Pi install commands, each with a copy button; the eight
    adapter tools and the honest "control interface, not a replacement" framing
    sit alongside a framed mobile screenshot.
-4. **Install** — three concrete paths (one-click script, Docker Compose, release
+6. **Install** — three concrete paths (one-click script, Docker Compose, release
    archive) with copyable commands and the five platform-archive chips + GHCR.
-5. **Requirements** — four hairline cells: PostgreSQL, a separately configured
+7. **Requirements** — four hairline cells: PostgreSQL, a separately configured
    model provider, Node.js 22+ for the adapter, a local lab target.
-6. **Limits & credits** — a plain limits list (locally isolated only; the historical inherited scope-overview mismatch fixed in `75a706d`
+8. **Limits & credits** — a plain limits list (locally isolated only; the historical inherited scope-overview mismatch fixed in `75a706d`
    (see [verification](docs/VERIFICATION.md), without a current whole-suite success claim); no production/effectiveness claims; unverified
    Docker/Windows; npm audit findings; adapter tests use local fixtures and
    live coding-agent-to-provider execution is not independently verified, linked
-   to VERIFICATION) beside the deidentified
-   owner-workflow note and the ARTEX/AGPL-3.0 provenance + font/screenshot
+   to VERIFICATION) beside the ARTEX/AGPL-3.0 provenance + font/screenshot
    provenance.
-7. **Footer** — brand, resource links, licence and "introduction, not a live
+9. **Footer** — brand, resource links, licence and "introduction, not a live
    service" note.
 
 ## Signature interaction
 
-The walkthrough tablist. Selecting a screen cross-fades the framed screenshot
-(opacity) and reveals its explanation via an animated `grid-template-rows`
-collapse — one authored moment, not a per-section entrance. Roving tabindex with
-Up/Down/Home/End; the horizontal agent tablist uses Left/Right.
+The walkthrough steps. Selecting a step cross-fades the framed screenshot (opacity) and swaps the explanation with
+it — one authored moment, not a per-section entrance. Both tablists are horizontal: roving tabindex with
+Left/Right/Home/End.
+
+On the address without a language, `assets/js/locale.js` opens the edition the visitor chose before, or the first
+browser language that has one. Addresses with a language never redirect.
 
 ## Accessibility & states
 
@@ -107,9 +109,7 @@ Up/Down/Home/End; the horizontal agent tablist uses Left/Right.
 
 ## Honesty & provenance
 
-Every screenshot is captioned fictional demo data. The owner-workflow paragraph
-is deidentified orchestration evidence only — no targets, findings, messages,
-model usage or credentials. Claims trace to README, the adapter README,
+Every screenshot is captioned fictional demo data. Claims trace to README, the adapter README,
 PROVENANCE, VERIFICATION and the v0.1.0 changelog. ScopeWeaver is a derivative of
 ARTEX under AGPL-3.0; usage is restricted to locally isolated research.
 

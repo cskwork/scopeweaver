@@ -639,7 +639,10 @@ export interface ChatAttachment {
 }
 
 export interface Activity {
-turn_id?: string;run_id?:string;active_attempt?:boolean;history_mutable?:boolean;
+  turn_id?: string;
+  run_id?: string;
+  active_attempt?: boolean;
+  history_mutable?: boolean;
   seq: number;
   intent_id?: string;
   worker: string; // session owner: planner | mainagent | work#1 ...
@@ -1305,6 +1308,7 @@ export interface Stats {
   llm_configured: boolean;
   roe_enabled: boolean;
   findings_confirmed: number;
+  traffic?: number; // Recorded exchanges in total; absent while the recording proxy is off.
   active_task?: Partial<Task>;
 }
 
@@ -1394,6 +1398,9 @@ export interface JudgeConfig {
 export interface InterceptApprovalFilter {
   status?: InterceptPending["status"];
   decision_source?: "rule" | "model" | "unknown";
+  query?: string;
+  from_day?: string; // YYYY-MM-DD in the operator's time zone, inclusive.
+  to_day?: string;
 }
 
 // InterceptApprovalRow enriches InterceptPending with conversation/task and rule context.
@@ -1401,6 +1408,8 @@ export interface InterceptApprovalRow extends InterceptPending {
   conv_title: string; // "" if no linked conversation
   conv_agent_key: string; // "" if no linked conversation
   rule_name: string; // "" if rule was deleted
+  // Who settled the request. "" while pending; unknown when an older record did not store it.
+  decided_by?: "human" | "rule" | "model" | "timeout" | "cancelled" | "unknown" | "";
 }
 
 // Asset synchronization from ScopeSentry.
@@ -1678,14 +1687,86 @@ export interface JudgeUsage {
 }
 
 // New chat control identifiers/revisions are decimal strings, including zero.
-export type ChatSessionRef={conversation_id:string;task_id:string;exploration_id:string;main_seg:number};
-export type ChatPrompt={text:string;attachments:ChatAttachment[]};
-export type ChatAdmission={id:string;client_request_id:string;kind:"turn"|"steer";target_run_id?:string;status:"queued"|"claimed"|"delivered"|"completed"|"failed"|"cancelled"|"undelivered"|"unknown";session:ChatSessionRef;prompt:ChatPrompt;revision:string;ordinal:string};
-export type ChatRun={id:string;input_id:string;turn_id:string;supersedes_run_id?:string;transcript_id:string;start_record_uuid:string;end_record_uuid?:string;status:string;session:ChatSessionRef;history_revision:string;prompt:ChatPrompt};
-export type ChatControlState={context_changing?:boolean;billed_usage?:{input_tokens:number;output_tokens:number;cache_read_tokens:number;cache_write_tokens:number;turns:number};latest_turn_id?:string;latest_run_id?:string;latest_run_status?:string;parent?:ChatSessionRef;parent_turn_id?:string;parent_available?:boolean;session:ChatSessionRef;revision:string;history_revision:string;paused:boolean;active:ChatRun|null;inputs:ChatAdmission[];capabilities:Record<string,boolean>};
-export type ChatContextView={measured_input?:number;reserve_estimated?:boolean;before_tokens?:number;after_tokens?:number;run_id?:string;history_revision:string;sequence:string;profile_id:string;model:string;compactor:string;source:string;summary:string;updated_at:string;window:number;used:number;output_reserve:number;headroom:number;compression_count:number;estimated:boolean;categories:{name:string;tokens:number;estimated:boolean}[]};
-export type ChatCompactOptions={focus:string;keep_recent:number};
+export type ChatSessionRef = { conversation_id: string; task_id: string; exploration_id: string; main_seg: number };
+export type ChatPrompt = { text: string; attachments: ChatAttachment[] };
+export type ChatAdmission = {
+  id: string;
+  client_request_id: string;
+  kind: "turn" | "steer";
+  target_run_id?: string;
+  status: "queued" | "claimed" | "delivered" | "completed" | "failed" | "cancelled" | "undelivered" | "unknown";
+  session: ChatSessionRef;
+  prompt: ChatPrompt;
+  revision: string;
+  ordinal: string;
+};
+export type ChatRun = {
+  id: string;
+  input_id: string;
+  turn_id: string;
+  supersedes_run_id?: string;
+  transcript_id: string;
+  start_record_uuid: string;
+  end_record_uuid?: string;
+  status: string;
+  session: ChatSessionRef;
+  history_revision: string;
+  prompt: ChatPrompt;
+};
+export type ChatControlState = {
+  context_changing?: boolean;
+  billed_usage?: {
+    input_tokens: number;
+    output_tokens: number;
+    cache_read_tokens: number;
+    cache_write_tokens: number;
+    turns: number;
+  };
+  latest_turn_id?: string;
+  latest_run_id?: string;
+  latest_run_status?: string;
+  parent?: ChatSessionRef;
+  parent_turn_id?: string;
+  parent_available?: boolean;
+  session: ChatSessionRef;
+  revision: string;
+  history_revision: string;
+  paused: boolean;
+  active: ChatRun | null;
+  inputs: ChatAdmission[];
+  capabilities: Record<string, boolean>;
+};
+export type ChatContextView = {
+  measured_input?: number;
+  reserve_estimated?: boolean;
+  before_tokens?: number;
+  after_tokens?: number;
+  run_id?: string;
+  history_revision: string;
+  sequence: string;
+  profile_id: string;
+  model: string;
+  compactor: string;
+  source: string;
+  summary: string;
+  updated_at: string;
+  window: number;
+  used: number;
+  output_reserve: number;
+  headroom: number;
+  compression_count: number;
+  estimated: boolean;
+  categories: { name: string; tokens: number; estimated: boolean }[];
+};
+export type ChatCompactOptions = { focus: string; keep_recent: number };
 
-export type ChatHistoryChange={client_request_id:string;kind:"retry"|"edit"|"branch";turn_id?:string;title?:string;expected_revision:string;replacement?:ChatPrompt};
-export type ChatHistoryResult={session:ChatSessionRef;history_revision:string;run_id?:string};
-export type ChatAttempt={run_id:string;status:string;active:boolean;created_at:string};
+export type ChatHistoryChange = {
+  client_request_id: string;
+  kind: "retry" | "edit" | "branch";
+  turn_id?: string;
+  title?: string;
+  expected_revision: string;
+  replacement?: ChatPrompt;
+};
+export type ChatHistoryResult = { session: ChatSessionRef; history_revision: string; run_id?: string };
+export type ChatAttempt = { run_id: string; status: string; active: boolean; created_at: string };

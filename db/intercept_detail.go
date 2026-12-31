@@ -1,6 +1,7 @@
 package db
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"time"
@@ -31,6 +32,7 @@ type InterceptAudit struct {
 	ModelFallback    bool                    `json:"model_fallback,omitempty"`
 	ModelInput       json.RawMessage         `json:"model_input,omitempty"`
 	ModelInputDigest string                  `json:"model_input_digest,omitempty"`
+	DecidedBy        string                  `json:"decided_by,omitempty"` // human | timeout | cancelled; empty for older rows
 	InitialAction    string                  `json:"initial_action"`
 	InitialReason    string                  `json:"initial_reason"`
 	EffectiveAction  string                  `json:"effective_action,omitempty"`
@@ -49,17 +51,14 @@ type InterceptDetail struct {
 	Audit *InterceptAudit `json:"audit"`
 }
 
-func (d *DB) GetInterceptDetail(id int64) (*InterceptDetail, error) {
+func scanInterceptDetail(row interface{ Scan(...any) error }) (*InterceptDetail, error) {
 	var out InterceptDetail
 	var raw []byte
-	err := d.QueryRow(approvalRowSelectWithAudit+` WHERE ip.id=$1`, id).Scan(
+	err := row.Scan(
 		&out.ID, &out.RuleID, &out.ConversationID, &out.TaskID, &out.AgentName,
 		&out.ToolName, &out.ToolInput, &out.Status, &out.Reason, &out.DecidedAt, &out.CreatedAt,
-		&out.DecisionSource, &out.ConvTitle, &out.ConvAgentKey, &out.RuleName, &raw,
+		&out.DecisionSource, &out.ConvTitle, &out.ConvAgentKey, &out.RuleName, &out.DecidedBy, &raw,
 	)
-	if err == sql.ErrNoRows {
-		return nil, nil
-	}
 	if err != nil {
 		return nil, err
 	}
@@ -71,15 +70,53 @@ func (d *DB) GetInterceptDetail(id int64) (*InterceptDetail, error) {
 	return &out, nil
 }
 
+func (d *DB) GetInterceptDetail(id int64) (*InterceptDetail, error) {
+	out, err := scanInterceptDetail(d.QueryRow(approvalRowSelectWithAudit+` WHERE ip.id=$1`, id))
+	if err == sql.ErrNoRows {
+		return nil, nil
+	}
+	return out, err
+}
+
+// EachInterceptDetail visits every matching record, newest first, without loading
+// the history into memory. taskID "" covers all tasks and conversations.
+func (d *DB) EachInterceptDetail(ctx context.Context, taskID string, filter InterceptApprovalFilter, visit func(*InterceptDetail) error) error {
+	where, args := filter.where(taskID)
+	rows, err := d.QueryContext(ctx, approvalRowSelectWithAudit+where+` ORDER BY ip.created_at DESC, ip.id DESC`, args...)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		record, err := scanInterceptDetail(rows)
+		if err != nil {
+			return err
+		}
+		if err := visit(record); err != nil {
+			return err
+		}
+	}
+	return rows.Err()
+}
+
+// Who settled a request that waited for a person. Rule and model verdicts need no
+// marker: their initial action was already final.
+const (
+	DecidedByHuman     = "human"
+	DecidedByTimeout   = "timeout"
+	DecidedByCancelled = "cancelled"
+)
+
 // ResolveIntercept atomically settles a pending request. A timeout cannot
 // overwrite a human decision and repeat decisions cannot rewrite history.
-func (d *DB) ResolveIntercept(id int64, status, action, reason string) (bool, error) {
+func (d *DB) ResolveIntercept(id int64, status, action, reason, decidedBy string) (bool, error) {
 	execution := "not_executed"
 	if action == "allow" {
 		execution = "awaiting_result"
 	}
 	patch, err := json.Marshal(map[string]any{
 		"effective_action": action, "decision_reason": reason, "execution_status": execution,
+		"decided_by": decidedBy,
 	})
 	if err != nil {
 		return false, err

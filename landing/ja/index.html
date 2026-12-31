@@ -7,7 +7,7 @@
     <meta name="color-scheme" content="light" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
 <title>ScopeWeaver — 複数エージェントによるセキュリティ研究のセルフホスト型コンソール</title>
-<meta content="ScopeWeaver は、ローカルの隔離されたセキュリティ研究向けに、目標の計画、自律エージェント、資産のスコープ、カバレッジ、記録した検出事項を連携させるセルフホスト型コンソールです。Go バックエンド、埋め込み Next.js、PostgreSQL。AGPL-3.0 ライセンス。" name="description"/>
+<meta name="description" content="自分のコンピューターに入れるセキュリティ研究用コンソール。AI ワーカーが隔離された実験環境を調べ、危険なコマンドはルールに従って止まるか承認を待ち、検出事項は証拠とともに残ります。無料、AGPL-3.0。" />
 <link href="https://cskwork.github.io/scopeweaver/ja/" rel="canonical"/>
 <link rel="alternate" hreflang="en" href="https://cskwork.github.io/scopeweaver/"/>
 <link rel="alternate" hreflang="ko" href="https://cskwork.github.io/scopeweaver/ko/"/>
@@ -20,7 +20,7 @@
 <meta content="website" property="og:type"/>
 <meta content="ScopeWeaver" property="og:site_name"/>
 <meta content="ScopeWeaver — 複数エージェントによるセキュリティ研究のセルフホスト型コンソール" property="og:title"/>
-<meta content="ローカルの隔離された研究向けに、目標の計画、自律エージェント、資産のスコープ、カバレッジ、検出事項を 1 つのセルフホスト型コンソールで連携させます。" property="og:description"/>
+<meta property="og:description" content="自分のコンピューターに入れるセキュリティ研究用コンソール。AI ワーカーが隔離された実験環境を調べ、危険なコマンドはルールに従って止まるか承認を待ち、検出事項は証拠とともに残ります。無料、AGPL-3.0。" />
 <meta content="https://cskwork.github.io/scopeweaver/ja/" property="og:url"/>
 <meta content="https://cskwork.github.io/scopeweaver/assets/img/og-en.jpg" property="og:image"/>
 <meta content="ja_JP" property="og:locale"/>
@@ -53,11 +53,12 @@
             <span class="nav-toggle__label">メニュー</span>
           </button>
           <ul class="primary-nav__list" id="primary-nav" popover="auto">
-            <li><a href="#walkthrough">操作の紹介</a></li>
+            <li><a href="#walkthrough">画面の紹介</a></li>
+            <li><a href="#control">範囲と記録</a></li>
+            <li><a href="#built">開発の経緯</a></li>
             <li><a href="#bridge">エージェント連携</a></li>
             <li><a href="#install">インストール</a></li>
-            <li><a href="#requirements">要件</a></li>
-            <li><a href="#limits">制限</a></li>
+            <li><a href="#limits">限界</a></li>
           </ul>
         </nav>
 <div class="header-tools">
@@ -77,178 +78,279 @@
 <main id="main" tabindex="-1">
 <!-- ============ HERO ============ -->
 <section class="hero">
-<div class="wrap hero__inner">
-<div class="hero__lede">
-<h1>
-              セルフホスト型コンソールで
-              <span class="accent">複数エージェントによるセキュリティ探索を</span>を利用します。
-            </h1>
-<p class="hero__offer">
-              ScopeWeaver は、目標の計画、自律エージェント、資産のスコープ、カバレッジ、記録した検出事項を、1 つの審査画面で連携させます。自分のマシン上で、ローカルの隔離した実験対象に使う設計です。
-            </p>
-<div class="hero__actions">
-<a class="btn btn--primary" href="https://github.com/cskwork/scopeweaver/releases/tag/v0.1.0" rel="noopener noreferrer">
-<svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-<path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"></path>
-</svg>
-                v0.1.0 をダウンロード
-              </a>
-<a class="btn btn--ghost" href="#install">初期設定ガイド</a>
-</div>
-<p class="hero__stack">
-<strong>Go バックエンド · 埋め込み Next.js · PostgreSQL。</strong>
-              ライセンスは AGPL-3.0。
-            </p>
-</div>
-<div class="hero__media">
-<figure class="shot">
-<div class="shot__frame">
-<div class="shot__bar">
-                  <span class="shot__dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                  <span class="shot__label">localhost:8787 · ダッシュボード</span>
-                  <button class="shot__zoom" type="button" aria-label="スクリーンショットを拡大: localhost:8787 · ダッシュボード">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
-                    <span>拡大</span>
-                  </button>
-                </div>
-<picture>
-<source media="(min-width: 700px)" srcset="../assets/img/en-dashboard-1440.webp" type="image/webp" width="1440" height="1000" />
-<img alt="英語画面で、実行中のタスク、エージェントの活動、カバレッジを示す ScopeWeaver のダッシュボード。" fetchpriority="high" height="1000" src="../assets/img/en-dashboard-960.webp" width="1440"/>
-</picture>
-</div>
-<figcaption class="demo">
-                架空のデモデータです。実際のシステムのスキャンではありません。
-              </figcaption>
-</figure>
-</div>
-</div>
-</section>
-<!-- ============ WALKTHROUGH ============ -->
-<section aria-labelledby="walk-h" class="section" id="walkthrough" tabindex="-1">
-<div class="wrap">
-<div class="section__head">
-<h2 id="walk-h">実際の画面で、1 つのタスクの流れを見る</h2>
-<p>
-              ScopeWeaver は、 <em>対象が何か</em> と
-              <em>どこまでテストしたか</em> を、共有の資産グラフとタスク別の探索グラフという、連携する 2 つのグラフに分けます。画面を選び、各段階の場所を確認してください。
-            </p>
-</div>
-<div class="walk-wrap"><div class="walk">
-<div class="walk__media">
-<figure aria-labelledby="tab-dashboard" class="tabpanel" id="panel-dashboard" role="tabpanel" tabindex="0">
-<div class="shot__frame">
-<div class="shot__bar">
+        <div class="wrap hero__inner">
+          <div class="hero__lede">
+            <h1>AI が弱点を探し、<span class="accent">ルールと確認は人が</span>担います。</h1>
+            <p class="hero__offer">ScopeWeaver は自分のコンピューターに入れて使う、セキュリティ研究用のコンソールです。複数の AI ワーカーが隔離された実験環境を調べます。危険なコマンドは自分で決めたルールに従って止まるか承認を待ち、見つかった問題は証拠とともに残ります。</p>
+            <p class="hero__who">開発者とセキュリティ研究者のための無料のオープンソースです。</p>
+            <div class="hero__actions">
+              <a class="btn btn--primary" href="#walkthrough">実際の画面を見る</a>
+              <a class="btn btn--ghost" href="#install">インストール方法</a>
+            </div>
+            <dl class="use">
+              <div class="use__yes"><dt>使ってよい場所</dt><dd>自分で運用し、インターネットから切り離した実験環境</dd></div>
+              <div class="use__no"><dt>使ってはいけない場所</dt><dd>すべてのウェブサイト、オンラインサービス、稼働中のシステム。所有者の許可があっても使えません。</dd></div>
+            </dl>
+            <p class="hero__note">これは利用条件です。ソフトウェアが代わりに確認することはありません。<a href="#control">ソフトウェアが止めるものを見る</a></p>
+          </div>
+
+          <div class="hero__media">
+            <figure class="shot">
+              <div class="shot__frame">
+                <div class="shot__bar">
                   <span class="shot__dots" aria-hidden="true"><i></i><i></i><i></i></span>
                   <span class="shot__label">ダッシュボード</span>
-                  <button class="shot__zoom" type="button" aria-label="スクリーンショットを拡大: ダッシュボード">
+                  <button class="shot__zoom" type="button" aria-label="スクリーンショットを拡大: ダッシュボード" data-full="../assets/img/en-dashboard-2560.webp">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
                     <span>拡大</span>
                   </button>
                 </div>
-<picture>
-<source media="(min-width: 700px)" srcset="../assets/img/en-dashboard-1440.webp" type="image/webp" width="1440" height="1000" />
-<img alt="タスクの概要と最近のエージェントの活動を示すダッシュボード。" height="1000" src="../assets/img/en-dashboard-960.webp" width="1440" loading="lazy" decoding="async" />
-</picture>
-</div>
-<figcaption class="demo">架空のデモデータです。実際のシステムのスキャンではありません。</figcaption>
-</figure>
-<figure aria-labelledby="tab-tasks" class="tabpanel" hidden="until-found" id="panel-tasks" role="tabpanel">
-<div class="shot__frame">
-<div class="shot__bar">
+                <picture>
+                  <source media="(min-width: 700px)" srcset="../assets/img/en-dashboard-1440.webp" type="image/webp" width="1440" height="1000" />
+                  <img src="../assets/img/en-dashboard-phone.webp" width="780" height="1120" alt="進行中のタスク 2 件、重大度別の検出事項 17 件、トークン使用量を示す ScopeWeaver のダッシュボード。" fetchpriority="high" />
+                </picture>
+              </div>
+              <figcaption class="demo">架空のデモデータです。実際のシステムをスキャンした結果ではありません。</figcaption>
+            </figure>
+            <p class="hero__stack"><strong>Go バックエンド · 組み込み Next.js · PostgreSQL。</strong>AGPL-3.0 ライセンス。</p>
+          </div>
+        </div>
+      </section>
+<!-- ============ WALKTHROUGH ============ -->
+<section class="section" id="walkthrough" aria-labelledby="walk-h" tabindex="-1">
+        <div class="wrap">
+          <div class="section__head">
+            <h2 id="walk-h">一つのタスクを実際の画面でたどる</h2>
+            <p>範囲を決める画面から結果を確認する画面まで、五つの段階です。段階を選ぶと画像と説明が一緒に切り替わります。画像は静止画で、選ぶと拡大できます。</p>
+          </div>
+
+          <div class="steps" role="tablist" aria-label="製品の画面">
+            <button class="step" id="tab-scope" role="tab" aria-selected="true" aria-controls="panel-scope" tabindex="0" type="button"><span class="step__n" aria-hidden="true">1</span>範囲</button>
+            <button class="step" id="tab-rules" role="tab" aria-selected="false" aria-controls="panel-rules" tabindex="-1" type="button"><span class="step__n" aria-hidden="true">2</span>ルール</button>
+            <button class="step" id="tab-approvals" role="tab" aria-selected="false" aria-controls="panel-approvals" tabindex="-1" type="button"><span class="step__n" aria-hidden="true">3</span>承認記録</button>
+            <button class="step" id="tab-tasks" role="tab" aria-selected="false" aria-controls="panel-tasks" tabindex="-1" type="button"><span class="step__n" aria-hidden="true">4</span>タスク</button>
+            <button class="step" id="tab-findings" role="tab" aria-selected="false" aria-controls="panel-findings" tabindex="-1" type="button"><span class="step__n" aria-hidden="true">5</span>検出事項</button>
+          </div>
+
+          <div class="step-panel" id="panel-scope" role="tabpanel" aria-labelledby="tab-scope" tabindex="0">
+            <figure class="shot">
+              <div class="shot__frame">
+                <div class="shot__bar">
+                  <span class="shot__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="shot__label">範囲</span>
+                  <button class="shot__zoom" type="button" aria-label="スクリーンショットを拡大: 範囲" data-full="../assets/img/en-scope-2560.webp">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
+                    <span>拡大</span>
+                  </button>
+                </div>
+                <picture>
+                  <source media="(min-width: 700px)" srcset="../assets/img/en-scope-1440.webp" type="image/webp" width="1440" height="1000" />
+                  <img src="../assets/img/en-scope-phone.webp" width="780" height="1120" alt="ラボのネットワークの許可、本番アドレスの禁止、資産のブロックと許可のルールを示すタスク概要。" loading="lazy" decoding="async" />
+                </picture>
+              </div>
+              <figcaption class="demo">架空のデモデータです。実際のシステムをスキャンした結果ではありません。</figcaption>
+            </figure>
+            <div class="step-panel__text">
+              <h3>してよいこと、いけないことを書く</h3>
+              <p>タスクごとに、AI ワーカーがしてよいこと、してはいけないこと、記録してよい資産を書きます。AI ワーカーはこれを指示として受け取ります。ネットワークを遮断する機能ではないため、次の段階のルールと一緒に使ってください。</p>
+            </div>
+          </div>
+
+          <div class="step-panel" id="panel-rules" role="tabpanel" aria-labelledby="tab-rules" hidden="until-found">
+            <figure class="shot">
+              <div class="shot__frame">
+                <div class="shot__bar">
+                  <span class="shot__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="shot__label">ルール</span>
+                  <button class="shot__zoom" type="button" aria-label="スクリーンショットを拡大: ルール" data-full="../assets/img/en-rules-2560.webp">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
+                    <span>拡大</span>
+                  </button>
+                </div>
+                <picture>
+                  <source media="(min-width: 700px)" srcset="../assets/img/en-rules-1440.webp" type="image/webp" width="1440" height="1000" />
+                  <img src="../assets/img/en-rules-phone.webp" width="780" height="1120" alt="本番アドレスのブロック、再帰的な強制削除のブロック、大量エクスポートの承認要求を示すルール一覧。" loading="lazy" decoding="async" />
+                </picture>
+              </div>
+              <figcaption class="demo">架空のデモデータです。実際のシステムをスキャンした結果ではありません。</figcaption>
+            </figure>
+            <div class="step-panel__text">
+              <h3>実行される前にコマンドを止める</h3>
+              <p>AI がコマンドを実行する直前に、ルールと照合します。ルールごとに、止める、人に尋ねる、許可する、のどれかを決めます。「本番アドレスをブロック」は自分で追加するルールの例です。再帰的な強制削除を止めるルールは最初から入っています。どのルールにも当てはまらないコマンドは、承認なしで実行されます。</p>
+            </div>
+          </div>
+
+          <div class="step-panel" id="panel-approvals" role="tabpanel" aria-labelledby="tab-approvals" hidden="until-found">
+            <figure class="shot">
+              <div class="shot__frame">
+                <div class="shot__bar">
+                  <span class="shot__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="shot__label">承認記録</span>
+                  <button class="shot__zoom" type="button" aria-label="スクリーンショットを拡大: 承認記録" data-full="../assets/img/en-approvals-2560.webp">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
+                    <span>拡大</span>
+                  </button>
+                </div>
+                <picture>
+                  <source media="(min-width: 700px)" srcset="../assets/img/en-approvals-1440.webp" type="image/webp" width="1440" height="1000" />
+                  <img src="../assets/img/en-approvals-phone.webp" width="780" height="1120" alt="人が許可した記録を開き、決定の主体、時刻、コマンド、結果を示す承認記録の画面。" loading="lazy" decoding="async" />
+                </picture>
+              </div>
+              <figcaption class="demo">架空のデモデータです。実際のシステムをスキャンした結果ではありません。</figcaption>
+            </figure>
+            <div class="step-panel__text">
+              <h3>誰がなぜ決めたかを確かめる</h3>
+              <p>記録を開くと、決めた主体、依頼と決定の時刻、コマンドの全文、理由、実行結果が分かります。記録は検索でき、ファイルに書き出せます。</p>
+            </div>
+          </div>
+
+          <div class="step-panel" id="panel-tasks" role="tabpanel" aria-labelledby="tab-tasks" hidden="until-found">
+            <figure class="shot">
+              <div class="shot__frame">
+                <div class="shot__bar">
                   <span class="shot__dots" aria-hidden="true"><i></i><i></i><i></i></span>
                   <span class="shot__label">タスク</span>
-                  <button class="shot__zoom" type="button" aria-label="スクリーンショットを拡大: タスク">
+                  <button class="shot__zoom" type="button" aria-label="スクリーンショットを拡大: タスク" data-full="../assets/img/en-tasks-2560.webp">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
                     <span>拡大</span>
                   </button>
                 </div>
-<picture>
-<source media="(min-width: 700px)" srcset="../assets/img/en-tasks-1440.webp" type="image/webp" width="1440" height="1000" />
-<img alt="状態、エージェント数、タスク別の探索を示すタスク一覧。" height="1000" src="../assets/img/en-tasks-960.webp" width="1440" loading="lazy" decoding="async" />
-</picture>
-</div>
-<figcaption class="demo">架空のデモデータです。実際のシステムのスキャンではありません。</figcaption>
-</figure>
-<figure aria-labelledby="tab-findings" class="tabpanel" hidden="until-found" id="panel-findings" role="tabpanel">
-<div class="shot__frame">
-<div class="shot__bar">
+                <picture>
+                  <source media="(min-width: 700px)" srcset="../assets/img/en-tasks-1440.webp" type="image/webp" width="1440" height="1000" />
+                  <img src="../assets/img/en-tasks-phone.webp" width="780" height="1120" alt="状態、動作中のワーカー、重大度別の検出数、一時停止ボタンを示すタスク一覧。" loading="lazy" decoding="async" />
+                </picture>
+              </div>
+              <figcaption class="demo">架空のデモデータです。実際のシステムをスキャンした結果ではありません。</figcaption>
+            </figure>
+            <div class="step-panel__text">
+              <h3>進み具合を見て、止められる</h3>
+              <p>タスクごとに、状態、動いている AI ワーカーの数、見つかった問題の数が分かります。タスクは一時停止し、後で再開できます。</p>
+            </div>
+          </div>
+
+          <div class="step-panel" id="panel-findings" role="tabpanel" aria-labelledby="tab-findings" hidden="until-found">
+            <figure class="shot">
+              <div class="shot__frame">
+                <div class="shot__bar">
                   <span class="shot__dots" aria-hidden="true"><i></i><i></i><i></i></span>
                   <span class="shot__label">検出事項</span>
-                  <button class="shot__zoom" type="button" aria-label="スクリーンショットを拡大: 検出事項">
+                  <button class="shot__zoom" type="button" aria-label="スクリーンショットを拡大: 検出事項" data-full="../assets/img/en-findings-2560.webp">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
                     <span>拡大</span>
                   </button>
                 </div>
-<picture>
-<source media="(min-width: 700px)" srcset="../assets/img/en-findings-1440.webp" type="image/webp" width="1440" height="1000" />
-<img alt="記録した証拠とレポートの詳細を示す検出事項一覧。" height="1000" src="../assets/img/en-findings-960.webp" width="1440" loading="lazy" decoding="async" />
-</picture>
-</div>
-<figcaption class="demo">架空のデモデータです。実際のシステムのスキャンではありません。</figcaption>
-</figure>
-<figure aria-labelledby="tab-settings" class="tabpanel" hidden="until-found" id="panel-settings" role="tabpanel">
-<div class="shot__frame">
-<div class="shot__bar">
-                  <span class="shot__dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                  <span class="shot__label">システム設定</span>
-                  <button class="shot__zoom" type="button" aria-label="スクリーンショットを拡大: システム設定">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
-                    <span>拡大</span>
-                  </button>
-                </div>
-<picture>
-<source media="(min-width: 700px)" srcset="../assets/img/en-settings-1440.webp" type="image/webp" width="1440" height="1000" />
-<img alt="ワーカーの同時実行数、バージョン、更新などのシステム設定。" height="1000" src="../assets/img/en-settings-960.webp" width="1440" loading="lazy" decoding="async" />
-</picture>
-</div>
-<figcaption class="demo">架空のデモデータです。実際のシステムのスキャンではありません。</figcaption>
-</figure>
-<figure aria-labelledby="tab-llm" class="tabpanel" hidden="until-found" id="panel-llm" role="tabpanel">
-<div class="shot__frame">
-<div class="shot__bar">
-                  <span class="shot__dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                  <span class="shot__label">LLM · 新規</span>
-                  <button class="shot__zoom" type="button" aria-label="スクリーンショットを拡大: LLM · 新規">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
-                    <span>拡大</span>
-                  </button>
-                </div>
-<picture>
-<source media="(min-width: 700px)" srcset="../assets/img/en-llm-templates-1440.webp" type="image/webp" width="1440" height="1000" />
-<img alt="GLM-5.3 のプロバイダーテンプレートを示す LLM 設定フォーム。" height="1000" src="../assets/img/en-llm-templates-960.webp" width="1440" loading="lazy" decoding="async" />
-</picture>
-</div>
-<figcaption class="demo">架空のデモデータです。実際のシステムのスキャンではありません。</figcaption>
-</figure>
-</div>
-<div aria-label="製品の画面" aria-orientation="vertical" class="tablist" role="tablist">
-<button aria-controls="panel-dashboard" aria-selected="true" class="tab" id="tab-dashboard" role="tab" tabindex="0" type="button">
-<span class="tab__title"><span class="tab__step">全体を把握</span> ダッシュボード</span>
-<span class="tab__desc">すべてのタスク、エージェント、最近のアクティビティが 1 つの概要に集まり、現在の作業状況から始められます。</span>
-</button>
-<button aria-controls="panel-tasks" aria-selected="false" class="tab" id="tab-tasks" role="tab" tabindex="-1" type="button">
-<span class="tab__title"><span class="tab__step">探索</span> タスク</span>
-<span class="tab__desc">プランナーが探索グラフを読んで探索方針を割り当て、ワーカーが 1 つの方針を取得し、実際のツールを実行して、新しい資産、事実、検出事項を両グラフに書き戻します。</span>
-</button>
-<button aria-controls="panel-findings" aria-selected="false" class="tab" id="tab-findings" role="tab" tabindex="-1" type="button">
-<span class="tab__title"><span class="tab__step">確認</span> 検出事項</span>
-<span class="tab__desc">検出事項は証拠とレポートを保持します。人間が承認・介入でき、再テストタブは独立したセッションで、元のタスクを再起動せず検出事項の状態を更新します。</span>
-</button>
-<button aria-controls="panel-settings" aria-selected="false" class="tab" id="tab-settings" role="tab" tabindex="-1" type="button">
-<span class="tab__title"><span class="tab__step">設定</span> システム設定</span>
-<span class="tab__desc">実行中のバックエンドで、タスクごとのワーカー数（既定 3）、画面の言語、アプリ内のバージョンと更新を設定します。</span>
-</button>
-<button aria-controls="panel-llm" aria-selected="false" class="tab" id="tab-llm" role="tab" tabindex="-1" type="button">
-<span class="tab__title"><span class="tab__step">プロバイダー</span> LLM テンプレート</span>
-<span class="tab__desc">LLM → 新規には GLM-5.3 の設定テンプレートがあります。自分の API キーを追加してください。選択だけでは保存、有効化、プロバイダーへの接続は行いません。</span>
-</button>
-</div>
-</div>
-</div>
-</div>
-</section>
+                <picture>
+                  <source media="(min-width: 700px)" srcset="../assets/img/en-findings-1440.webp" type="image/webp" width="1440" height="1000" />
+                  <img src="../assets/img/en-findings-phone.webp" width="780" height="1120" alt="重大度別の検出事項 17 件と、状態、資産、時刻を示す一覧。" loading="lazy" decoding="async" />
+                </picture>
+              </div>
+              <figcaption class="demo">架空のデモデータです。実際のシステムをスキャンした結果ではありません。</figcaption>
+            </figure>
+            <div class="step-panel__text">
+              <h3>証拠を見て人が判断する</h3>
+              <p>見つかった問題には、記録された証拠とレポートが付きます。人が確認して状態を決めます。修正した後は、その問題だけを再検証できます。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ CONTROL & RECORDS ============ -->
+      <section class="section" id="control" aria-labelledby="control-h" tabindex="-1">
+        <div class="wrap">
+          <div class="section__head">
+            <h2 id="control-h">止められるものと、残る記録</h2>
+            <p>導入や監査の検討で、最初に確かめる二つの点です。</p>
+          </div>
+          <div class="split">
+            <div>
+              <h3>ソフトウェアが止めます</h3>
+              <ul class="mark-list mark-list--yes">
+                <li><strong>破壊的なコマンドは最初から止めます。</strong>強制削除、ディスクの初期化、データベースの削除、シャットダウンなどを実行前に拒否するルールが入っています。</li>
+                <li><strong>自分で作ったルールに当てはまるコマンドを止めます。</strong>コマンドは拒否されるか、人の承認を待ちます。時間内に答えがなければ、既定では拒否します。</li>
+                <li><strong>ブロックした資産は記録しません。</strong>ブロック一覧にあるドメインは資産として保存されません。.gov と .edu は最初から一覧にあります。</li>
+              </ul>
+            </div>
+            <div>
+              <h3>自動では止められません</h3>
+              <ul class="mark-list mark-list--no">
+                <li><strong>どのルールにも当てはまらないコマンド。</strong>承認なしで実行され、承認記録も残りません。モデルに判断させて記録を残す機能もありますが、最初はオフです。</li>
+                <li><strong>範囲の外への接続。</strong>最初はこれを止めるルールがありません。該当するアドレスを拒否するルールを自分で追加してください。</li>
+                <li><strong>コマンドの文字に現れない内容。</strong>ルールはコマンドの文字を読みます。スクリプトの中に隠れたアドレスは見逃すことがあります。</li>
+                <li><strong>ネットワーク全体。</strong>確実に隔離するには、ファイアウォールの内側か、分離したネットワークで動かしてください。</li>
+              </ul>
+            </div>
+          </div>
+
+          <h3 class="sub-h">承認記録 1 件に残る内容</h3>
+          <dl class="record">
+            <div><dt>誰が決めたか</dt><dd>人、ルール、モデル、時間切れを区別します。管理者アカウントは一つなので、人の名前は残りません。</dd></div>
+            <div><dt>いつ</dt><dd>依頼の時刻と決定の時刻</dd></div>
+            <div><dt>何を</dt><dd>タスク、AI ワーカー、ツール、コマンドの全文、該当したルールと理由</dd></div>
+            <div><dt>結果</dt><dd>許可または拒否と、実行の結果</dd></div>
+            <div><dt>保存期間</dt><dd>自動では削除しません。会話を削除すると、その会話に属する承認記録も削除されます。</dd></div>
+            <div><dt>編集</dt><dd>コンソールでは記録の編集も、済んだ決定の変更もできません。データベースを直接変更できる人までは防げません。</dd></div>
+            <div><dt>書き出し</dt><dd>CSV または JSON</dd></div>
+            <div id="unmatched"><dt>承認記録がないコマンド</dt><dd>ルールに当てはまらずに実行されたコマンドには、承認記録がありません。タスクで実行した場合は「ツールの実行」画面に、時刻、AI ワーカー、コマンドの全文、出力、失敗したかどうかが残ります。タスク外の会話で実行した場合は、その会話に残ります。タスクや会話を削除すると、これらも削除されます。</dd></div>
+          </dl>
+          <p class="links">
+            <a href="https://github.com/cskwork/scopeweaver/blob/main/README.ja.md#%E6%89%BF%E8%AA%8D%E8%A8%98%E9%8C%B2" rel="noopener noreferrer">承認記録の説明を読む</a>
+            <a href="https://github.com/cskwork/scopeweaver/blob/main/README.ja.md#%E3%83%86%E3%82%B9%E3%83%88%E7%AF%84%E5%9B%B2%E3%81%A8%E8%B3%87%E7%94%A3%E3%83%AB%E3%83%BC%E3%83%AB" rel="noopener noreferrer">範囲の説明を読む</a>
+          </p>
+        </div>
+      </section>
+
+      <!-- ============ HOW IT WAS MADE ============ -->
+      <section class="section" id="built" aria-labelledby="built-h" tabindex="-1">
+        <div class="wrap">
+          <div class="section__head">
+            <h2 id="built-h">開発の経緯</h2>
+            <p>ScopeWeaver は一から作った製品ではありません。AGPL-3.0 のオープンソース <a href="https://github.com/Autumn-27/ARTEX" rel="noopener noreferrer">ARTEX</a> を受け継ぎ、独立して発展させた派生プロジェクトです。</p>
+          </div>
+          <div class="split">
+            <div>
+              <h3>ARTEX から受け継いだもの</h3>
+              <ul class="limit-list">
+                <li>計画する AI と実行する AI を分ける構造</li>
+                <li>資産の地図と、タスクごとの探索の地図</li>
+                <li>コマンドのルールと承認機能の土台</li>
+                <li>ウェブコンソールの最初の版</li>
+              </ul>
+            </div>
+            <div>
+              <h3>ここで加えた、または直したもの</h3>
+              <ul class="limit-list">
+                <li>六つの言語の画面、サーバーメッセージ、文書</li>
+                <li>承認記録の検索、書き出し、決定の主体の表示</li>
+                <li>Claude Code、Codex、Pi からの操作（既定は読み取り専用）</li>
+                <li>より厳密な資産ルールのアドレス照合</li>
+                <li>長時間の実行と一時停止したタスクの不具合の修正</li>
+              </ul>
+            </div>
+          </div>
+
+          <h3 class="sub-h">難しかった三つの問題</h3>
+          <div class="hard">
+            <div>
+              <h4>似た名前を同じアドレスとみなしていた</h4>
+              <p>.gov をブロックすると a.government.com まで止まり、juice-shop.internal を許可すると juice-shop.internal.attacker.com まで通っていました。今はドットで区切った名前を一つずつ比べます。ルールを読めないときは、AI ワーカーは範囲を広げられません。</p>
+            </div>
+            <div>
+              <h4>長く動かすと文脈を失っていた</h4>
+              <p>会話がモデルの読める長さを超えると要約が必要ですが、次の要約が始まらないことがありました。エージェントのライブラリを直し、設定した長さに従うようにしました。元の会話は常に残します。</p>
+            </div>
+            <div>
+              <h4>止めたタスクが動き出していた</h4>
+              <p>タスクを持ったままサーバーを作り直すと、一時停止したタスクが動き始めていました。今は作業の前に、保存された一時停止を先に適用し、テストで確かめています。</p>
+            </div>
+          </div>
+          <p class="links">
+            <a href="https://github.com/cskwork/scopeweaver/blob/main/docs/ja/PROVENANCE.md" rel="noopener noreferrer">出典と変更点をすべて見る</a>
+            <a href="https://github.com/cskwork/scopeweaver/blob/main/docs/ja/VERIFICATION.md#summary" rel="noopener noreferrer">検証した内容を見る</a>
+          </p>
+        </div>
+      </section>
 <!-- ============ AGENT BRIDGE ============ -->
-<section aria-labelledby="bridge-h" class="section section--deferred band-dark" id="bridge" tabindex="-1">
+<section aria-labelledby="bridge-h" class="section band-dark" id="bridge" tabindex="-1">
 <div class="wrap">
 <div class="section__head">
 <h2 id="bridge-h">コーディングエージェントから操作</h2>
@@ -333,7 +435,7 @@
 </div>
 </section>
 <!-- ============ INSTALL ============ -->
-<section aria-labelledby="install-h" class="section section--deferred" id="install" tabindex="-1">
+<section aria-labelledby="install-h" class="section" id="install" tabindex="-1">
 <div class="wrap install">
 <div class="section__head">
 <h2 id="install-h">ローカルにインストールして実行</h2>
@@ -403,17 +505,18 @@
 <span class="chip">windows amd64</span>
 <span class="chip">GHCR の Docker イメージ</span>
 </div>
+              <a class="btn btn--primary" href="https://github.com/cskwork/scopeweaver/releases/latest" rel="noopener noreferrer">最新版をダウンロード</a>
               </div>
 </article>
 </div>
 <p class="hero__stack install__footnote">
             すべてのアーカイブに、埋め込みウェブ画面、監視スクリプト、スキル、設定例、エージェントアダプターを同梱します。
-            <a href="https://github.com/cskwork/scopeweaver/releases/tag/v0.1.0" rel="noopener noreferrer">v0.1.0 リリースと SHA256SUMS を確認 →</a>
+            <a href="https://github.com/cskwork/scopeweaver/releases/latest" rel="noopener noreferrer">最新リリースと SHA256SUMS を確認 →</a>
 </p>
 </div>
 </section>
 <!-- ============ REQUIREMENTS ============ -->
-<section aria-labelledby="req-h" class="section section--deferred" id="requirements" tabindex="-1">
+<section aria-labelledby="req-h" class="section" id="requirements" tabindex="-1">
 <div class="wrap">
 <div class="section__head">
 <h2 id="req-h">最初に必要なもの</h2>
@@ -425,14 +528,14 @@
 <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"></ellipse><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"></path></svg>
                 PostgreSQL
               </h3>
-<p>接続可能な Postgres データベース。スキーマを埋め込み、起動ごとに冪等に作成します。</p>
+<p>接続可能な Postgres データベース。テーブルは起動時に自動で作成されます。</p>
 </div>
 <div class="req">
 <h3>
 <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2a7 7 0 00-4 12.7V18h8v-3.3A7 7 0 0012 2zM9 22h6M10 18v4M14 18v4"></path></svg>
                 モデルプロバイダー
               </h3>
-<p>別途設定した LLM が必要です。次を設定するか: <code>ANTHROPIC_API_KEY</code> または <code>OPENAI_API_KEY</code>、UI から入力してください。未設定では探索を実行できません。</p>
+<p>言語モデルは別に用意します。<code>ANTHROPIC_API_KEY</code> または <code>OPENAI_API_KEY</code> を設定するか、コンソールで GLM-5.3 などのテンプレートを選んでキーを入力します。モデルがないと検査は動かず、提供元の料金がかかる場合があります。</p>
 </div>
 <div class="req">
 <h3>
@@ -444,39 +547,29 @@
 <div class="req">
 <h3>
 <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect height="14" rx="2" width="20" x="2" y="4"></rect><path d="M8 20h8M12 18v2"></path></svg>
-                ローカルの実験対象
+                隔離された実験環境
               </h3>
-<p>自分が所有するシステムを隔離環境で使用してください。ScopeWeaver はオンラインのテストではなく、ローカルの隔離された研究用です。</p>
+<p>自分で運用し、インターネットから切り離したテスト用システムです。ウェブサイト、オンラインサービス、稼働中のシステムは、許可があっても対象にできません。</p>
 </div>
 </div>
 </div>
 </section>
 <!-- ============ LIMITS & CREDITS ============ -->
-<section aria-labelledby="limits-h" class="section section--deferred" id="limits" tabindex="-1">
+<section aria-labelledby="limits-h" class="section" id="limits" tabindex="-1">
 <div class="wrap">
 <div class="section__head">
 <h2 id="limits-h">率直な制限</h2>
-<p>このリリースの範囲と限界を、リポジトリで確認できる形で示します。</p>
+<p>この版ができないことです。どの点もリポジトリで確かめられます。</p>
 </div>
 <div class="limits-wrap"><div class="limits-layout">
 <ul class="limit-list">
-<li><strong>ローカルの隔離環境での研究のみ。</strong> 上流からの使用制限は、許可の有無を問わず、オンラインサービスへのスキャン、検査、攻撃を禁止します。自分のシステムを隔離して使用してください。</li>
-<li><strong>本番運用や有効性は主張しません。</strong> 本番のペネトレーションテストへの準備や、独立して検証したセキュリティ成果を主張するものではありません。</li>
-<li><strong>未検証の実行環境。</strong> Docker イメージと Windows バッチの実行は未検証です。パッケージのテスト用ケースは、実際の Windows 実行を実証しません。</li>
-<li><strong>依存関係の対応が必要。</strong> 対象を絞ったツール更新で、監査指摘のすべてを解消したとは限りません。現在の監査コマンドと残る制限は検証記録を参照してください。</li>
-<li><strong>アダプターはローカルのテスト用実装で検証。</strong> ローカルの要求・応答の契約を証明するだけで、実際のコーディングエージェントとプロバイダー間の実行は独立検証していません。参照: <a href="https://github.com/cskwork/scopeweaver/blob/main/docs/ja/VERIFICATION.md" rel="noopener noreferrer">検証の詳細</a>を利用します。</li>
-</ul>
+              <li><strong>隔離された実験環境だけで使います。</strong>自分のものや許可を得たものでも、ウェブサイト、オンラインサービス、稼働中のシステムをスキャンしたり攻撃したりしてはいけません。これは<a href="https://github.com/cskwork/scopeweaver/blob/main/README.ja.md#%E3%83%A9%E3%82%A4%E3%82%BB%E3%83%B3%E3%82%B9%E3%81%A8%E5%85%8D%E8%B2%AC%E4%BA%8B%E9%A0%85" rel="noopener noreferrer">利用条件</a>で、ソフトウェアは確認しません。</li>
+              <li><strong>効果が実証されたとは主張しません。</strong>問題を見つける力や、実運用に使えるかどうかは、外部で確認されていません。</li>
+              <li><strong>Docker イメージと Windows の起動スクリプトは起動していません。</strong>Windows 用のプログラム自体はテストに合格しています。Docker と <code>start.bat</code> は配布の構成だけを確認しました。</li>
+              <li><strong>エージェント連携は 1 台のコンピューター内だけで試しました。</strong>Claude Code、Codex、Pi との接続は手元の見本の応答で試し、実際のモデル提供元までの実行は確認していません。</li>
+              <li><strong>自分で確かめられます。</strong><a href="https://github.com/cskwork/scopeweaver/blob/main/docs/ja/VERIFICATION.md#summary" rel="noopener noreferrer">検証の文書</a>の冒頭に、試したことと試していないことを短くまとめました。</li>
+            </ul>
 <div class="limits-asides">
-              <div class="aside-card">
-<span class="tagline-mark">所有者の作業フロー · 匿名化済み</span>
-<h3>確認した作業の連携</h3>
-<p>
-                  所有者のワークスペースで、チャットからのタスク作成、ワーカートレースの確認、韓国語の進捗更新を確認しました。識別情報とセキュリティの検出事項は省いています。
-                </p>
-<p>
-                  作業の連携の証拠であり、独立したセキュリティ評価、検証済みの検出事項、本番運用の準備を示すものではありません。
-                </p>
-</div>
 <div class="aside-card">
 <h3>出典と謝辞</h3>
 <p>
@@ -495,7 +588,7 @@
 </div>
 </section>
 </main>
-<footer class="site-footer section--deferred">
+<footer class="site-footer">
 <div class="wrap">
 <div class="footer-top">
 <a aria-label="ScopeWeaver のホーム" class="brand" href="./">
@@ -504,8 +597,8 @@
           </a>
 <nav aria-label="フッター" class="footer-links">
 <a href="https://github.com/cskwork/scopeweaver" rel="noopener noreferrer">GitHub</a>
-<a href="https://github.com/cskwork/scopeweaver/releases/tag/v0.1.0" rel="noopener noreferrer">v0.1.0 リリース</a>
-<a href="https://github.com/cskwork/scopeweaver/tree/main/docs" rel="noopener noreferrer">ドキュメント</a>
+<a href="https://github.com/cskwork/scopeweaver/releases/latest" rel="noopener noreferrer">最新リリース</a>
+<a href="https://github.com/cskwork/scopeweaver/tree/main/docs/ja" rel="noopener noreferrer">ドキュメント</a>
 <a href="https://github.com/cskwork/scopeweaver/blob/main/docs/ja/agent-adapter.md" rel="noopener noreferrer">エージェントアダプター</a>
 <a href="https://github.com/cskwork/scopeweaver/blob/main/docs/ja/PROVENANCE.md" rel="noopener noreferrer">出典</a>
 <a href="https://github.com/cskwork/scopeweaver/blob/main/docs/ja/VERIFICATION.md" rel="noopener noreferrer">検証</a>
@@ -523,6 +616,7 @@
     <dialog id="shot-lightbox" class="lightbox" closedby="any" aria-labelledby="lightbox-title">
       <div class="lightbox__header">
         <h1 id="lightbox-title" class="lightbox__title">ダッシュボード</h1>
+        <button type="button" class="lightbox__close lightbox__size" id="lightbox-size"></button>
         <form method="dialog">
           <button type="submit" class="lightbox__close" autofocus>閉じる</button>
         </form>

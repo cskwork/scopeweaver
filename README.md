@@ -10,7 +10,7 @@ English · [한국어](README.ko.md) · [简体中文](README.zh-Hans.md) · [�
 
 ---
 
-> **Authorization.** ScopeWeaver is a security-testing tool. Use it only against systems you own or are explicitly authorized to test — see [License and disclaimer](#license-and-disclaimer).
+> **Where you may use it.** Only in an isolated lab that you run yourself and that is cut off from the internet. Do not use it on any website, online service or live system, even one you own or have permission to test. This is a condition of use, not something the software checks — see [License and disclaimer](#license-and-disclaimer).
 
 ---
 
@@ -79,6 +79,27 @@ The global "Approval records" view, the in-task "Interception approval" panel, a
 cards shown inside conversations all expand to show full detail. The presentation follows the
 [approval-detail component from AegisHook](https://github.com/RuoJi6/AegisHook/blob/main/web/src/components/CallDetail.vue),
 reusing the upstream component and theme.
+
+Search the records by command, reason, matched rule, task ID or `#record number`, and narrow them by
+status, decision source and request date. **Export** saves every matching record, not only the page on
+screen, as CSV or JSON. The file contains the recorded tool parameters and results, so handle it like
+the audit trail itself. The same export is available at `GET /api/intercept/export?format=csv|json`.
+
+Each record states who settled it: a person, a rule, a model, a timeout or a cancellation. Records made before
+this field existed say so when it cannot be worked out. There is one administrator account, so no personal name
+is stored. Records have no automatic expiry; deleting a conversation also deletes the approval records that
+belong to it. The console cannot edit a record or change a settled decision, but the table is not
+tamper-proof: anyone who can write to the database can change it. Export the records if you must keep them.
+
+Approval records do not cover every command. A command that no rule matches runs without approval and leaves
+no approval record. The same is true of tools left out under **Adjust scope** on the **Interception rules** page.
+Turn on **Model fallback approval** (off by default) to have a model judge the unmatched commands of the selected
+tools; its decisions are kept as approval records.
+
+Every command a task runs, matched or not, is listed under **Tool executions** with its time, task, AI worker,
+tool, full input, output and whether it failed. That page does not show who approved a command and has no export.
+Commands run in a chat outside a task appear only in that chat. Deleting the task or chat, or permanently
+deleting an intent, also deletes these entries.
 
 ## Asset sync (ScopeSentry)
 

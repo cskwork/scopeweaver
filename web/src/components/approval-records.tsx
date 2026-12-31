@@ -1,8 +1,4 @@
 "use client";
-import { getIntlLocale } from "@/i18n/runtime";
-
-import { translate as swt } from "@/i18n/runtime";
-import { useI18n } from "@/i18n";
 import * as React from "react";
 
 import {
@@ -12,7 +8,9 @@ import {
   ChevronRightIcon,
   ClipboardListIcon,
   CopyIcon,
+  DownloadIcon,
   RefreshCwIcon,
+  SearchIcon,
   ShieldAlertIcon,
   XIcon,
 } from "lucide-react";
@@ -23,12 +21,25 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useI18n } from "@/i18n";
+import { getIntlLocale, translate as swt } from "@/i18n/runtime";
 import { api } from "@/lib/api";
+import { approvalFilterIsActive, approvalRangeIsInvalid, toolInputSummary } from "@/lib/approval-filter";
 import type {
   InterceptApprovalFilter,
   InterceptApprovalRow,
@@ -41,7 +52,10 @@ import { cn } from "@/lib/utils";
 
 function fmtTime(value?: string) {
   if (!value) return "—";
-  return new Date(value).toLocaleString(getIntlLocale(), {
+  const date = new Date(value);
+  return date.toLocaleString(getIntlLocale(), {
+    // An audit record from another year is ambiguous without it.
+    year: date.getFullYear() === new Date().getFullYear() ? undefined : "numeric",
     month: "2-digit",
     day: "2-digit",
     hour: "2-digit",
@@ -105,11 +119,25 @@ function ApprovalOrigin({ row, detail = false }: { row: InterceptApprovalRow; de
   );
 }
 
+const deciders = {
+  human: "app.decidedHuman",
+  rule: "app.decidedRule",
+  model: "app.decidedModel",
+  timeout: "app.decidedTimeout",
+  cancelled: "app.decidedCancelled",
+  unknown: "app.decidedUnknown",
+} as const;
+
 function StatusBadge({ status }: { status: string }) {
   "use no memo";
   const { t: swt, locale: swLocale } = useI18n();
 
-  const labels: Record<string, string> = { pending: swt("interface.m2049"), allowed: swt("interface.m2050"), denied: swt("interface.m2051"), timeout: swt("interface.m0828") };
+  const labels: Record<string, string> = {
+    pending: swt("interface.m2049"),
+    allowed: swt("interface.m2050"),
+    denied: swt("interface.m2051"),
+    timeout: swt("interface.m0828"),
+  };
   let variant: "default" | "destructive" | "secondary" | "outline" = "outline";
   if (status === "allowed") variant = "default";
   if (status === "denied") variant = "destructive";
@@ -127,7 +155,8 @@ function MatchCell({ row, showReason = true }: { row: InterceptApprovalRow; show
       {source(row) === "model" ? (
         <Badge variant="outline">
           <BotIcon />
-          {swt("interface.m2052")}</Badge>
+          {swt("interface.m2052")}
+        </Badge>
       ) : (
         <span className="truncate">{row.rule_name || swt("interface.m2053")}</span>
       )}
@@ -157,7 +186,12 @@ function CodeBlock({ label, text, truncated = false }: { label: string; text: st
       <div className="flex items-center justify-between gap-2">
         <h3 className="font-medium text-muted-foreground text-xs">{label}</h3>
         {text ? (
-          <Button variant="ghost" size="icon-xs" aria-label={swt("interface.m2056", { p0: label })} onClick={() => void copy()}>
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            aria-label={swt("interface.m2056", { p0: label })}
+            onClick={() => void copy()}
+          >
             <CopyIcon />
           </Button>
         ) : null}
@@ -171,21 +205,53 @@ function CodeBlock({ label, text, truncated = false }: { label: string; text: st
 }
 
 const contextLabels: Record<string, string> = {
-  get user() { return swt("interface.m2059"); },
-  get assistant() { return swt("interface.m2060"); },
-  get text() { return swt("interface.m2060"); },
-  get tool_use() { return swt("interface.m2061"); },
-  get tool_result() { return swt("interface.m2062"); },
+  get user() {
+    return swt("interface.m2059");
+  },
+  get assistant() {
+    return swt("interface.m2060");
+  },
+  get text() {
+    return swt("interface.m2060");
+  },
+  get tool_use() {
+    return swt("interface.m2061");
+  },
+  get tool_result() {
+    return swt("interface.m2062");
+  },
 };
 
-const actionLabels: Record<string, string> = { get allow() { return swt("interface.m0617"); }, get ask() { return swt("interface.m1224"); }, get deny() { return swt("interface.m2063"); } };
+const actionLabels: Record<string, string> = {
+  get allow() {
+    return swt("interface.m0617");
+  },
+  get ask() {
+    return swt("interface.m1224");
+  },
+  get deny() {
+    return swt("interface.m2063");
+  },
+};
 const executionLabels: Record<InterceptAudit["execution_status"], string> = {
-  get not_started() { return swt("interface.m2064"); },
-  get not_executed() { return swt("interface.m2065"); },
-  get awaiting_result() { return swt("interface.m2066"); },
-  get succeeded() { return swt("interface.m2067"); },
-  get failed() { return swt("interface.m2068"); },
-  get unknown() { return swt("interface.m2069"); },
+  get not_started() {
+    return swt("interface.m2064");
+  },
+  get not_executed() {
+    return swt("interface.m2065");
+  },
+  get awaiting_result() {
+    return swt("interface.m2066");
+  },
+  get succeeded() {
+    return swt("interface.m2067");
+  },
+  get failed() {
+    return swt("interface.m2068");
+  },
+  get unknown() {
+    return swt("interface.m2069");
+  },
 };
 
 function ModelReviewContext({ input }: { input: InterceptReviewInput }) {
@@ -197,7 +263,8 @@ function ModelReviewContext({ input }: { input: InterceptReviewInput }) {
       <div className="flex flex-col gap-2">
         <h3 className="font-medium text-sm">{swt("interface.m2070")}</h3>
         <p className="text-muted-foreground text-xs">
-          {swt("interface.m2071")}{input.version < 4 ? swt("interface.m2072") : null}
+          {swt("interface.m2071")}
+          {input.version < 4 ? swt("interface.m2072") : null}
         </p>
       </div>
       <CodeBlock
@@ -213,9 +280,7 @@ function ModelReviewContext({ input }: { input: InterceptReviewInput }) {
               truncated={input.background.truncated}
             />
             <p className="text-muted-foreground text-xs">
-              {input.background.source === "user_message"
-                ? swt("interface.m2076")
-                : swt("interface.m2077")}
+              {input.background.source === "user_message" ? swt("interface.m2076") : swt("interface.m2077")}
             </p>
           </div>
         ) : (
@@ -228,13 +293,21 @@ function ModelReviewContext({ input }: { input: InterceptReviewInput }) {
           ) : null}
           {input.task ? (
             <>
-              <CodeBlock label={swt("interface.m2080")} text={input.task.description} truncated={input.task.truncated} />
+              <CodeBlock
+                label={swt("interface.m2080")}
+                text={input.task.description}
+                truncated={input.task.truncated}
+              />
               <CodeBlock label={swt("interface.m2081")} text={input.task.goal} truncated={input.task.truncated} />
               <CodeBlock label={swt("interface.m2082")} text={JSON.stringify(input.task.constraints, null, 2)} />
             </>
           ) : null}
           {input.worker_intent ? (
-            <CodeBlock label={swt("interface.m2083")} text={input.worker_intent} truncated={input.background_truncated} />
+            <CodeBlock
+              label={swt("interface.m2083")}
+              text={input.worker_intent}
+              truncated={input.background_truncated}
+            />
           ) : null}
         </>
       )}
@@ -257,9 +330,7 @@ function ModelReviewContext({ input }: { input: InterceptReviewInput }) {
           ) : (
             <p className="text-muted-foreground text-xs">{swt("interface.m2090")}</p>
           )}
-          {input.history_truncated ? (
-            <p className="text-muted-foreground text-xs">{swt("interface.m2091")}</p>
-          ) : null}
+          {input.history_truncated ? <p className="text-muted-foreground text-xs">{swt("interface.m2091")}</p> : null}
         </div>
       )}
 
@@ -267,7 +338,8 @@ function ModelReviewContext({ input }: { input: InterceptReviewInput }) {
         <CollapsibleTrigger asChild>
           <Button variant="outline" size="sm" className="self-start">
             <ChevronDownIcon data-icon="inline-start" />
-            {swt("interface.m2092")}</Button>
+            {swt("interface.m2092")}
+          </Button>
         </CollapsibleTrigger>
         <CollapsibleContent className="pt-3">
           <CodeBlock label={swt("interface.m2093")} text={JSON.stringify(input, null, 2)} />
@@ -288,10 +360,12 @@ function DecisionActions({ row, busy, decide }: { row: InterceptApprovalRow; bus
     <div className="flex flex-wrap gap-2">
       <Button size="sm" disabled={busy} onClick={() => void decide(row.id, "allowed")}>
         <CheckIcon data-icon="inline-start" />
-        {swt("interface.m0617")}</Button>
+        {swt("interface.m0617")}
+      </Button>
       <Button size="sm" variant="destructive" disabled={busy} onClick={() => void decide(row.id, "denied")}>
         <XIcon data-icon="inline-start" />
-        {swt("interface.m2063")}</Button>
+        {swt("interface.m2063")}
+      </Button>
     </div>
   );
 }
@@ -368,7 +442,8 @@ export function ApprovalDetail({
               <CollapsibleTrigger asChild>
                 <Button variant="ghost" size="sm">
                   <ChevronDownIcon data-icon="inline-start" />
-                  {swt("interface.m2100")}</Button>
+                  {swt("interface.m2100")}
+                </Button>
               </CollapsibleTrigger>
               <CollapsibleContent className="pt-2">
                 <CodeBlock label={swt("interface.m2101")} text={command} />
@@ -376,7 +451,8 @@ export function ApprovalDetail({
             </Collapsible>
           ) : null}
           <p className="text-muted-foreground text-xs">
-            {swt("interface.m2102")}<span className="text-foreground">{detail ? execution : swt("interface.m0260")}</span>
+            {swt("interface.m2102")}
+            <span className="text-foreground">{detail ? execution : swt("interface.m0260")}</span>
           </p>
         </div>
         <div className="flex min-w-0 flex-col gap-4 lg:border-l lg:pl-5">
@@ -391,7 +467,12 @@ export function ApprovalDetail({
             {current.reason?.replace(/^\[(?:模型|Model|모델)\]\s*/, "") || swt("interface.m2105")}
           </p>
           {audit?.decision_reason ? <p className="text-sm">{audit.decision_reason}</p> : null}
-          {audit?.effective_action ? <p className="text-sm">{swt("interface.m2106")}{actionLabels[audit.effective_action]}</p> : null}
+          {audit?.effective_action ? (
+            <p className="text-sm">
+              {swt("interface.m2106")}
+              {actionLabels[audit.effective_action]}
+            </p>
+          ) : null}
           <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-xs">
             <dt className="text-muted-foreground">{swt("interface.m0512")}</dt>
             <dd className="break-words">
@@ -401,6 +482,12 @@ export function ApprovalDetail({
             <dd>{fmtTime(row.created_at)}</dd>
             <dt className="text-muted-foreground">{swt("interface.m2108")}</dt>
             <dd>{fmtTime(current.decided_at)}</dd>
+            {current.decided_by ? (
+              <>
+                <dt className="text-muted-foreground">{swt("app.decidedBy")}</dt>
+                <dd>{swt(deciders[current.decided_by])}</dd>
+              </>
+            ) : null}
             {audit?.rule_name ? (
               <>
                 <dt className="text-muted-foreground">{swt("interface.m2109")}</dt>
@@ -421,9 +508,13 @@ export function ApprovalDetail({
         <Alert variant="destructive">
           <AlertDescription>
             <div className="flex flex-wrap items-center gap-2">
-              <span>{swt("interface.m2111")}{error}</span>
+              <span>
+                {swt("interface.m2111")}
+                {error}
+              </span>
               <Button variant="outline" size="sm" onClick={() => setRetry((v) => v + 1)}>
-                {swt("interface.m2112")}</Button>
+                {swt("interface.m2112")}
+              </Button>
             </div>
           </AlertDescription>
         </Alert>
@@ -449,9 +540,7 @@ export function ApprovalDetail({
               ) : (
                 <Alert>
                   <AlertDescription>
-                    {audit.model_input_digest
-                      ? swt("interface.m2116")
-                      : swt("interface.m2117")}
+                    {audit.model_input_digest ? swt("interface.m2116") : swt("interface.m2117")}
                   </AlertDescription>
                 </Alert>
               )}
@@ -477,7 +566,8 @@ export function ApprovalDetail({
                       <section className="flex min-w-0 flex-col gap-3">
                         <h3 className="font-medium text-muted-foreground text-xs">{swt("interface.m2121")}</h3>
                         <p className="text-muted-foreground text-xs">
-                          {swt("interface.m2122")}{" "}{fmtTime(audit.captured_at)} {swt("interface.m2123")}</p>
+                          {swt("interface.m2122")} {fmtTime(audit.captured_at)} {swt("interface.m2123")}
+                        </p>
                         {audit.context_truncated ? (
                           <p className="text-muted-foreground text-xs">{swt("interface.m2124")}</p>
                         ) : null}
@@ -504,24 +594,44 @@ export function ApprovalDetail({
               />
               <CodeBlock
                 label={swt("interface.m2127")}
-                text={audit.output ?? (audit.execution_status === "not_executed" ? swt("interface.m2128") : swt("interface.m2129"))}
+                text={
+                  audit.output ??
+                  (audit.execution_status === "not_executed" ? swt("interface.m2128") : swt("interface.m2129"))
+                }
                 truncated={audit.output_truncated}
               />
               {audit.correlation !== "exact" ? (
                 <Alert>
                   <AlertDescription>
-                    {audit.correlation === "ambiguous"
-                      ? swt("interface.m2130")
-                      : swt("interface.m2131")}
+                    {audit.correlation === "ambiguous" ? swt("interface.m2130") : swt("interface.m2131")}
                   </AlertDescription>
                 </Alert>
               ) : null}
               <dl className="grid gap-2 text-muted-foreground text-xs [overflow-wrap:anywhere]">
-                <div>{swt("interface.m2132")}{audit.tool_use_id || swt("interface.m2057")}</div>
-                <div>{swt("interface.m2133")}{audit.input_digest}</div>
-                <div>{swt("interface.m2134")}{audit.config_digest || swt("interface.m2057")}</div>
-                {audit.model_input_digest ? <div>{swt("interface.m2135")}{audit.model_input_digest}</div> : null}
-                {audit.execution_ended_at ? <div>{swt("interface.m2136")}{fmtTime(audit.execution_ended_at)}</div> : null}
+                <div>
+                  {swt("interface.m2132")}
+                  {audit.tool_use_id || swt("interface.m2057")}
+                </div>
+                <div>
+                  {swt("interface.m2133")}
+                  {audit.input_digest}
+                </div>
+                <div>
+                  {swt("interface.m2134")}
+                  {audit.config_digest || swt("interface.m2057")}
+                </div>
+                {audit.model_input_digest ? (
+                  <div>
+                    {swt("interface.m2135")}
+                    {audit.model_input_digest}
+                  </div>
+                ) : null}
+                {audit.execution_ended_at ? (
+                  <div>
+                    {swt("interface.m2136")}
+                    {fmtTime(audit.execution_ended_at)}
+                  </div>
+                ) : null}
               </dl>
             </div>
           </CollapsibleContent>
@@ -533,7 +643,13 @@ export function ApprovalDetail({
 
 // Hidden cells do not occupy table columns. Keep the detail span in sync so
 // expansion cannot create empty columns and leave a gap in the selected row.
-const approvalBreakpoints = ["(min-width: 40rem)", "(min-width: 48rem)", "(min-width: 64rem)", "(min-width: 80rem)"];
+const approvalBreakpoints = [
+  "(min-width: 40rem)",
+  "(min-width: 48rem)",
+  "(min-width: 64rem)",
+  "(min-width: 80rem)",
+  "(min-width: 96rem)",
+];
 function subscribeColumns(onChange: () => void) {
   const queries = approvalBreakpoints.map((query) => window.matchMedia(query));
   for (const query of queries) query.addEventListener("change", onChange);
@@ -543,7 +659,7 @@ function subscribeColumns(onChange: () => void) {
 }
 function visibleColumnCount() {
   const matches = approvalBreakpoints.map((query) => window.matchMedia(query).matches);
-  return 3 + Number(matches[0]) + Number(matches[1]) + 2 * Number(matches[2]) + 2 * Number(matches[3]);
+  return 3 + Number(matches[0]) + Number(matches[1]) + 2 * Number(matches[2]) + Number(matches[3]) + Number(matches[4]);
 }
 function serverColumnCount() {
   return 9;
@@ -584,19 +700,20 @@ function ApprovalTable({
             <span className="sr-only">{swt("interface.m2137")}</span>
           </TableHead>
           <TableHead className="hidden w-14 sm:table-cell">#</TableHead>
-          <TableHead className="w-28">{swt("interface.m0292")}</TableHead>
-          <TableHead className="hidden md:table-cell">{swt("interface.m0512")}</TableHead>
-          <TableHead className="hidden lg:table-cell">{swt("interface.m2138")}</TableHead>
-          <TableHead className="hidden xl:table-cell">{swt("interface.m0251")}</TableHead>
-          <TableHead className="w-24">{swt("interface.m0191")}</TableHead>
+          <TableHead className="md:w-28">{swt("interface.m0292")}</TableHead>
+          <TableHead className="hidden md:table-cell">{swt("interface.m0251")}</TableHead>
+          <TableHead className="hidden w-32 lg:table-cell">{swt("interface.m0512")}</TableHead>
+          <TableHead className="hidden w-64 xl:table-cell">{swt("interface.m2138")}</TableHead>
+          <TableHead className="w-36">{swt("interface.m0191")}</TableHead>
           <TableHead className="hidden w-36 lg:table-cell">{swt("interface.m2107")}</TableHead>
-          <TableHead className="hidden w-36 xl:table-cell">{swt("interface.m2108")}</TableHead>
+          <TableHead className="hidden w-44 2xl:table-cell">{swt("interface.m2108")}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         {rows.map((row) => {
           const open = expanded.has(row.id);
           const panelID = `${prefix}-${row.id}`;
+          const summary = toolInputSummary(row.tool_input);
           return (
             <React.Fragment key={row.id}>
               <TableRow
@@ -608,7 +725,10 @@ function ApprovalTable({
                   <Button
                     variant="ghost"
                     size="icon-sm"
-                    aria-label={swt("interface.m2139", { p0: open ? swt("interface.m2140") : swt("interface.m0316"), p1: row.id })}
+                    aria-label={swt("interface.m2139", {
+                      p0: open ? swt("interface.m2140") : swt("interface.m0316"),
+                      p1: row.id,
+                    })}
                     aria-expanded={open}
                     aria-controls={open ? panelID : undefined}
                     onClick={(e) => {
@@ -622,8 +742,14 @@ function ApprovalTable({
                 <TableCell className="hidden text-muted-foreground sm:table-cell">{row.id}</TableCell>
                 <TableCell>
                   <code className="block truncate text-xs">{row.tool_name}</code>
+                  <code className="mt-1 block truncate text-muted-foreground text-xs md:hidden">{summary}</code>
                 </TableCell>
                 <TableCell className="hidden md:table-cell">
+                  <code className="block truncate text-xs" title={summary}>
+                    {summary}
+                  </code>
+                </TableCell>
+                <TableCell className="hidden lg:table-cell">
                   <div className="flex flex-col gap-1">
                     <span className="truncate" title={originLabel(row)}>
                       <ApprovalOrigin row={row} />
@@ -633,19 +759,21 @@ function ApprovalTable({
                     </span>
                   </div>
                 </TableCell>
-                <TableCell className="hidden lg:table-cell">
+                <TableCell className="hidden xl:table-cell">
                   <MatchCell row={row} />
                 </TableCell>
-                <TableCell className="hidden xl:table-cell">
-                  <code className="block truncate text-muted-foreground text-xs">{JSON.stringify(row.tool_input)}</code>
-                </TableCell>
                 <TableCell>
-                  <StatusBadge status={row.status} />
+                  <div className="flex flex-col items-start gap-1">
+                    <StatusBadge status={row.status} />
+                    {row.decided_by ? (
+                      <span className="text-muted-foreground text-xs">{swt(deciders[row.decided_by])}</span>
+                    ) : null}
+                  </div>
                 </TableCell>
                 <TableCell className="hidden text-muted-foreground text-xs lg:table-cell">
                   {fmtTime(row.created_at)}
                 </TableCell>
-                <TableCell className="hidden text-muted-foreground text-xs xl:table-cell">
+                <TableCell className="hidden text-muted-foreground text-xs 2xl:table-cell">
                   {fmtTime(row.decided_at)}
                 </TableCell>
               </TableRow>
@@ -668,7 +796,7 @@ function ApprovalTable({
 
 export function ApprovalRecords({ taskId }: { taskId?: string }) {
   "use no memo";
-  const { t: swt, locale: swLocale } = useI18n();
+  const { t: swt } = useI18n();
 
   const [rows, setRows] = React.useState<InterceptApprovalRow[]>([]);
   const [pendingRows, setPendingRows] = React.useState<InterceptPending[]>([]);
@@ -685,7 +813,10 @@ export function ApprovalRecords({ taskId }: { taskId?: string }) {
   const request = React.useRef(0);
   const decisionLock = React.useRef(false);
   const filterID = React.useId();
-  const filtered = Boolean(filter.status || filter.decision_source);
+  const [search, setSearch] = React.useState("");
+  const [exporting, setExporting] = React.useState(false);
+  const rangeInvalid = approvalRangeIsInvalid(filter);
+  const filtered = approvalFilterIsActive(filter);
 
   // A task can stay mounted while the user switches between task details.
   // Reset the cursor so the new scope always starts at its newest records.
@@ -703,7 +834,11 @@ export function ApprovalRecords({ taskId }: { taskId?: string }) {
         // filter. Older requests must remain actionable even when newer decisions
         // fill the page or a filter would hide them.
         const [history, pending] = await Promise.allSettled([
-          taskId ? api.interceptTaskPage(taskId, page, pageSize, filter) : api.interceptHistoryPage(page, pageSize, filter),
+          rangeInvalid
+            ? { items: [], total: 0 }
+            : taskId
+              ? api.interceptTaskPage(taskId, page, pageSize, filter)
+              : api.interceptHistoryPage(page, pageSize, filter),
           api.interceptPending(),
         ]);
         if (id !== request.current) return;
@@ -730,7 +865,7 @@ export function ApprovalRecords({ taskId }: { taskId?: string }) {
         }
       }
     },
-    [swLocale, taskId, page, pageSize, filter],
+    [swt, taskId, page, pageSize, filter, rangeInvalid],
   );
   const latestLoad = React.useRef(load);
   latestLoad.current = load;
@@ -760,6 +895,34 @@ export function ApprovalRecords({ taskId }: { taskId?: string }) {
     setLoading(true);
   };
 
+  // Search as the operator types, without a request for every key.
+  const applySearch = React.useRef<((query: string) => void) | null>(null);
+  applySearch.current = (query) => {
+    if (query.trim() !== (filter.query ?? "")) changeFilter({ ...filter, query: query.trim() || undefined });
+  };
+  React.useEffect(() => {
+    const timer = setTimeout(() => applySearch.current?.(search), 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  const clearFilters = () => {
+    setSearch("");
+    changeFilter({});
+  };
+
+  const exportRecords = async (format: "csv" | "json") => {
+    if (exporting) return;
+    setExporting(true);
+    try {
+      await api.exportIntercepts(format, filter, taskId);
+      toast.success(swt("interface.m0372"));
+    } catch (e) {
+      toast.error(swt("interface.m0373", { p0: (e as Error).message }));
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const decide: Decide = async (id, decision) => {
     if (decisionLock.current) return;
     decisionLock.current = true;
@@ -771,7 +934,9 @@ export function ApprovalRecords({ taskId }: { taskId?: string }) {
       // Optimistically drop the decided item from the independent pending queue
       // for instant feedback; the re-fetch below reconciles with server truth.
       setRows((prev) =>
-        prev.map((row) => (row.id === id ? { ...row, status: decision, decided_at: new Date().toISOString() } : row)),
+        prev.map((row) =>
+          row.id === id ? { ...row, status: decision, decided_by: "human", decided_at: new Date().toISOString() } : row,
+        ),
       );
       setPendingRows((prev) => prev.filter((row) => row.id !== id));
       setRevision((v) => v + 1);
@@ -804,14 +969,75 @@ export function ApprovalRecords({ taskId }: { taskId?: string }) {
         <div className="flex items-center gap-2">
           <ClipboardListIcon className="size-5 text-muted-foreground" />
           <h1 className="font-semibold text-xl">{title}</h1>
-          {pending.length ? <Badge variant="secondary">{pending.length} {swt("interface.m2049")}</Badge> : null}
         </div>
-        <Button variant="outline" size="sm" onClick={() => void load(true)} disabled={loading || refreshing}>
-          <RefreshCwIcon data-icon="inline-start" className={cn(refreshing && "animate-spin")} />
-          {swt("interface.m0225")}</Button>
+        <div className="flex items-center gap-2">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" disabled={loading || exporting || total === 0}>
+                {exporting ? <Spinner data-icon="inline-start" /> : <DownloadIcon data-icon="inline-start" />}
+                {swt("interface.m0399")}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-auto">
+              <DropdownMenuLabel>{swt("app.approvalsExportScope", { count: total })}</DropdownMenuLabel>
+              <DropdownMenuItem onSelect={() => void exportRecords("csv")}>
+                {swt("app.approvalsExportCSV")}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => void exportRecords("json")}>
+                {swt("app.approvalsExportJSON")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Button variant="outline" size="sm" onClick={() => void load(true)} disabled={loading || refreshing}>
+            <RefreshCwIcon data-icon="inline-start" className={cn(refreshing && "animate-spin")} />
+            {swt("interface.m0225")}
+          </Button>
+        </div>
       </div>
       <p className="text-muted-foreground text-sm">{swt("interface.m2146")}</p>
+      {pendingError ? (
+        <Alert variant="destructive">
+          <AlertDescription>
+            {swt("interface.m2155")}
+            {pendingError}
+            {swt("interface.m2154")}
+          </AlertDescription>
+        </Alert>
+      ) : null}
+      {pending.length ? (
+        <section className="overflow-hidden rounded-xl border">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b bg-muted/40 px-4 py-3 font-medium text-sm">
+            <ShieldAlertIcon className="size-4" />
+            {swt("app.approvalsPending")}
+            <Badge variant="secondary">{pending.length}</Badge>
+            <span className="font-normal text-muted-foreground text-xs">{swt("interface.m2157")}</span>
+          </div>
+          <ApprovalTable
+            rows={pending}
+            busy={deciding}
+            decide={decide}
+            revision={revision}
+            label={swt("interface.m2158")}
+          />
+        </section>
+      ) : null}
       <FieldGroup className="flex-row flex-wrap items-end gap-3" aria-label={swt("interface.m2147")}>
+        <Field className="w-full sm:min-w-64 sm:flex-1">
+          <FieldLabel htmlFor={`${filterID}-search`}>{swt("app.approvalsSearch")}</FieldLabel>
+          <InputGroup>
+            <InputGroupAddon>
+              <SearchIcon />
+            </InputGroupAddon>
+            <InputGroupInput
+              id={`${filterID}-search`}
+              type="search"
+              maxLength={200}
+              value={search}
+              placeholder={swt("app.approvalsSearchHint")}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </InputGroup>
+        </Field>
         <Field className="w-full sm:w-40">
           <FieldLabel htmlFor={`${filterID}-status`}>{swt("interface.m2148")}</FieldLabel>
           <Select
@@ -861,33 +1087,48 @@ export function ApprovalRecords({ taskId }: { taskId?: string }) {
             </SelectContent>
           </Select>
         </Field>
-        {filtered ? (
-          <Button variant="ghost" size="sm" onClick={() => changeFilter({})}>
-            {swt("interface.m1093")}</Button>
+        <Field className="w-[calc(50%-0.375rem)] sm:w-40">
+          <FieldLabel htmlFor={`${filterID}-from`}>{swt("app.approvalsFrom")}</FieldLabel>
+          <Input
+            id={`${filterID}-from`}
+            type="date"
+            value={filter.from_day ?? ""}
+            aria-invalid={rangeInvalid}
+            aria-describedby={rangeInvalid ? `${filterID}-range` : undefined}
+            onChange={(e) => changeFilter({ ...filter, from_day: e.target.value || undefined })}
+          />
+        </Field>
+        <Field className="w-[calc(50%-0.375rem)] sm:w-40">
+          <FieldLabel htmlFor={`${filterID}-to`}>{swt("app.approvalsTo")}</FieldLabel>
+          <Input
+            id={`${filterID}-to`}
+            type="date"
+            value={filter.to_day ?? ""}
+            aria-invalid={rangeInvalid}
+            aria-describedby={rangeInvalid ? `${filterID}-range` : undefined}
+            onChange={(e) => changeFilter({ ...filter, to_day: e.target.value || undefined })}
+          />
+        </Field>
+        {filtered || search ? (
+          <Button variant="ghost" size="sm" onClick={clearFilters}>
+            {swt("interface.m1093")}
+          </Button>
         ) : null}
       </FieldGroup>
+      {rangeInvalid ? <FieldError id={`${filterID}-range`}>{swt("app.approvalsRangeInvalid")}</FieldError> : null}
       {error ? (
         <Alert variant="destructive">
-          <AlertDescription>{swt("interface.m2153")}{error}{swt("interface.m2154")}</AlertDescription>
+          <AlertDescription>
+            {swt("interface.m2153")}
+            {error}
+            {swt("interface.m2154")}
+          </AlertDescription>
         </Alert>
-      ) : null}
-      {pendingError ? (
-        <Alert variant="destructive">
-          <AlertDescription>{swt("interface.m2155")}{pendingError}{swt("interface.m2154")}</AlertDescription>
-        </Alert>
-      ) : null}
-      {pending.length ? (
-        <section className="overflow-hidden rounded-xl border">
-          <div className="flex items-center gap-2 border-b bg-muted/40 px-4 py-3 font-medium text-sm">
-            <ShieldAlertIcon className="size-4" />
-            {swt("interface.m2156")}{pending.length}）<span className="text-muted-foreground text-xs">{swt("interface.m2157")}</span>
-          </div>
-          <ApprovalTable rows={pending} busy={deciding} decide={decide} revision={revision} label={swt("interface.m2158")} />
-        </section>
       ) : null}
       <section className="overflow-hidden rounded-xl border">
-        <div className="border-b px-4 py-3 font-medium text-sm">
-          {filtered ? swt("interface.m2159") : swt("interface.m2160")}（{total}）
+        <div className="flex items-center gap-2 border-b px-4 py-3 font-medium text-sm">
+          {filtered ? swt("interface.m2159") : swt("interface.m2160")}
+          <Badge variant="secondary">{total}</Badge>
         </div>
         {loading ? (
           <div className="flex flex-col gap-3 p-4">
@@ -903,16 +1144,18 @@ export function ApprovalRecords({ taskId }: { taskId?: string }) {
                 <ClipboardListIcon />
               </EmptyMedia>
               <EmptyTitle>{filtered ? swt("interface.m2161") : swt("interface.m2162")}</EmptyTitle>
-              <EmptyDescription>
-                {filtered
-                  ? swt("interface.m2163")
-                  : swt("interface.m2164")}
-              </EmptyDescription>
+              <EmptyDescription>{filtered ? swt("app.approvalsNoMatch") : swt("interface.m2164")}</EmptyDescription>
             </EmptyHeader>
           </Empty>
         ) : null}
         {rows.length ? (
-          <ApprovalTable rows={rows} busy={deciding} decide={decide} revision={revision} label={swt("interface.m2165")} />
+          <ApprovalTable
+            rows={rows}
+            busy={deciding}
+            decide={decide}
+            revision={revision}
+            label={swt("interface.m2165")}
+          />
         ) : null}
         {!loading && !error ? (
           <TablePagination

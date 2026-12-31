@@ -19,6 +19,7 @@ function client(env = {}, token = null, browser = true) {
     require(id) {
       if (id === "@/i18n/runtime") return { localizedUrl, translate };
       if (id === "@/i18n/request") return { localizedFetch: fetch };
+      if (id === "@/lib/approval-filter" || id === "@/lib/download") return {};
       if (id === "@/lib/mock/enabled") return { MOCK: false };
       if (id === "@/lib/mock/handler") return { mockHandle() { throw new Error("Unexpected mock request"); } };
       throw new Error(`Unexpected import: ${id}`);

@@ -59,35 +59,39 @@ Una columna separada por líneas finas, con densidad variable deliberada:
 
 1. **Cabecera**: reparto 5/7, propuesta y acciones a la izquierda; una captura real
    grande del panel enmarcada a la derecha.
-2. **Recorrido**: reparto 7/5. Lista ARIA vertical (cinco pantallas reales:
-   Panel, Tareas, Hallazgos, Configuración del sistema, Plantillas LLM) cambia una
-   captura fija y expande una explicación por pantalla. El mecanismo
-   (dos grafos vinculados, planificador → trabajadores de una intención → hechos/hallazgos, revisión
-   humana y comprobación) se explica en texto, sin diagrama generado.
-3. **Puente de agentes**: franja de tinta completa. Lista ARIA horizontal cambia
+2. **Recorrido** — cinco pasos numerados (Alcance, Reglas, Aprobaciones, Tareas, Hallazgos) en una fila sobre una
+   captura grande, con la explicación al lado (debajo en pantallas estrechas). Los cinco se ven siempre en el móvil,
+   que usa su propia captura de 390px; «Ampliar» o tocar la imagen la abre más grande que en la página.
+3. **Qué bloquea y qué registro queda** — lo que bloquea, lo que no y una tabla de lo que guarda un registro de
+   aprobación. El texto debe coincidir con `README.es.md`: el alcance es orientación, las reglas leen el texto del
+   comando y el aislamiento real es externo.
+4. **Cómo se hizo** — lo que viene de ARTEX, lo añadido aquí y tres problemas difíciles con su solución.
+5. **Puente de agentes**: franja de tinta completa. Lista ARIA horizontal cambia
    comandos de instalación Claude Code / Codex / Pi, con botón de copia; las ocho
    herramientas y la descripción honesta «interfaz de control, no sustituto»
    acompañan una captura móvil enmarcada.
-4. **Instalar**: tres rutas concretas (script, Docker Compose, archivo de versión)
+6. **Instalar**: tres rutas concretas (script, Docker Compose, archivo de versión)
    con comandos copiables y los cinco indicadores de plataforma + GHCR.
-5. **Requisitos**: cuatro celdas de líneas finas: PostgreSQL, proveedor de modelos configurado
+7. **Requisitos**: cuatro celdas de líneas finas: PostgreSQL, proveedor de modelos configurado
    aparte, Node.js 22+ para adaptador y objetivo local de laboratorio.
-6. **Límites y créditos**: lista simple (solo aislamiento local; la discrepancia histórica heredada del resumen de alcance se corrigió en `75a706d`
+8. **Límites y créditos**: lista simple (solo aislamiento local; la discrepancia histórica heredada del resumen de alcance se corrigió en `75a706d`
    (consulta [verificación](VERIFICATION.md), sin afirmar éxito actual de toda la suite); sin afirmaciones de producción/eficacia; Docker/Windows no verificados;
    hallazgos npm audit; adaptador con casos locales y ejecución real de agente a proveedor
    no verificada independientemente, con enlace a VERIFICATION) junto a la
-   nota anonimizada del flujo del propietario y procedencia ARTEX/AGPL-3.0,
+   procedencia ARTEX/AGPL-3.0,
    fuentes y capturas
    correspondientes.
-7. **Pie**: marca, recursos, licencia y nota «introducción, no servicio
+9. **Pie**: marca, recursos, licencia y nota «introducción, no servicio
    activo».
 
 ## Interacción distintiva
 
-La lista del recorrido. Seleccionar pantalla funde la captura (opacidad)
-y revela su explicación mediante expansión animada de `grid-template-rows`:
-un momento diseñado, no una entrada por sección. Tabindex móvil con
-Up/Down/Home/End; la lista horizontal usa Left/Right.
+Los cinco pasos del recorrido. Al elegir uno, la captura se funde (opacidad) y la explicación cambia con ella: un
+momento diseñado, no una entrada por sección. Las dos listas son horizontales, con tabindex móvil y
+Left/Right/Home/End.
+
+En la dirección sin idioma, `assets/js/locale.js` abre la edición elegida antes por el visitante o, si no hay, el
+primer idioma del navegador disponible. Las direcciones con idioma nunca redirigen.
 
 ## Accesibilidad y estados
 
@@ -107,9 +111,7 @@ Up/Down/Home/End; la lista horizontal usa Left/Right.
 
 ## Honestidad y procedencia
 
-Cada captura se etiqueta como datos ficticios. El párrafo del propietario
-solo demuestra orquestación anonimizada, sin objetivos, hallazgos, mensajes,
-uso de modelos ni credenciales. Las afirmaciones se rastrean a README, adaptador,
+Cada captura se etiqueta como datos ficticios. Las afirmaciones se rastrean a README, adaptador,
 PROVENANCE, VERIFICATION y cambios v0.1.0. ScopeWeaver deriva de
 ARTEX bajo AGPL-3.0; uso restringido a investigación aislada local.
 

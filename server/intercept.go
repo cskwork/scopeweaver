@@ -9,6 +9,8 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
+	"unicode/utf8"
 
 	"github.com/cskwork/scopeweaver/agent"
 	"github.com/cskwork/scopeweaver/db"
@@ -21,6 +23,9 @@ import (
 
 // judgeWorkerLane separates approval-model usage from other agent calls.
 const judgeWorkerLane = "judge"
+
+// maxInterceptQuery bounds the approval search text, in characters.
+const maxInterceptQuery = 200
 
 // chatGuard returns a guard wired with the manager's interceptor, used for chat
 // conversations. Called once per applyLLM so a new LLM config always gets a fresh guard.
@@ -349,7 +354,11 @@ func (s *Server) interceptHistory(w http.ResponseWriter, r *http.Request) {
 }
 
 func interceptFilterParams(q url.Values) (db.InterceptApprovalFilter, error) {
-	filter := db.InterceptApprovalFilter{Status: q.Get("status"), DecisionSource: q.Get("decision_source")}
+	filter := db.InterceptApprovalFilter{
+		Status:         q.Get("status"),
+		DecisionSource: q.Get("decision_source"),
+		Query:          strings.TrimSpace(q.Get("q")),
+	}
 	switch filter.Status {
 	case "", "pending", "allowed", "denied", "timeout":
 	default:
@@ -359,6 +368,24 @@ func interceptFilterParams(q url.Values) (db.InterceptApprovalFilter, error) {
 	case "", "model", "rule", "unknown":
 	default:
 		return filter, locale.Errorf("decision_source must be model, rule, or unknown")
+	}
+	// PostgreSQL text cannot hold NUL or invalid UTF-8, so such a search can never match.
+	if len([]rune(filter.Query)) > maxInterceptQuery || !utf8.ValidString(filter.Query) || strings.ContainsRune(filter.Query, 0) {
+		return filter, locale.Errorf("q must be valid text of at most %d characters", maxInterceptQuery)
+	}
+	for _, bound := range []struct {
+		name string
+		at   *time.Time
+	}{{"from", &filter.From}, {"to", &filter.To}} {
+		value := q.Get(bound.name)
+		if value == "" {
+			continue
+		}
+		at, err := time.Parse(time.RFC3339, value)
+		if err != nil {
+			return filter, locale.Errorf("%s must be an RFC 3339 timestamp, such as 2026-01-31T00:00:00Z", bound.name)
+		}
+		*bound.at = at
 	}
 	return filter, nil
 }

@@ -671,7 +671,7 @@ func (i *Interceptor) HandleAsk(ctx context.Context, convID int64, dec Decision,
 		case allowed := <-ch:
 			return allowed
 		case <-ctx.Done():
-			_, _ = i.db.ResolveIntercept(pendingID, "denied", "deny", locale.Text(locale.FromContext(ctx), "Work was cancelled"))
+			_, _ = i.db.ResolveIntercept(pendingID, "denied", "deny", locale.Text(locale.FromContext(ctx), "Work was cancelled"), db.DecidedByCancelled)
 			_ = i.db.CompleteIntercept(pendingID, audit.RunID, audit.ToolUseID, "not_executed", locale.Text(locale.FromContext(ctx), "Work was cancelled before execution"), false)
 			return false
 		}
@@ -692,7 +692,7 @@ func (i *Interceptor) HandleAsk(ctx context.Context, convID int64, dec Decision,
 		if allowed {
 			action = "allow"
 		}
-		resolved, err := i.db.ResolveIntercept(pendingID, "timeout", action, locale.Text(locale.FromContext(ctx), "Approval timed out; applying timeout policy"))
+		resolved, err := i.db.ResolveIntercept(pendingID, "timeout", action, locale.Text(locale.FromContext(ctx), "Approval timed out; applying timeout policy"), db.DecidedByTimeout)
 		if err != nil {
 			return false
 		}
@@ -702,7 +702,7 @@ func (i *Interceptor) HandleAsk(ctx context.Context, convID int64, dec Decision,
 		}
 		return allowed
 	case <-ctx.Done():
-		_, _ = i.db.ResolveIntercept(pendingID, "denied", "deny", locale.Text(locale.FromContext(ctx), "Work was cancelled"))
+		_, _ = i.db.ResolveIntercept(pendingID, "denied", "deny", locale.Text(locale.FromContext(ctx), "Work was cancelled"), db.DecidedByCancelled)
 		_ = i.db.CompleteIntercept(pendingID, audit.RunID, audit.ToolUseID, "not_executed", locale.Text(locale.FromContext(ctx), "Work was cancelled before execution"), false)
 		return false
 	}
@@ -720,7 +720,7 @@ func (i *Interceptor) Decide(pendingID int64, allowed bool) error {
 	if allowed {
 		action, reason = "allow", locale.Text(locale.ServerDefault(), "Human allowed execution")
 	}
-	resolved, err := i.db.ResolveIntercept(pendingID, status, action, reason)
+	resolved, err := i.db.ResolveIntercept(pendingID, status, action, reason, db.DecidedByHuman)
 	if err != nil {
 		return err
 	}

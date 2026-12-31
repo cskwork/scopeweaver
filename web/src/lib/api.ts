@@ -1,13 +1,13 @@
-
 import { localizedFetch as fetch } from "@/i18n/request";
-import { localizedUrl } from "@/i18n/runtime";
-import { translate as swt } from "@/i18n/runtime";
+import { localizedUrl, translate as swt } from "@/i18n/runtime";
 // Real backend client. /api/* is proxied to the Go backend (next.config rewrites).
 // Returns the domain types in lib/types.ts. Shapes match the backend handlers;
 // a few fields the backend serializes differently (e.g. created_at as a unix int)
 // are passed through and formatted at the call site.
 
+import { approvalFilterParams } from "@/lib/approval-filter";
 import type { ChatMention } from "@/lib/chat-mentions";
+import { saveBlob, saveResponse } from "@/lib/download";
 import { MOCK } from "@/lib/mock/enabled";
 import { mockHandle } from "@/lib/mock/handler";
 import type {
@@ -117,7 +117,15 @@ function getToken(): string | null {
   return localStorage.getItem("scopeweaver_token") ?? localStorage.getItem("artex_token");
 }
 
-export class HTTPError extends Error { constructor(message:string,readonly status:number){super(message);this.name="HTTPError";} }
+export class HTTPError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = "HTTPError";
+  }
+}
 
 export async function http<T>(path: string, init?: RequestInit): Promise<T> {
   if (MOCK) return mockHandle<T>(init?.method ?? "GET", path, init?.body ?? null);
@@ -151,7 +159,7 @@ export async function http<T>(path: string, init?: RequestInit): Promise<T> {
     } catch {
       // Keep the status-based fallback for empty or non-JSON error responses.
     }
-    throw new HTTPError(message,r.status);
+    throw new HTTPError(message, r.status);
   }
   if (r.status === 204) return undefined as T;
   return r.json();
@@ -218,9 +226,9 @@ function findingFilterParams(q: Omit<FindingQuery, "page" | "pageSize">): URLSea
 }
 
 function interceptPageQuery(page: number, size: number, filter: InterceptApprovalFilter) {
-  const query = new URLSearchParams({ page: String(page), size: String(size) });
-  if (filter.status) query.set("status", filter.status);
-  if (filter.decision_source) query.set("decision_source", filter.decision_source);
+  const query = approvalFilterParams(filter);
+  query.set("page", String(page));
+  query.set("size", String(size));
   return query.toString();
 }
 
@@ -455,14 +463,7 @@ export const api = {
       if (!r.ok) throw new Error(swt("interface.m2417", { p0: r.status }));
       blob = await r.blob();
     }
-    const objUrl = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = objUrl;
-    a.download = path.split("/").pop() || "download";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(objUrl);
+    saveBlob(blob, path.split("/").pop() || "download");
   },
 
   // ---- assets ----
@@ -510,18 +511,7 @@ export const api = {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
     if (!r.ok) throw new Error(`export: ${r.status}`);
-    const blob = await r.blob();
-    const disp = r.headers.get("Content-Disposition") ?? "";
-    const m = disp.match(/filename="?([^"]+)"?/);
-    const filename = m?.[1] ?? `assets-export`;
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
+    await saveResponse(r, "assets-export");
   },
   attachTaskAssets: (taskId: string, assetIds: number[], sourceSummary: string) =>
     post<TaskAssetMutation>(`/tasks/${taskId}/assets`, {
@@ -600,19 +590,7 @@ export const api = {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
     if (!r.ok) throw new Error(`export: ${r.status}`);
-    const blob = await r.blob();
-    // Prefer the backend Content-Disposition filename, otherwise use the default.
-    const disp = r.headers.get("Content-Disposition") ?? "";
-    const m = disp.match(/filename="?([^"]+)"?/);
-    const filename = m?.[1] ?? `findings-export`;
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
+    await saveResponse(r, "findings-export");
   },
   getFinding: (id: string, contextTaskId?: string) =>
     get<Finding>(
@@ -850,8 +828,7 @@ export const api = {
   // Channels are multi-instance resources: multiple bots per type with independent filters,
   // so manage them separately rather than flattening them into settings.
   notifyMeta: () => get<NotificationMeta>(`/notify/meta`),
-  notifyChannels: () =>
-    get<{ channels: NotificationChannel[] }>(`/notify/channels`).then((r) => arr(r.channels)),
+  notifyChannels: () => get<{ channels: NotificationChannel[] }>(`/notify/channels`).then((r) => arr(r.channels)),
   notifyCreateChannel: (payload: {
     name: string;
     kind: string;
@@ -1274,9 +1251,27 @@ export const api = {
       total: r.total ?? r.items?.length ?? 0,
     })),
 
+  // exportIntercepts downloads every record matching the filter, not only the current page.
+  exportIntercepts: async (format: "csv" | "json", filter: InterceptApprovalFilter, taskId?: string) => {
+    const query = approvalFilterParams(filter);
+    query.set("format", format);
+    if (taskId) query.set("task_id", taskId);
+    if (MOCK) {
+      const text = await get<string>(`/intercept/export?${query}`);
+      saveBlob(new Blob([text]), `approvals-demo.${format}`);
+      return;
+    }
+    const token = getToken();
+    const r = await fetch(`/api/intercept/export?${query}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!r.ok) throw new Error(swt("app.exportFailedStatus", { status: r.status }));
+    await saveResponse(r, `approvals.${format}`);
+  },
+
   // Global tool interception scope configuration.
   interceptGetToolConfig: async (): Promise<{ enabled_tools: string[] }> => {
-    if (MOCK) return { enabled_tools: ["bash"] };
+    if (MOCK) return mockHandle("GET", "/intercept/tool-config");
     const token = getToken();
     const r = await fetch("/api/intercept/tool-config", {
       headers: token ? { Authorization: `Bearer ${token}` } : {},

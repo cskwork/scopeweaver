@@ -6,10 +6,7 @@
     <meta name="color-scheme" content="light" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <title>ScopeWeaver — consola autoalojada para investigación de seguridad multiagente</title>
-    <meta
-      name="description"
-      content="ScopeWeaver es una consola autoalojada que coordina objetivos, agentes autónomos, alcance, cobertura y hallazgos para investigación de seguridad aislada localmente. Backend Go, Next.js integrado, PostgreSQL. Licencia AGPL-3.0."
-    />
+    <meta name="description" content="Consola de investigación de seguridad que instalas en tu equipo. Trabajadores de IA revisan un laboratorio aislado, tus reglas bloquean o retienen comandos peligrosos y cada hallazgo guarda sus pruebas. Gratis, AGPL-3.0." />
     <link rel="canonical" href="https://cskwork.github.io/scopeweaver/es/" />
     <link rel="alternate" hreflang="en" href="https://cskwork.github.io/scopeweaver/" />
     <link rel="alternate" hreflang="ko" href="https://cskwork.github.io/scopeweaver/ko/" />
@@ -26,10 +23,7 @@
       property="og:title"
       content="ScopeWeaver — consola autoalojada para investigación de seguridad multiagente"
     />
-    <meta
-      property="og:description"
-      content="Coordina objetivos, agentes autónomos, alcance, cobertura y hallazgos en una consola autoalojada para investigación aislada localmente."
-    />
+    <meta property="og:description" content="Consola de investigación de seguridad que instalas en tu equipo. Trabajadores de IA revisan un laboratorio aislado, tus reglas bloquean o retienen comandos peligrosos y cada hallazgo guarda sus pruebas. Gratis, AGPL-3.0." />
     <meta property="og:url" content="https://cskwork.github.io/scopeweaver/es/" />
     <meta property="og:image" content="https://cskwork.github.io/scopeweaver/assets/img/og-en.jpg" />
     <meta property="og:locale" content="es_ES" />
@@ -72,9 +66,10 @@
           </button>
           <ul class="primary-nav__list" id="primary-nav" popover="auto">
             <li><a href="#walkthrough">Recorrido</a></li>
-            <li><a href="#bridge">Puente de agentes</a></li>
-            <li><a href="#install">Instalar</a></li>
-            <li><a href="#requirements">Requisitos</a></li>
+            <li><a href="#control">Alcance y registros</a></li>
+            <li><a href="#built">Cómo se hizo</a></li>
+            <li><a href="#bridge">Agentes</a></li>
+            <li><a href="#install">Instalación</a></li>
             <li><a href="#limits">Límites</a></li>
           </ul>
         </nav>
@@ -110,30 +105,18 @@
       <section class="hero">
         <div class="wrap hero__inner">
           <div class="hero__lede">
-            <h1>
-              Una consola autoalojada para
-              <span class="accent">exploración de seguridad multiagente</span>.
-            </h1>
-            <p class="hero__offer">
-              ScopeWeaver coordina planificación de objetivos, agentes autónomos, alcance de activos, cobertura y hallazgos en una interfaz de revisión, diseñada para ejecutarse en tu equipo contra objetivos de laboratorio aislados localmente.
-            </p>
+            <h1>La IA busca puntos débiles. <span class="accent">Tú pones las reglas y revisas.</span></h1>
+            <p class="hero__offer">ScopeWeaver es una consola de investigación de seguridad que instalas en tu propio equipo. Varios trabajadores de IA revisan un laboratorio aislado. Los comandos peligrosos se bloquean o esperan aprobación según tus reglas, y cada problema se guarda con sus pruebas.</p>
+            <p class="hero__who">Gratis y de código abierto, para desarrolladores e investigadores de seguridad.</p>
             <div class="hero__actions">
-              <a
-                class="btn btn--primary"
-                href="https://github.com/cskwork/scopeweaver/releases/tag/v0.1.0"
-                rel="noopener noreferrer"
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14" />
-                </svg>
-                Descargar v0.1.0
-              </a>
-              <a class="btn btn--ghost" href="#install">Guía de configuración</a>
+              <a class="btn btn--primary" href="#walkthrough">Ver las pantallas reales</a>
+              <a class="btn btn--ghost" href="#install">Cómo instalar</a>
             </div>
-            <p class="hero__stack">
-              <strong>Backend Go · Next.js integrado · PostgreSQL.</strong>
-              Con licencia AGPL-3.0.
-            </p>
+            <dl class="use">
+              <div class="use__yes"><dt>Dónde puedes usarla</dt><dd>Un laboratorio que administras tú, separado de internet</dd></div>
+              <div class="use__no"><dt>Dónde no puedes</dt><dd>Ningún sitio web, servicio en línea o sistema en uso, aunque el dueño lo permita</dd></div>
+            </dl>
+            <p class="hero__note">Es una condición de uso. El programa no la comprueba por ti. <a href="#control">Ver lo que sí bloquea</a></p>
           </div>
 
           <div class="hero__media">
@@ -141,27 +124,20 @@
               <div class="shot__frame">
                 <div class="shot__bar">
                   <span class="shot__dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                  <span class="shot__label">localhost:8787 · Panel</span>
-                  <button class="shot__zoom" type="button" aria-label="Ampliar captura: localhost:8787 · Panel">
+                  <span class="shot__label">Panel</span>
+                  <button class="shot__zoom" type="button" aria-label="Ampliar captura: Panel" data-full="../assets/img/en-dashboard-2560.webp">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
                     <span>Ampliar</span>
                   </button>
                 </div>
                 <picture>
                   <source media="(min-width: 700px)" srcset="../assets/img/en-dashboard-1440.webp" type="image/webp" width="1440" height="1000" />
-                  <img
-                    src="../assets/img/en-dashboard-960.webp"
-                    width="1440"
-                    height="1000"
-                    alt="Panel de ScopeWeaver con tareas activas, actividad de agentes y resúmenes de cobertura en la interfaz inglesa."
-                    fetchpriority="high"
-                  />
+                  <img src="../assets/img/en-dashboard-phone.webp" width="780" height="1120" alt="Panel de ScopeWeaver con 2 tareas activas, 17 hallazgos por gravedad y uso de tokens." fetchpriority="high" />
                 </picture>
               </div>
-              <figcaption class="demo">
-                Datos ficticios de demostración; no es un escaneo de sistemas reales.
-              </figcaption>
+              <figcaption class="demo">Datos ficticios de demostración: no proceden de analizar un sistema real.</figcaption>
             </figure>
+            <p class="hero__stack"><strong>Backend Go · Next.js integrado · PostgreSQL.</strong> AGPL-3.0.</p>
           </div>
         </div>
       </section>
@@ -170,135 +146,238 @@
       <section class="section" id="walkthrough" aria-labelledby="walk-h" tabindex="-1">
         <div class="wrap">
           <div class="section__head">
-            <h2 id="walk-h">Sigue una tarea por las pantallas reales</h2>
-            <p>
-              ScopeWeaver divide <em>qué es el objetivo</em> y
-              <em>hasta dónde se ha probado</em> en dos grafos vinculados: uno compartido de activos y otro de exploración por tarea. Selecciona una pantalla para ver cada etapa.
-            </p>
+            <h2 id="walk-h">Sigue una tarea en las pantallas reales</h2>
+            <p>Cinco pasos, desde definir el alcance hasta revisar el resultado. Elige un paso y cambiarán la imagen y su explicación. Son imágenes fijas; selecciónalas para ampliarlas.</p>
           </div>
 
-          <div class="walk-wrap"><div class="walk">
-            <div class="walk__media">
-              <figure class="tabpanel" id="panel-dashboard" role="tabpanel" aria-labelledby="tab-dashboard" tabindex="0">
-                <div class="shot__frame">
-                  <div class="shot__bar">
+          <div class="steps" role="tablist" aria-label="Pantallas del producto">
+            <button class="step" id="tab-scope" role="tab" aria-selected="true" aria-controls="panel-scope" tabindex="0" type="button"><span class="step__n" aria-hidden="true">1</span>Alcance</button>
+            <button class="step" id="tab-rules" role="tab" aria-selected="false" aria-controls="panel-rules" tabindex="-1" type="button"><span class="step__n" aria-hidden="true">2</span>Reglas</button>
+            <button class="step" id="tab-approvals" role="tab" aria-selected="false" aria-controls="panel-approvals" tabindex="-1" type="button"><span class="step__n" aria-hidden="true">3</span>Aprobaciones</button>
+            <button class="step" id="tab-tasks" role="tab" aria-selected="false" aria-controls="panel-tasks" tabindex="-1" type="button"><span class="step__n" aria-hidden="true">4</span>Tareas</button>
+            <button class="step" id="tab-findings" role="tab" aria-selected="false" aria-controls="panel-findings" tabindex="-1" type="button"><span class="step__n" aria-hidden="true">5</span>Hallazgos</button>
+          </div>
+
+          <div class="step-panel" id="panel-scope" role="tabpanel" aria-labelledby="tab-scope" tabindex="0">
+            <figure class="shot">
+              <div class="shot__frame">
+                <div class="shot__bar">
                   <span class="shot__dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                  <span class="shot__label">Panel</span>
-                  <button class="shot__zoom" type="button" aria-label="Ampliar captura: Panel">
+                  <span class="shot__label">Alcance</span>
+                  <button class="shot__zoom" type="button" aria-label="Ampliar captura: Alcance" data-full="../assets/img/en-scope-2560.webp">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
                     <span>Ampliar</span>
                   </button>
                 </div>
-                  <picture>
-                    <source media="(min-width: 700px)" srcset="../assets/img/en-dashboard-1440.webp" type="image/webp" width="1440" height="1000" />
-                    <img src="../assets/img/en-dashboard-960.webp" width="1440" height="1000" alt="Panel con resumen de tareas y actividad reciente de agentes." loading="lazy" decoding="async" />
-                  </picture>
-                </div>
-                <figcaption class="demo">Datos ficticios de demostración; no es un escaneo de sistemas reales.</figcaption>
-              </figure>
+                <picture>
+                  <source media="(min-width: 700px)" srcset="../assets/img/en-scope-1440.webp" type="image/webp" width="1440" height="1000" />
+                  <img src="../assets/img/en-scope-phone.webp" width="780" height="1120" alt="Resumen de la tarea con una red de laboratorio permitida, una dirección de producción prohibida y reglas de activos." loading="lazy" decoding="async" />
+                </picture>
+              </div>
+              <figcaption class="demo">Datos ficticios de demostración: no proceden de analizar un sistema real.</figcaption>
+            </figure>
+            <div class="step-panel__text">
+              <h3>Escribe qué se puede y qué no</h3>
+              <p>En cada tarea indicas qué pueden hacer los trabajadores de IA, qué no pueden hacer y qué activos se pueden registrar. Lo reciben como instrucciones. No corta la red, así que úsalo junto con las reglas de bloqueo del paso siguiente.</p>
+            </div>
+          </div>
 
-              <figure class="tabpanel" id="panel-tasks" role="tabpanel" aria-labelledby="tab-tasks" hidden="until-found">
-                <div class="shot__frame">
-                  <div class="shot__bar">
+          <div class="step-panel" id="panel-rules" role="tabpanel" aria-labelledby="tab-rules" hidden="until-found">
+            <figure class="shot">
+              <div class="shot__frame">
+                <div class="shot__bar">
+                  <span class="shot__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="shot__label">Reglas</span>
+                  <button class="shot__zoom" type="button" aria-label="Ampliar captura: Reglas" data-full="../assets/img/en-rules-2560.webp">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
+                    <span>Ampliar</span>
+                  </button>
+                </div>
+                <picture>
+                  <source media="(min-width: 700px)" srcset="../assets/img/en-rules-1440.webp" type="image/webp" width="1440" height="1000" />
+                  <img src="../assets/img/en-rules-phone.webp" width="780" height="1120" alt="Lista de reglas: bloquear direcciones de producción, bloquear el borrado recursivo forzado y preguntar antes de una exportación masiva." loading="lazy" decoding="async" />
+                </picture>
+              </div>
+              <figcaption class="demo">Datos ficticios de demostración: no proceden de analizar un sistema real.</figcaption>
+            </figure>
+            <div class="step-panel__text">
+              <h3>Detén un comando antes de que se ejecute</h3>
+              <p>Cada comando se compara con tus reglas justo antes de ejecutarse. Una regla puede bloquearlo, preguntar a una persona o permitirlo. «Bloquear direcciones de producción» es un ejemplo que añadirías tú. La regla contra el borrado recursivo forzado viene incluida. Un comando que no coincide con ninguna regla se ejecuta sin aprobación.</p>
+            </div>
+          </div>
+
+          <div class="step-panel" id="panel-approvals" role="tabpanel" aria-labelledby="tab-approvals" hidden="until-found">
+            <figure class="shot">
+              <div class="shot__frame">
+                <div class="shot__bar">
+                  <span class="shot__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="shot__label">Aprobaciones</span>
+                  <button class="shot__zoom" type="button" aria-label="Ampliar captura: Aprobaciones" data-full="../assets/img/en-approvals-2560.webp">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
+                    <span>Ampliar</span>
+                  </button>
+                </div>
+                <picture>
+                  <source media="(min-width: 700px)" srcset="../assets/img/en-approvals-1440.webp" type="image/webp" width="1440" height="1000" />
+                  <img src="../assets/img/en-approvals-phone.webp" width="780" height="1120" alt="Registros de aprobación con uno abierto: decidido por una persona, horas, comando completo y resultado." loading="lazy" decoding="async" />
+                </picture>
+              </div>
+              <figcaption class="demo">Datos ficticios de demostración: no proceden de analizar un sistema real.</figcaption>
+            </figure>
+            <div class="step-panel__text">
+              <h3>Comprueba quién decidió y por qué</h3>
+              <p>Abre un registro para ver quién decidió, cuándo se pidió y se resolvió, el comando completo, el motivo y el resultado. Puedes buscar los registros y exportarlos.</p>
+            </div>
+          </div>
+
+          <div class="step-panel" id="panel-tasks" role="tabpanel" aria-labelledby="tab-tasks" hidden="until-found">
+            <figure class="shot">
+              <div class="shot__frame">
+                <div class="shot__bar">
                   <span class="shot__dots" aria-hidden="true"><i></i><i></i><i></i></span>
                   <span class="shot__label">Tareas</span>
-                  <button class="shot__zoom" type="button" aria-label="Ampliar captura: Tareas">
+                  <button class="shot__zoom" type="button" aria-label="Ampliar captura: Tareas" data-full="../assets/img/en-tasks-2560.webp">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
                     <span>Ampliar</span>
                   </button>
                 </div>
-                  <picture>
-                    <source media="(min-width: 700px)" srcset="../assets/img/en-tasks-1440.webp" type="image/webp" width="1440" height="1000" />
-                    <img src="../assets/img/en-tasks-960.webp" width="1440" height="1000" alt="Lista con estado, número de agentes y exploración por tarea." loading="lazy" decoding="async" />
-                  </picture>
-                </div>
-                <figcaption class="demo">Datos ficticios de demostración; no es un escaneo de sistemas reales.</figcaption>
-              </figure>
-
-              <figure class="tabpanel" id="panel-findings" role="tabpanel" aria-labelledby="tab-findings" hidden="until-found">
-                <div class="shot__frame">
-                  <div class="shot__bar">
-                  <span class="shot__dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                  <span class="shot__label">Hallazgos</span>
-                  <button class="shot__zoom" type="button" aria-label="Ampliar captura: Hallazgos">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
-                    <span>Ampliar</span>
-                  </button>
-                </div>
-                  <picture>
-                    <source media="(min-width: 700px)" srcset="../assets/img/en-findings-1440.webp" type="image/webp" width="1440" height="1000" />
-                    <img src="../assets/img/en-findings-960.webp" width="1440" height="1000" alt="Lista de hallazgos con pruebas registradas e informe detallado." loading="lazy" decoding="async" />
-                  </picture>
-                </div>
-                <figcaption class="demo">Datos ficticios de demostración; no es un escaneo de sistemas reales.</figcaption>
-              </figure>
-
-              <figure class="tabpanel" id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" hidden="until-found">
-                <div class="shot__frame">
-                  <div class="shot__bar">
-                  <span class="shot__dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                  <span class="shot__label">Configuración del sistema</span>
-                  <button class="shot__zoom" type="button" aria-label="Ampliar captura: Configuración del sistema">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
-                    <span>Ampliar</span>
-                  </button>
-                </div>
-                  <picture>
-                    <source media="(min-width: 700px)" srcset="../assets/img/en-settings-1440.webp" type="image/webp" width="1440" height="1000" />
-                    <img src="../assets/img/en-settings-960.webp" width="1440" height="1000" alt="Ajustes con concurrencia de trabajadores, versión y actualizaciones." loading="lazy" decoding="async" />
-                  </picture>
-                </div>
-                <figcaption class="demo">Datos ficticios de demostración; no es un escaneo de sistemas reales.</figcaption>
-              </figure>
-
-              <figure class="tabpanel" id="panel-llm" role="tabpanel" aria-labelledby="tab-llm" hidden="until-found">
-                <div class="shot__frame">
-                  <div class="shot__bar">
-                  <span class="shot__dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                  <span class="shot__label">LLM · Nuevo</span>
-                  <button class="shot__zoom" type="button" aria-label="Ampliar captura: LLM · Nuevo">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
-                    <span>Ampliar</span>
-                  </button>
-                </div>
-                  <picture>
-                    <source media="(min-width: 700px)" srcset="../assets/img/en-llm-templates-1440.webp" type="image/webp" width="1440" height="1000" />
-                    <img src="../assets/img/en-llm-templates-960.webp" width="1440" height="1000" alt="Formulario LLM con plantillas de proveedor GLM-5.3." loading="lazy" decoding="async" />
-                  </picture>
-                </div>
-                <figcaption class="demo">Datos ficticios de demostración; no es un escaneo de sistemas reales.</figcaption>
-              </figure>
-            </div>
-
-            <div class="tablist" role="tablist" aria-orientation="vertical" aria-label="Pantallas del producto">
-              <button class="tab" id="tab-dashboard" role="tab" aria-selected="true" aria-controls="panel-dashboard" tabindex="0" type="button">
-                <span class="tab__title"><span class="tab__step">observar</span> Panel</span>
-                <span class="tab__desc">Tareas, agentes y actividad reciente se reúnen en un resumen para partir del estado actual del trabajo.</span>
-              </button>
-              <button class="tab" id="tab-tasks" role="tab" aria-selected="false" aria-controls="panel-tasks" tabindex="-1" type="button">
-                <span class="tab__title"><span class="tab__step">explorar</span> Tareas</span>
-                <span class="tab__desc">El planificador lee el grafo y envía una intención cada vez; un trabajador se asigna una, ejecuta herramientas reales y registra activos, hechos y hallazgos en ambos grafos.</span>
-              </button>
-              <button class="tab" id="tab-findings" role="tab" aria-selected="false" aria-controls="panel-findings" tabindex="-1" type="button">
-                <span class="tab__title"><span class="tab__step">revisar</span> Hallazgos</span>
-                <span class="tab__desc">Los hallazgos conservan pruebas e informe. Una persona aprueba o intercepta, y Volver a comprobar abre una sesión independiente que actualiza el estado sin reiniciar la tarea original.</span>
-              </button>
-              <button class="tab" id="tab-settings" role="tab" aria-selected="false" aria-controls="panel-settings" tabindex="-1" type="button">
-                <span class="tab__title"><span class="tab__step">configurar</span> Configuración del sistema</span>
-                <span class="tab__desc">Establece trabajadores por tarea (tres por defecto), idioma de interfaz y controles de versión/actualización en el backend activo.</span>
-              </button>
-              <button class="tab" id="tab-llm" role="tab" aria-selected="false" aria-controls="panel-llm" tabindex="-1" type="button">
-                <span class="tab__title"><span class="tab__step">proveedores</span> Plantillas LLM</span>
-                <span class="tab__desc">El formulario LLM → Nuevo incluye plantillas GLM-5.3. Añades tu clave API; elegir plantilla no guarda, activa ni contacta proveedores.</span>
-              </button>
+                <picture>
+                  <source media="(min-width: 700px)" srcset="../assets/img/en-tasks-1440.webp" type="image/webp" width="1440" height="1000" />
+                  <img src="../assets/img/en-tasks-phone.webp" width="780" height="1120" alt="Lista de tareas con estado, trabajadores activos, hallazgos por gravedad y botones de pausa." loading="lazy" decoding="async" />
+                </picture>
+              </div>
+              <figcaption class="demo">Datos ficticios de demostración: no proceden de analizar un sistema real.</figcaption>
+            </figure>
+            <div class="step-panel__text">
+              <h3>Mira el avance y páusalo</h3>
+              <p>La lista muestra el estado de cada tarea, cuántos trabajadores de IA están activos y cuántos problemas encontraron. Puedes pausar una tarea y seguir después.</p>
             </div>
           </div>
-</div>
+
+          <div class="step-panel" id="panel-findings" role="tabpanel" aria-labelledby="tab-findings" hidden="until-found">
+            <figure class="shot">
+              <div class="shot__frame">
+                <div class="shot__bar">
+                  <span class="shot__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="shot__label">Hallazgos</span>
+                  <button class="shot__zoom" type="button" aria-label="Ampliar captura: Hallazgos" data-full="../assets/img/en-findings-2560.webp">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
+                    <span>Ampliar</span>
+                  </button>
+                </div>
+                <picture>
+                  <source media="(min-width: 700px)" srcset="../assets/img/en-findings-1440.webp" type="image/webp" width="1440" height="1000" />
+                  <img src="../assets/img/en-findings-phone.webp" width="780" height="1120" alt="17 hallazgos por gravedad con estado, activo y hora." loading="lazy" decoding="async" />
+                </picture>
+              </div>
+              <figcaption class="demo">Datos ficticios de demostración: no proceden de analizar un sistema real.</figcaption>
+            </figure>
+            <div class="step-panel__text">
+              <h3>Revisa las pruebas y decide</h3>
+              <p>Cada problema incluye pruebas registradas y un informe. Una persona lo revisa y fija su estado. Tras corregirlo, puedes volver a comprobar solo ese problema.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ CONTROL & RECORDS ============ -->
+      <section class="section" id="control" aria-labelledby="control-h" tabindex="-1">
+        <div class="wrap">
+          <div class="section__head">
+            <h2 id="control-h">Qué bloquea y qué registro queda</h2>
+            <p>Las dos preguntas que primero hace quien la evalúa o audita.</p>
+          </div>
+          <div class="split">
+            <div>
+              <h3>Sí bloquea</h3>
+              <ul class="mark-list mark-list--yes">
+                <li><strong>Comandos destructivos, desde el inicio.</strong> Las reglas incluidas rechazan el borrado forzado, el formateo de discos, la eliminación de bases de datos, el apagado y comandos similares antes de ejecutarlos.</li>
+                <li><strong>Lo que coincida con tus reglas.</strong> El comando se rechaza o espera a una persona. Si nadie responde a tiempo, por defecto se rechaza.</li>
+                <li><strong>El registro de activos bloqueados.</strong> Los dominios de la lista de bloqueo no se guardan como activos. .gov y .edu están en ella desde el inicio.</li>
+              </ul>
+            </div>
+            <div>
+              <h3>No bloquea por sí sola</h3>
+              <ul class="mark-list mark-list--no">
+                <li><strong>Comandos que no coinciden con ninguna regla.</strong> Se ejecutan sin aprobación y no dejan registro de aprobación. Un modelo puede evaluarlos y dejar registro, pero esa opción está desactivada al principio.</li>
+                <li><strong>Conexiones fuera del alcance.</strong> Al principio no hay ninguna regla para esto. Añade una que rechace esas direcciones.</li>
+                <li><strong>Lo que el texto del comando no muestra.</strong> Las reglas leen el texto. Una dirección oculta en un script puede pasar.</li>
+                <li><strong>La red completa.</strong> Para un aislamiento real, ejecútala tras un cortafuegos o en una red separada.</li>
+              </ul>
+            </div>
+          </div>
+
+          <h3 class="sub-h">Qué guarda un registro de aprobación</h3>
+          <dl class="record">
+            <div><dt>Quién decidió</dt><dd>Distingue persona, regla, modelo o tiempo agotado. Hay una sola cuenta de administrador, así que no se guarda el nombre de la persona.</dd></div>
+            <div><dt>Cuándo</dt><dd>Hora de la petición y hora de la decisión</dd></div>
+            <div><dt>Qué</dt><dd>Tarea, trabajador de IA, herramienta, comando completo, regla y motivo</dd></div>
+            <div><dt>Resultado</dt><dd>Permitido o rechazado, y el resultado de la ejecución</dd></div>
+            <div><dt>Cuánto tiempo</dt><dd>No se borran automáticamente. Al borrar una conversación se borran también sus registros de aprobación.</dd></div>
+            <div><dt>Edición</dt><dd>La consola no permite editar un registro ni cambiar una decisión cerrada. No protege frente a quien pueda modificar la base de datos directamente.</dd></div>
+            <div><dt>Exportación</dt><dd>CSV o JSON</dd></div>
+            <div id="unmatched"><dt>Comandos sin registro</dt><dd>Un comando que se ejecutó porque ninguna regla coincidía no tiene registro de aprobación. Si lo ejecutó una tarea, la pantalla «Ejecuciones de herramientas» guarda la hora, el trabajador de IA, el comando completo, la salida y si falló. Si lo ejecutó una conversación fuera de una tarea, queda en esa conversación. Al borrar la tarea o la conversación también se borran estos datos.</dd></div>
+          </dl>
+          <p class="links">
+            <a href="https://github.com/cskwork/scopeweaver/blob/main/README.es.md#registros-de-aprobaci%C3%B3n" rel="noopener noreferrer">Leer la guía de registros</a>
+            <a href="https://github.com/cskwork/scopeweaver/blob/main/README.es.md#alcance-de-las-pruebas-y-reglas-de-activos" rel="noopener noreferrer">Leer la guía del alcance</a>
+          </p>
+        </div>
+      </section>
+
+      <!-- ============ HOW IT WAS MADE ============ -->
+      <section class="section" id="built" aria-labelledby="built-h" tabindex="-1">
+        <div class="wrap">
+          <div class="section__head">
+            <h2 id="built-h">Cómo se hizo</h2>
+            <p>ScopeWeaver no se escribió desde cero. Es un proyecto derivado e independiente de <a href="https://github.com/Autumn-27/ARTEX" rel="noopener noreferrer">ARTEX</a>, de código abierto con licencia AGPL-3.0.</p>
+          </div>
+          <div class="split">
+            <div>
+              <h3>Viene de ARTEX</h3>
+              <ul class="limit-list">
+                <li>La separación entre la IA que planifica y la que ejecuta</li>
+                <li>El mapa de activos y el mapa de exploración de cada tarea</li>
+                <li>La base de las reglas de comandos y las aprobaciones</li>
+                <li>La primera versión de la consola web</li>
+              </ul>
+            </div>
+            <div>
+              <h3>Añadido o cambiado aquí</h3>
+              <ul class="limit-list">
+                <li>Consola, mensajes del servidor y documentos en seis idiomas</li>
+                <li>Búsqueda, exportación y «quién decidió» en los registros</li>
+                <li>Control desde Claude Code, Codex y Pi, de solo lectura por defecto</li>
+                <li>Comparación de direcciones más estricta en las reglas de activos</li>
+                <li>Correcciones para ejecuciones largas y tareas en pausa</li>
+              </ul>
+            </div>
+          </div>
+
+          <h3 class="sub-h">Tres problemas difíciles</h3>
+          <div class="hard">
+            <div>
+              <h4>Nombres parecidos contaban como la misma dirección</h4>
+              <p>Bloquear .gov también bloqueaba a.government.com. Permitir juice-shop.internal dejaba pasar juice-shop.internal.attacker.com. Ahora se compara cada parte del nombre entre puntos. Si no se pueden leer las reglas, los trabajadores de IA no pueden ampliar el alcance.</p>
+            </div>
+            <div>
+              <h4>Las ejecuciones largas perdían el hilo</h4>
+              <p>Cuando una conversación supera lo que el modelo puede leer hay que resumirla, y a veces el siguiente resumen no empezaba. Se corrigió en la biblioteca de agentes y ahora se respeta el tamaño configurado. La conversación original siempre se conserva.</p>
+            </div>
+            <div>
+              <h4>Las tareas en pausa volvían a arrancar</h4>
+              <p>Al reconstruir el servidor con tareas ya cargadas, las que estaban en pausa empezaban a ejecutarse. Ahora la pausa guardada se aplica antes de empezar cualquier trabajo, y una prueba lo comprueba.</p>
+            </div>
+          </div>
+          <p class="links">
+            <a href="https://github.com/cskwork/scopeweaver/blob/main/docs/es/PROVENANCE.md" rel="noopener noreferrer">Lista completa de orígenes y cambios</a>
+            <a href="https://github.com/cskwork/scopeweaver/blob/main/docs/es/VERIFICATION.md#summary" rel="noopener noreferrer">Qué se ha probado</a>
+          </p>
         </div>
       </section>
 
       <!-- ============ AGENT BRIDGE ============ -->
-      <section class="section section--deferred band-dark" id="bridge" aria-labelledby="bridge-h" tabindex="-1">
+      <section class="section band-dark" id="bridge" aria-labelledby="bridge-h" tabindex="-1">
         <div class="wrap">
           <div class="section__head">
             <h2 id="bridge-h">Contrólalo desde tu agente de programación</h2>
@@ -397,7 +476,7 @@
       </section>
 
       <!-- ============ INSTALL ============ -->
-      <section class="section section--deferred" id="install" aria-labelledby="install-h" tabindex="-1">
+      <section class="section" id="install" aria-labelledby="install-h" tabindex="-1">
         <div class="wrap install">
           <div class="section__head">
             <h2 id="install-h">Instalar y ejecutar localmente</h2>
@@ -470,19 +549,20 @@
                 <span class="chip">windows amd64</span>
                 <span class="chip">imagen docker ghcr</span>
               </div>
+              <a class="btn btn--primary" href="https://github.com/cskwork/scopeweaver/releases/latest" rel="noopener noreferrer">Descargar la última versión</a>
               </div>
             </article>
           </div>
 
           <p class="hero__stack install__footnote">
             Cada archivo incluye interfaz web integrada, supervisor, habilidades, configuración de ejemplo y adaptador de agentes.
-            <a href="https://github.com/cskwork/scopeweaver/releases/tag/v0.1.0" rel="noopener noreferrer">Ver v0.1.0 y SHA256SUMS →</a>
+            <a href="https://github.com/cskwork/scopeweaver/releases/latest" rel="noopener noreferrer">Ver la última versión y SHA256SUMS →</a>
           </p>
         </div>
       </section>
 
       <!-- ============ REQUIREMENTS ============ -->
-      <section class="section section--deferred" id="requirements" aria-labelledby="req-h" tabindex="-1">
+      <section class="section" id="requirements" aria-labelledby="req-h" tabindex="-1">
         <div class="wrap">
           <div class="section__head">
             <h2 id="req-h">Qué necesitas primero</h2>
@@ -494,14 +574,14 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3" /><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3" /></svg>
                 PostgreSQL
               </h3>
-              <p>Una BD Postgres accesible. El esquema se integra y crea idempotentemente en cada inicio.</p>
+              <p>Una base de datos Postgres accesible. Las tablas se crean solas al iniciar el programa.</p>
             </div>
             <div class="req">
               <h3>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2a7 7 0 00-4 12.7V18h8v-3.3A7 7 0 0012 2zM9 22h6M10 18v4M14 18v4" /></svg>
                 Proveedor de modelos
               </h3>
-              <p>Un LLM configurado aparte: establece <code>ANTHROPIC_API_KEY</code> o <code>OPENAI_API_KEY</code>, o introdúcelo en la interfaz. La exploración no funciona sin uno.</p>
+              <p>Un modelo de lenguaje que configuras aparte. Indica <code>ANTHROPIC_API_KEY</code> o <code>OPENAI_API_KEY</code>, o elige en la consola una plantilla como GLM-5.3 y añade tu clave. Sin él no se ejecuta ninguna prueba, y el proveedor puede cobrarte.</p>
             </div>
             <div class="req">
               <h3>
@@ -513,42 +593,32 @@
             <div class="req">
               <h3>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="2" /><path d="M8 20h8M12 18v2" /></svg>
-                Un objetivo local de laboratorio
+                Un laboratorio aislado
               </h3>
-              <p>Úsalo solo contra sistemas propios o ejecutados en aislamiento. ScopeWeaver es para investigación aislada local, no pruebas en línea.</p>
+              <p>Un sistema de pruebas que administras tú, separado de internet. No se permiten sitios web, servicios en línea ni sistemas en uso, aunque tengas permiso.</p>
             </div>
           </div>
         </div>
       </section>
 
       <!-- ============ LIMITS & CREDITS ============ -->
-      <section class="section section--deferred" id="limits" aria-labelledby="limits-h" tabindex="-1">
+      <section class="section" id="limits" aria-labelledby="limits-h" tabindex="-1">
         <div class="wrap">
           <div class="section__head">
             <h2 id="limits-h">Límites claros</h2>
-            <p>Qué es esta versión y qué no. Se puede comprobar en el repositorio.</p>
+            <p>Lo que esta versión no hace. Puedes comprobar cada punto en el repositorio.</p>
           </div>
 
           <div class="limits-wrap"><div class="limits-layout">
             <ul class="limit-list">
-              <li><strong>Solo investigación aislada local.</strong> Las restricciones heredadas prohíben escanear, sondear o atacar servicios en línea, con o sin autorización. Úsalo en sistemas propios aislados.</li>
-              <li><strong>Sin afirmaciones de producción ni eficacia.</strong> No afirma preparación para pruebas de penetración en producción ni resultados de seguridad validados independientemente.</li>
-              <li><strong>Entornos sin verificar.</strong> No se verificaron ejecución de imagen Docker ni archivos por lotes Windows. Los casos de empaquetado no son pruebas reales de ejecución Windows.</li>
-              <li><strong>Las dependencias requieren trabajo.</strong> Las actualizaciones específicas no resuelven todos los hallazgos de auditoría. Consulta la verificación para el comando actual y las limitaciones.</li>
-              <li><strong>El adaptador se prueba con casos locales.</strong> Solo prueban el contrato local de solicitud/respuesta; la ejecución real desde agente a proveedor no está verificada independientemente. Consulta <a href="https://github.com/cskwork/scopeweaver/blob/main/docs/es/VERIFICATION.md" rel="noopener noreferrer">detalles de verificación</a>.</li>
+              <li><strong>Solo en un laboratorio aislado.</strong> No analices ni ataques sitios web, servicios en línea o sistemas en uso, aunque sean tuyos o tengas permiso. Es una <a href="https://github.com/cskwork/scopeweaver/blob/main/README.es.md#licencia-y-exenci%C3%B3n-de-responsabilidad" rel="noopener noreferrer">condición de uso</a>; el programa no la comprueba.</li>
+              <li><strong>No afirmamos que su eficacia esté demostrada.</strong> Nadie externo ha confirmado lo bien que encuentra problemas ni que sirva para entornos reales.</li>
+              <li><strong>No hemos iniciado la imagen de Docker ni el script de inicio de Windows.</strong> El programa para Windows sí pasó sus pruebas. De Docker y de <code>start.bat</code> solo revisamos el empaquetado.</li>
+              <li><strong>El control por agentes se probó en un solo equipo.</strong> La conexión con Claude Code, Codex y Pi se probó con respuestas locales de ejemplo, no con un proveedor real.</li>
+              <li><strong>Compruébalo tú.</strong> La <a href="https://github.com/cskwork/scopeweaver/blob/main/docs/es/VERIFICATION.md#summary" rel="noopener noreferrer">página de verificación</a> empieza con una lista breve de lo que se probó y lo que no.</li>
             </ul>
 
             <div class="limits-asides">
-              <div class="aside-card">
-                <span class="tagline-mark">Flujo del propietario · Anonimizado</span>
-                <h3>Orquestación observada</h3>
-                <p>
-                  Observado en el espacio del propietario: crear tareas desde chat, inspeccionar trazas y actualizar progreso en coreano. Se omiten datos identificativos y hallazgos de seguridad.
-                </p>
-                <p>
-                  Demuestra orquestación, no evaluación independiente, hallazgos validados ni preparación para producción.
-                </p>
-              </div>
 
               <div class="aside-card">
                 <h3>Procedencia y créditos</h3>
@@ -569,7 +639,7 @@
       </section>
     </main>
 
-    <footer class="site-footer section--deferred">
+    <footer class="site-footer">
       <div class="wrap">
         <div class="footer-top">
           <a class="brand" href="./" aria-label="Inicio de ScopeWeaver">
@@ -578,8 +648,8 @@
           </a>
           <nav class="footer-links" aria-label="Pie de página">
             <a href="https://github.com/cskwork/scopeweaver" rel="noopener noreferrer">GitHub</a>
-            <a href="https://github.com/cskwork/scopeweaver/releases/tag/v0.1.0" rel="noopener noreferrer">Versión v0.1.0</a>
-            <a href="https://github.com/cskwork/scopeweaver/tree/main/docs" rel="noopener noreferrer">Documentación</a>
+            <a href="https://github.com/cskwork/scopeweaver/releases/latest" rel="noopener noreferrer">Última versión</a>
+            <a href="https://github.com/cskwork/scopeweaver/tree/main/docs/es" rel="noopener noreferrer">Documentación</a>
             <a href="https://github.com/cskwork/scopeweaver/blob/main/docs/es/agent-adapter.md" rel="noopener noreferrer">Adaptador de agentes</a>
             <a href="https://github.com/cskwork/scopeweaver/blob/main/docs/es/PROVENANCE.md" rel="noopener noreferrer">Procedencia</a>
             <a href="https://github.com/cskwork/scopeweaver/blob/main/docs/es/VERIFICATION.md" rel="noopener noreferrer">Verificación</a>
@@ -598,6 +668,7 @@
     <dialog id="shot-lightbox" class="lightbox" closedby="any" aria-labelledby="lightbox-title">
       <div class="lightbox__header">
         <h1 id="lightbox-title" class="lightbox__title">Panel</h1>
+        <button type="button" class="lightbox__close lightbox__size" id="lightbox-size"></button>
         <form method="dialog">
           <button type="submit" class="lightbox__close" autofocus>Cerrar</button>
         </form>

@@ -6,12 +6,12 @@
   "use strict";
 
   const translations = {
-    en: { copy: "Copy", copied: "Copied", copyFail: "Select manually", menu: "Menu" },
-    ko: { copy: "복사", copied: "복사됨", copyFail: "직접 선택하세요", menu: "메뉴" },
-    "zh-Hans": { copy: "复制", copied: "已复制", copyFail: "请手动选择", menu: "菜单" },
-    "zh-Hant": { copy: "複製", copied: "已複製", copyFail: "請手動選取", menu: "選單" },
-    ja: { copy: "コピー", copied: "コピーしました", copyFail: "手動で選択してください", menu: "メニュー" },
-    es: { copy: "Copiar", copied: "Copiado", copyFail: "Selecciona manualmente", menu: "Menú" }
+    en: { copy: "Copy", copied: "Copied", copyFail: "Select manually", menu: "Menu", larger: "Larger", fit: "Fit to window" },
+    ko: { copy: "복사", copied: "복사됨", copyFail: "직접 선택하세요", menu: "메뉴", larger: "더 크게", fit: "화면에 맞추기" },
+    "zh-Hans": { copy: "复制", copied: "已复制", copyFail: "请手动选择", menu: "菜单", larger: "更大", fit: "适应窗口" },
+    "zh-Hant": { copy: "複製", copied: "已複製", copyFail: "請手動選取", menu: "選單", larger: "更大", fit: "符合視窗" },
+    ja: { copy: "コピー", copied: "コピーしました", copyFail: "手動で選択してください", menu: "メニュー", larger: "さらに拡大", fit: "画面に合わせる" },
+    es: { copy: "Copiar", copied: "Copiado", copyFail: "Selecciona manualmente", menu: "Menú", larger: "Más grande", fit: "Ajustar" }
   };
   const T = translations[document.documentElement.lang] || translations.en;
 
@@ -147,6 +147,16 @@
       if (event.key === "Escape" && langMenu.open) {
         langMenu.open = false;
         if (langSummary) langSummary.focus();
+      }
+    });
+    // Remember an explicit choice; assets/js/locale.js reads it on the address without a language.
+    langMenu.addEventListener("click", (event) => {
+      const link = event.target.closest("a[hreflang]");
+      if (!link) return;
+      try {
+        localStorage.setItem("scopeweaver-language", link.hreflang);
+      } catch {
+        /* Storage is blocked: the link still works. */
       }
     });
     document.addEventListener("click", (event) => {
@@ -411,6 +421,7 @@
   const lightbox = document.getElementById("shot-lightbox");
   const lightboxTitle = document.getElementById("lightbox-title");
   const lightboxImg = document.getElementById("lightbox-img");
+  const lightboxSize = document.getElementById("lightbox-size");
   const lightboxCaption = document.getElementById("lightbox-caption");
 
   let supportsDisplayTransition;
@@ -450,27 +461,37 @@
     dialog.close();
   }
 
-  if (lightbox && lightboxTitle && lightboxImg && lightboxCaption) {
+  if (lightbox && lightboxTitle && lightboxImg && lightboxCaption && lightboxSize) {
+    const setLarge = (large) => {
+      lightbox.classList.toggle("is-large", large);
+      lightboxSize.textContent = large ? T.fit : T.larger;
+    };
     document.addEventListener("click", (event) => {
-      const trigger = event.target.closest(".shot__zoom");
+      const target = event.target.closest(".shot__zoom, .shot__frame img");
+      const figure = target ? target.closest("figure") : null;
+      const trigger = figure ? figure.querySelector(".shot__zoom") : null;
       if (!trigger) return;
-      const figure = trigger.closest("figure");
-      if (!figure) return;
-
-      const source = figure.querySelector("picture source[srcset]");
       const img = figure.querySelector("img");
       const label = figure.querySelector(".shot__label");
       const caption = figure.querySelector("figcaption.demo");
       if (!img) return;
 
-      const hiResSrc = source ? source.getAttribute("srcset") : img.getAttribute("src");
-      if (hiResSrc) lightboxImg.setAttribute("src", hiResSrc);
+      // A phone opens the phone picture, already magnified; a wide window opens the
+      // double-resolution one at the full width of the window.
+      const phone = img.currentSrc === img.src;
+      lightboxImg.width = img.naturalWidth;
+      lightboxImg.height = img.naturalHeight;
+      lightboxImg.setAttribute("src", phone ? img.getAttribute("src") : trigger.dataset.full);
+      setLarge(phone);
       lightboxImg.setAttribute("alt", img.getAttribute("alt") || "");
       lightboxTitle.textContent = label ? label.textContent.trim() : img.getAttribute("alt") || "";
       lightboxCaption.textContent = caption ? caption.textContent.trim() : "";
       lightbox.removeAttribute("data-closing");
       lightbox.showModal();
+      lightbox.querySelector(".lightbox__body").scrollTo(0, 0);
     });
+    lightboxSize.addEventListener("click", () => setLarge(!lightbox.classList.contains("is-large")));
+    lightboxImg.addEventListener("click", () => setLarge(!lightbox.classList.contains("is-large")));
 
     lightbox.addEventListener("close", () => {
       lightbox.removeAttribute("data-closing");
@@ -484,7 +505,7 @@
       }
     });
 
-    const closeBtn = lightbox.querySelector(".lightbox__close");
+    const closeBtn = lightbox.querySelector("form .lightbox__close");
     if (closeBtn) {
       closeBtn.addEventListener("click", (event) => {
         if (!supportsTopLayerExit()) {

@@ -2,6 +2,16 @@
 
 English · [한국어](ko/VERIFICATION.md) · [简体中文](zh-Hans/VERIFICATION.md) · [繁體中文](zh-Hant/VERIFICATION.md) · [日本語](ja/VERIFICATION.md) · [Español](es/VERIFICATION.md)
 
+<a id="summary"></a>
+
+## Summary
+
+- **Tested.** The server has automated tests that run on a real PostgreSQL database. The console and the coding-agent adapter have their own automated tests. The Windows program passed its own test run. A task worker was run with a model on the same computer (Ollama).
+- **Not tested.** The Docker image and the Windows `start.bat` script were not started. No paid model provider was called, and nothing was scanned outside the test computers. Control from Claude Code, Codex and Pi was tested with sample responses, not with a live provider.
+- **Not claimed.** Nobody independent has measured how well it finds problems, or whether it is ready for live use.
+
+The dated sections below are the detailed records, newest first.
+
 ## Current-dev PR #40 reconstruction — 2026-10-25
 
 Only the four intended commits from `aebea3e..9b04754` were first rebuilt on `f354c920`; divergent branch history was not replayed. The candidate was then rebased onto `7af06f1`, preserving its six-language integration. Current integration requires exactly **1,987** production keys with raw English, Korean, Simplified Chinese, Traditional Chinese, Japanese and Spanish translations. Existing OpenCode environment-key isolation, session-header precedence and User-Agent defaults are retained.

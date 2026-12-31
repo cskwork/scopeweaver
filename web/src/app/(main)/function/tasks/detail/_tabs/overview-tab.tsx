@@ -1,8 +1,4 @@
 "use client";
-import { getIntlLocale } from "@/i18n/runtime";
-
-import { translate as swt } from "@/i18n/runtime";
-import { useI18n } from "@/i18n";
 import * as React from "react";
 
 import {
@@ -30,6 +26,8 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Progress } from "@/components/ui/progress";
 import { Switch } from "@/components/ui/switch";
+import { useI18n } from "@/i18n";
+import { getIntlLocale, translate as swt } from "@/i18n/runtime";
 import { api } from "@/lib/api";
 import type {
   AssetInterceptKind,
@@ -62,24 +60,39 @@ function scopeValue(row: TaskScopeRow): string {
   if (row.value) return row.value;
   if (row.domain) return row.domain;
   if (row.net) return row.net;
-  if (row.company_id) return row.company_name?.trim() ? row.company_name : swt("interface.m0597", { p0: row.company_id });
+  if (row.company_id)
+    return row.company_name?.trim() ? row.company_name : swt("interface.m0597", { p0: row.company_id });
   return "—";
 }
 
 const SCOPE_KIND_LABELS: Record<TaskScopeRow["kind"], string> = {
-  get company() { return swt("interface.m0568"); },
-  get root_domain() { return swt("interface.m0142"); },
-  get subdomain() { return swt("interface.m0143"); },
+  get company() {
+    return swt("interface.m0568");
+  },
+  get root_domain() {
+    return swt("interface.m0142");
+  },
+  get subdomain() {
+    return swt("interface.m0143");
+  },
   ip: "IP",
-  get cidr() { return swt("interface.m0598"); },
+  get cidr() {
+    return swt("interface.m0598");
+  },
   icp: "ICP",
-  get keyword() { return swt("interface.m0599"); },
+  get keyword() {
+    return swt("interface.m0599");
+  },
 };
 
 const SCOPE_SOURCE_LABELS: Record<TaskScopeRow["source"], string> = {
-  get auto() { return swt("interface.m0600"); },
+  get auto() {
+    return swt("interface.m0600");
+  },
   agent: "Agent",
-  get manual() { return swt("interface.m0601"); },
+  get manual() {
+    return swt("interface.m0601");
+  },
 };
 
 function StatCard({
@@ -446,8 +459,9 @@ export function OverviewTab({ taskId }: { taskId: string }) {
       {/* Keep original task description/objectives at the top for easy reference. */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <TargetIcon className="size-4 text-primary" /> {swt("interface.m0604")}</CardTitle>
+          <CardTitle className="flex flex-wrap items-center gap-2 text-base">
+            <TargetIcon className="size-4 text-primary" /> {swt("interface.m0604")}
+          </CardTitle>
         </CardHeader>
         <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
@@ -463,9 +477,11 @@ export function OverviewTab({ taskId }: { taskId: string }) {
       {/* Manage task objectives. Additions/edits notify the planner and reactivate the task; deletion only notifies. Objectives are final verifiable outcomes, not attack steps or reconnaissance actions. */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <ListChecksIcon className="size-4 text-primary" /> {swt("interface.m0606")}<span className="text-muted-foreground text-xs font-normal">
-              {swt("interface.m0607")}{" "}{goals.length} {swt("interface.m0608")}</span>
+          <CardTitle className="flex flex-wrap items-center gap-2 text-base">
+            <ListChecksIcon className="size-4 text-primary" /> {swt("interface.m0606")}
+            <span className="text-muted-foreground text-xs font-normal">
+              {swt("interface.m0607")} {goals.length} {swt("interface.m0608")}
+            </span>
           </CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
@@ -492,7 +508,8 @@ export function OverviewTab({ taskId }: { taskId: string }) {
               disabled={goalBusy}
             />
             <Button size="sm" variant="outline" disabled={goalBusy || !goalText.trim()} onClick={() => void addGoal()}>
-              <PlusIcon className="size-3.5" /> {swt("interface.m0611")}</Button>
+              <PlusIcon className="size-3.5" /> {swt("interface.m0611")}
+            </Button>
             {goalErr && <span className="text-xs text-red-500">{goalErr}</span>}
           </div>
           {/* Objective list. */}
@@ -581,9 +598,11 @@ export function OverviewTab({ taskId }: { taskId: string }) {
       {/* Manage allow/deny constraints. The next planning round injects them into planner/worker prompts according to System settings. Changes do not interrupt active work and are read on the next round. */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <ShieldAlertIcon className="size-4 text-amber-500" /> {swt("interface.m0613")}<span className="text-muted-foreground text-xs font-normal">
-              {swt("interface.m0614")}{" "}{constraints.length} {swt("interface.m0615")}</span>
+          <CardTitle className="flex flex-wrap items-center gap-2 text-base">
+            <ShieldAlertIcon className="size-4 text-amber-500" /> {swt("interface.m0613")}
+            <span className="text-muted-foreground text-xs font-normal">
+              {swt("interface.m0614")} {constraints.length} {swt("interface.m0615")}
+            </span>
           </CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
@@ -613,7 +632,8 @@ export function OverviewTab({ taskId }: { taskId: string }) {
               disabled={conBusy || !conText.trim()}
               onClick={() => void addConstraint()}
             >
-              <PlusIcon className="size-3.5" /> {swt("interface.m0611")}</Button>
+              <PlusIcon className="size-3.5" /> {swt("interface.m0611")}
+            </Button>
             {conErr && <span className="text-xs text-red-500">{conErr}</span>}
           </div>
           {/* Constraint list. */}
@@ -695,8 +715,7 @@ export function OverviewTab({ taskId }: { taskId: string }) {
               )}
             </div>
           ) : (
-            <p className="text-muted-foreground text-sm">
-              {swt("interface.m0619")}</p>
+            <p className="text-muted-foreground text-sm">{swt("interface.m0619")}</p>
           )}
         </CardContent>
       </Card>
@@ -704,8 +723,9 @@ export function OverviewTab({ taskId }: { taskId: string }) {
       {coverage && coverage.enabled && coverage.scope_rows > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <TargetIcon className="size-4 text-emerald-500" /> {swt("interface.m0620")}<span className="text-muted-foreground text-xs font-normal">{swt("interface.m0621")}</span>
+            <CardTitle className="flex flex-wrap items-center gap-2 text-base">
+              <TargetIcon className="size-4 text-emerald-500" /> {swt("interface.m0620")}
+              <span className="text-muted-foreground text-xs font-normal">{swt("interface.m0621")}</span>
             </CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
@@ -714,7 +734,7 @@ export function OverviewTab({ taskId }: { taskId: string }) {
                 {coverage.pct != null ? Math.round(coverage.pct * 100) + "%" : "—"}
               </span>
               <span className="text-muted-foreground text-sm">
-                {swt("interface.m0622")}{" "}{coverage.tested} {swt("interface.m0623")}{" "}{coverage.denominator}
+                {swt("interface.m0622")} {coverage.tested} {swt("interface.m0623")} {coverage.denominator}
               </span>
             </div>
             {coverage.pct != null && <Progress value={Math.round(coverage.pct * 100)} />}
@@ -736,9 +756,11 @@ export function OverviewTab({ taskId }: { taskId: string }) {
       {/* LLM tokens grouped by model from llm_records, requiring LLM recording. */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <CoinsIcon className="size-4 text-amber-500" /> {swt("interface.m0624")}<span className="text-muted-foreground text-xs font-normal">
-              {swt("interface.m0625")}{" "}{tokenTotals.calls > 0 ? swt("interface.m0626", { p0: tokenTotals.calls }) : ""}）
+          <CardTitle className="flex flex-wrap items-center gap-2 text-base">
+            <CoinsIcon className="size-4 text-amber-500" /> {swt("interface.m0624")}
+            <span className="text-muted-foreground text-xs font-normal">
+              {swt("interface.m0625")} {tokenTotals.calls > 0 ? swt("interface.m0626", { p0: tokenTotals.calls }) : ""}
+              ）
             </span>
           </CardTitle>
         </CardHeader>
@@ -793,7 +815,9 @@ export function OverviewTab({ taskId }: { taskId: string }) {
                         <td className="py-1.5 pr-3 text-right tabular-nums">{m.calls}</td>
                         <td className="py-1.5 pr-3 text-right tabular-nums">{fmtTokens(m.input_tokens)}</td>
                         <td className="py-1.5 pr-3 text-right tabular-nums">{fmtTokens(m.output_tokens)}</td>
-                        <td className="text-muted-foreground py-1.5 pr-3 text-right tabular-nums">{fmtTokens(m.reasoning_tokens ?? 0)}</td>
+                        <td className="text-muted-foreground py-1.5 pr-3 text-right tabular-nums">
+                          {fmtTokens(m.reasoning_tokens ?? 0)}
+                        </td>
                         <td className="py-1.5 pr-3 text-right tabular-nums">{fmtTokens(m.cache_read_tokens)}</td>
                         <td className="py-1.5 text-right tabular-nums text-emerald-500">
                           {cacheHitRate(m.cache_read_tokens, m.input_tokens)}
@@ -812,9 +836,11 @@ export function OverviewTab({ taskId }: { taskId: string }) {
       {/* Test scope defines the coverage denominator and asset-query filter; supports manual additions/deletions. */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <ShieldCheckIcon className="size-4 text-emerald-500" /> {swt("interface.m0631")}<span className="text-muted-foreground text-xs font-normal">
-              {swt("interface.m0632")}{" "}{scope.length} {swt("interface.m0416")}</span>
+          <CardTitle className="flex flex-wrap items-center gap-2 text-base">
+            <ShieldCheckIcon className="size-4 text-emerald-500" /> {swt("interface.m0631")}
+            <span className="text-muted-foreground text-xs font-normal">
+              {swt("interface.m0632")} {scope.length} {swt("interface.m0416")}
+            </span>
           </CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
@@ -859,7 +885,8 @@ export function OverviewTab({ taskId }: { taskId: string }) {
               disabled={scopeBusy || !scopeValueInput.trim()}
               onClick={() => void addScope()}
             >
-              <PlusIcon className="size-3.5" /> {swt("interface.m0611")}</Button>
+              <PlusIcon className="size-3.5" /> {swt("interface.m0611")}
+            </Button>
             {scopeErr && <span className="text-xs text-red-500">{scopeErr}</span>}
           </div>
           {/* Scope list. */}
@@ -895,8 +922,9 @@ export function OverviewTab({ taskId }: { taskId: string }) {
       {/* Heartbeat */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <ActivityIcon className="size-4 text-blue-500" /> {swt("interface.m0640")}</CardTitle>
+          <CardTitle className="flex flex-wrap items-center gap-2 text-base">
+            <ActivityIcon className="size-4 text-blue-500" /> {swt("interface.m0640")}
+          </CardTitle>
         </CardHeader>
         <CardContent className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           <div>
@@ -921,7 +949,7 @@ export function OverviewTab({ taskId }: { taskId: string }) {
           </div>
           <div>
             <div className="text-xs text-muted-foreground">
-              {swt("interface.m0523")}{" "}{task?.goals_met ?? 0}/{task?.goals_total ?? 0}
+              {swt("interface.m0523")} {task?.goals_met ?? 0}/{task?.goals_total ?? 0}
             </div>
             <Progress value={goalsPct} className="mt-2" />
           </div>
@@ -942,7 +970,8 @@ export function OverviewTab({ taskId }: { taskId: string }) {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-sm">
-              <TargetIcon className="size-4" /> {swt("interface.m0644")}</CardTitle>
+              <TargetIcon className="size-4" /> {swt("interface.m0644")}
+            </CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-2">
             {running.slice(0, 6).map((i) => (
@@ -958,7 +987,8 @@ export function OverviewTab({ taskId }: { taskId: string }) {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-sm">
-              <AlertTriangleIcon className="size-4 text-amber-500" /> {swt("interface.m0646")}</CardTitle>
+              <AlertTriangleIcon className="size-4 text-amber-500" /> {swt("interface.m0646")}
+            </CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-2 gap-3 text-sm">
             <div>
@@ -983,7 +1013,8 @@ export function OverviewTab({ taskId }: { taskId: string }) {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-sm">
-              <BugIcon className="size-4 text-red-500" /> {swt("interface.m0651")}</CardTitle>
+              <BugIcon className="size-4 text-red-500" /> {swt("interface.m0651")}
+            </CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-2">
             {taskFindings.slice(0, 6).map((f) => (
@@ -1002,11 +1033,15 @@ export function OverviewTab({ taskId }: { taskId: string }) {
         <Card className="border-red-500/30">
           <CardHeader className="flex-row items-center justify-between gap-2 space-y-0">
             <CardTitle className="flex items-center gap-2 text-sm">
-              <AlertTriangleIcon className="size-4 text-red-500" /> {swt("interface.m0652")}<span className="text-xs font-normal text-muted-foreground">{swt("interface.m0653")}{" "}{blocked.length} {swt("interface.m0654")}</span>
+              <AlertTriangleIcon className="size-4 text-red-500" /> {swt("interface.m0652")}
+              <span className="text-xs font-normal text-muted-foreground">
+                {swt("interface.m0653")} {blocked.length} {swt("interface.m0654")}
+              </span>
             </CardTitle>
             <Button size="sm" variant="outline" disabled={rerunning.has("__all__")} onClick={() => void rerunAll()}>
               <RefreshCwIcon className={`size-3.5 ${rerunning.has("__all__") ? "animate-spin" : ""}`} />
-              {swt("interface.m0655")}</Button>
+              {swt("interface.m0655")}
+            </Button>
           </CardHeader>
           <CardContent className="flex flex-col gap-2">
             {blocked.slice(0, 20).map((i) => (
@@ -1021,12 +1056,14 @@ export function OverviewTab({ taskId }: { taskId: string }) {
                   onClick={() => void rerunOne(i.id)}
                 >
                   <RefreshCwIcon className={`size-3 ${rerunning.has(i.id) ? "animate-spin" : ""}`} />
-                  {swt("interface.m0656")}</Button>
+                  {swt("interface.m0656")}
+                </Button>
               </div>
             ))}
             {blocked.length > 20 && (
               <p className="text-xs text-muted-foreground">
-                {swt("interface.m0657")}{" "}{blocked.length - 20} {swt("interface.m0658")}</p>
+                {swt("interface.m0657")} {blocked.length - 20} {swt("interface.m0658")}
+              </p>
             )}
           </CardContent>
         </Card>
@@ -1034,22 +1071,79 @@ export function OverviewTab({ taskId }: { taskId: string }) {
 
       {/* Stat cards */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-        <StatCard label={swt("interface.m0659")} value={open.length} icon={ShieldCheckIcon} sub={swt("interface.m0660")} />
-        <StatCard label={swt("interface.m0153")} value={taskFindings.length} icon={BugIcon} sub={swt("interface.m0661")} />
-        <StatCard label={swt("interface.m0662")} value={intents.length} icon={AlertTriangleIcon} sub={swt("interface.m0663")} />
+        <StatCard
+          label={swt("interface.m0659")}
+          value={open.length}
+          icon={ShieldCheckIcon}
+          sub={swt("interface.m0660")}
+        />
+        <StatCard
+          label={swt("interface.m0153")}
+          value={taskFindings.length}
+          icon={BugIcon}
+          sub={swt("interface.m0661")}
+        />
+        <StatCard
+          label={swt("interface.m0662")}
+          value={intents.length}
+          icon={AlertTriangleIcon}
+          sub={swt("interface.m0663")}
+        />
       </div>
     </div>
   );
 }
 
 const TASK_RULE_KIND_OPTIONS: { value: AssetInterceptKind; label: string; placeholder: string }[] = [
-  { value: "exact_domain", get label() { return swt("interface.m0664"); }, placeholder: "example.gov.cn" },
-  { value: "exact_ip", get label() { return swt("interface.m0665"); }, placeholder: "203.0.113.10" },
-  { value: "exact_url", get label() { return swt("interface.m0666"); }, placeholder: "https://example.com/login" },
-  { value: "fuzzy_domain", get label() { return swt("interface.m0667"); }, placeholder: ".gov.cn" },
-  { value: "fuzzy_ip", get label() { return swt("interface.m0668"); }, placeholder: "203.0.113." },
-  { value: "fuzzy_url", get label() { return swt("interface.m0669"); }, placeholder: "/admin" },
-  { value: "cidr", get label() { return swt("interface.m0670"); }, placeholder: "192.168.0.0/16" },
+  {
+    value: "exact_domain",
+    get label() {
+      return swt("interface.m0664");
+    },
+    placeholder: "example.gov.cn",
+  },
+  {
+    value: "exact_ip",
+    get label() {
+      return swt("interface.m0665");
+    },
+    placeholder: "203.0.113.10",
+  },
+  {
+    value: "exact_url",
+    get label() {
+      return swt("interface.m0666");
+    },
+    placeholder: "https://example.com/login",
+  },
+  {
+    value: "fuzzy_domain",
+    get label() {
+      return swt("interface.m0667");
+    },
+    placeholder: ".gov.cn",
+  },
+  {
+    value: "fuzzy_ip",
+    get label() {
+      return swt("interface.m0668");
+    },
+    placeholder: "203.0.113.",
+  },
+  {
+    value: "fuzzy_url",
+    get label() {
+      return swt("interface.m0669");
+    },
+    placeholder: "/admin",
+  },
+  {
+    value: "cidr",
+    get label() {
+      return swt("interface.m0670");
+    },
+    placeholder: "192.168.0.0/16",
+  },
 ];
 
 const TASK_RULE_KIND_LABEL: Record<AssetInterceptKind, string> = Object.fromEntries(
@@ -1162,9 +1256,11 @@ function TaskInterceptRulesCard({ taskId }: { taskId: string }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <ShieldCheckIcon className="size-4 text-sky-500" /> {swt("interface.m0671")}<span className="text-muted-foreground text-xs font-normal">
-            {swt("interface.m0672")}{" "}{rules.length} {swt("interface.m0416")}</span>
+        <CardTitle className="flex flex-wrap items-center gap-2 text-base">
+          <ShieldCheckIcon className="size-4 text-sky-500" /> {swt("interface.m0671")}
+          <span className="text-muted-foreground text-xs font-normal">
+            {swt("interface.m0672")} {rules.length} {swt("interface.m0416")}
+          </span>
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
@@ -1202,7 +1298,8 @@ function TaskInterceptRulesCard({ taskId }: { taskId: string }) {
             disabled={busy}
           />
           <Button size="sm" variant="outline" disabled={busy || !newPattern.trim()} onClick={() => void add()}>
-            <PlusIcon className="size-3.5" /> {swt("interface.m0611")}</Button>
+            <PlusIcon className="size-3.5" /> {swt("interface.m0611")}
+          </Button>
           {err && <span className="text-xs text-red-500">{err}</span>}
         </div>
         {/* Rule list. */}
@@ -1307,8 +1404,7 @@ function TaskInterceptRulesCard({ taskId }: { taskId: string }) {
             )}
           </div>
         ) : (
-          <p className="text-muted-foreground text-sm">
-            {swt("interface.m0675")}</p>
+          <p className="text-muted-foreground text-sm">{swt("interface.m0675")}</p>
         )}
       </CardContent>
     </Card>

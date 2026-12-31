@@ -1,8 +1,4 @@
 "use client";
-import { getIntlLocale } from "@/i18n/runtime";
-
-import { translate as swt } from "@/i18n/runtime";
-import { useI18n } from "@/i18n";
 import * as React from "react";
 
 import Link from "next/link";
@@ -41,7 +37,9 @@ import {
   SlidersHorizontalIcon,
   StarIcon,
   TagsIcon,
+  TargetIcon,
   Trash2Icon,
+  TriangleAlertIcon,
   Undo2Icon,
   XIcon,
 } from "lucide-react";
@@ -52,6 +50,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { TablePagination } from "@/components/table-pagination";
 import { TaskLLMProfileChain } from "@/components/task-llm-profile-chain";
 import { TaskTemplateControls } from "@/components/task-template-controls";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -89,7 +88,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import {
   Field,
   FieldContent,
@@ -115,15 +114,19 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useI18n } from "@/i18n";
+import { getIntlLocale, translate as swt } from "@/i18n/runtime";
 import { api } from "@/lib/api";
 import { getLocalStorageValue, setLocalStorageValue } from "@/lib/local-storage.client";
 import { type SortDirection, useStoredSortPreference } from "@/lib/sort-preference";
+import { taskSubtitle, taskTitle } from "@/lib/task-title";
 import type {
   AssetInterceptRuleInput,
   ChatAttachment,
@@ -166,6 +169,7 @@ function appendUploads(desc: string, atts: ChatAttachment[]): string {
 // worker), so pull the list; 10 seconds is sufficient for status, progress, and token changes.
 const POLL_MS = 10_000;
 const MAX_SOURCE_TASKS = 8;
+const SERVER_UNREACHABLE = "app.serverUnreachable";
 
 // fmtTokens renders a compact token count (1234 → 1.2k, 2_000_000 → 2M).
 function fmtTokens(n: number): string {
@@ -232,13 +236,48 @@ function fmtDateTime(unix?: number): string {
 }
 
 const STATUS_OPTIONS: { value: TaskStatus; label: string }[] = [
-  { value: "created", get label() { return swt("interface.m0826"); } },
-  { value: "queued", get label() { return swt("interface.m0827"); } },
-  { value: "running", get label() { return swt("interface.m0096"); } },
-  { value: "paused", get label() { return swt("interface.m0564"); } },
-  { value: "done", get label() { return swt("interface.m0809"); } },
-  { value: "failed", get label() { return swt("interface.m0294"); } },
-  { value: "timeout", get label() { return swt("interface.m0828"); } },
+  {
+    value: "created",
+    get label() {
+      return swt("interface.m0826");
+    },
+  },
+  {
+    value: "queued",
+    get label() {
+      return swt("interface.m0827");
+    },
+  },
+  {
+    value: "running",
+    get label() {
+      return swt("interface.m0096");
+    },
+  },
+  {
+    value: "paused",
+    get label() {
+      return swt("interface.m0564");
+    },
+  },
+  {
+    value: "done",
+    get label() {
+      return swt("interface.m0809");
+    },
+  },
+  {
+    value: "failed",
+    get label() {
+      return swt("interface.m0294");
+    },
+  },
+  {
+    value: "timeout",
+    get label() {
+      return swt("interface.m0828");
+    },
+  },
 ];
 
 // Select rejects empty values. Use this shared uncategorized sentinel in filters, creation, and bulk move,
@@ -307,9 +346,12 @@ function compareTasks(left: Task, right: Task, field: TaskSortField, direction: 
 
 export default function TasksPage() {
   "use no memo";
-  const { t: swt, locale: swLocale } = useI18n();
+  const { t: swt } = useI18n();
 
   const [activeTab, setActiveTab] = React.useState("current");
+  const [loaded, setLoaded] = React.useState(false);
+  const [loadError, setLoadError] = React.useState("");
+  const [createOpen, setCreateOpen] = React.useState(false);
   const [tasks, setTasks] = React.useState<Task[]>([]);
   const [categories, setCategories] = React.useState<TaskCategory[]>([]);
   const [categoriesLoaded, setCategoriesLoaded] = React.useState(false);
@@ -379,12 +421,12 @@ export default function TasksPage() {
         t.id.toLowerCase().includes(q)
       );
     });
-  }, [swLocale, tasks, query, statusFilter, categoryFilter]);
+  }, [tasks, query, statusFilter, categoryFilter]);
 
   const sortNowSec = sortField === "duration" ? nowSec : 0;
   const ordered = React.useMemo(() => {
     return [...filtered].sort((left, right) => compareTasks(left, right, sortField, sortDirection, sortNowSec));
-  }, [swLocale, filtered, sortDirection, sortField, sortNowSec]);
+  }, [filtered, sortDirection, sortField, sortNowSec]);
 
   const sortTasksBy = React.useCallback(
     (field: TaskSortField) => {
@@ -404,7 +446,7 @@ export default function TasksPage() {
 
   const paginated = React.useMemo(
     () => ordered.slice((page - 1) * pageSize, page * pageSize),
-    [swLocale, ordered, page, pageSize],
+    [ordered, page, pageSize],
   );
 
   // Selections survive pagination/filtering and shrink only when tasks actually disappear.
@@ -428,10 +470,10 @@ export default function TasksPage() {
     });
   }, []);
 
-  const pageIds = React.useMemo(() => paginated.map((t) => t.id), [swLocale, paginated]);
+  const pageIds = React.useMemo(() => paginated.map((t) => t.id), [paginated]);
   const pageSelectedCount = React.useMemo(
     () => pageIds.filter((id) => selectedIds.has(id)).length,
-    [swLocale, pageIds, selectedIds],
+    [pageIds, selectedIds],
   );
   let headerChecked: boolean | "indeterminate" = false;
   if (pageIds.length > 0 && pageSelectedCount === pageIds.length) {
@@ -463,14 +505,19 @@ export default function TasksPage() {
     api
       .tasks()
       .then((r) => {
+        setLoaded(true);
+        setLoadError("");
         const next = r.tasks.map((t) => (t.id === r.active ? { ...t, active: true } : t));
         const sig = JSON.stringify(next);
         if (sig === lastRef.current) return;
         lastRef.current = sig;
         setTasks(next);
       })
-      .catch(() => {
-        // Polling is best-effort; the next interval retries automatically.
+      .catch((error: Error) => {
+        // The next interval retries. Say so: an unreachable server is not an empty list.
+        // fetch rejects with a TypeError whose text is the browser's own, not a server message.
+        // Keep the message key and translate it on render, so a language switch neither refetches nor leaves old text.
+        setLoadError(error instanceof TypeError || !error.message ? SERVER_UNREACHABLE : error.message);
       });
   }, []);
 
@@ -484,6 +531,14 @@ export default function TasksPage() {
       .catch(() => {
         // Category management remains retryable without blocking the task list.
       });
+  }, []);
+
+  // The setup guide links here with ?new=1 to start a task. Drop the parameter so a
+  // reload or a shared link does not open the form again.
+  React.useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("new") !== "1") return;
+    setCreateOpen(true);
+    window.history.replaceState(null, "", window.location.pathname);
   }, []);
 
   React.useEffect(() => {
@@ -521,7 +576,7 @@ export default function TasksPage() {
 
   // Tick every second only while tasks run; otherwise runtime is static and ticks would needlessly
   // rerender the whole table.
-  const hasRunning = React.useMemo(() => tasks.some((t) => t.status === "running"), [swLocale, tasks]);
+  const hasRunning = React.useMemo(() => tasks.some((t) => t.status === "running"), [tasks]);
 
   // Tick each second so running-task duration updates live.
   React.useEffect(() => {
@@ -546,7 +601,7 @@ export default function TasksPage() {
         throw e;
       }
     },
-    [swLocale, load],
+    [swt, load],
   );
 
   // controlTask handles inline pause/resume; bulk uses controlTasksBatch, avoiding selection for single-row actions.
@@ -557,17 +612,24 @@ export default function TasksPage() {
       try {
         const result = await api.controlTask(id, action);
         toast.success(
-          action === "pause" ? swt("interface.m0830", { p0: id }) : swt("interface.m0831", { p0: id, p1: result.queued ? swt("interface.m0832") : "" }),
+          action === "pause"
+            ? swt("interface.m0830", { p0: id })
+            : swt("interface.m0831", { p0: id, p1: result.queued ? swt("interface.m0832") : "" }),
         );
       } catch (e) {
-        toast.error(swt("interface.m0116", { p0: action === "pause" ? swt("interface.m0151") : swt("interface.m0833"), p1: (e as Error).message }));
+        toast.error(
+          swt("interface.m0116", {
+            p0: action === "pause" ? swt("interface.m0151") : swt("interface.m0833"),
+            p1: (e as Error).message,
+          }),
+        );
       } finally {
         // Refresh on success or failure; failures often mean state changed and controls need reconciliation.
         lastRef.current = "";
         load();
       }
     },
-    [swLocale, load],
+    [swt, load],
   );
 
   const renameTask = React.useCallback(
@@ -582,7 +644,7 @@ export default function TasksPage() {
         throw error;
       }
     },
-    [swLocale, load],
+    [swt, load],
   );
 
   const toggleTaskPinned = React.useCallback(
@@ -594,11 +656,16 @@ export default function TasksPage() {
         lastRef.current = "";
         load();
       } catch (error) {
-        toast.error(swt("interface.m0116", { p0: pinned ? swt("interface.m0099") : swt("interface.m0100"), p1: (error as Error).message }));
+        toast.error(
+          swt("interface.m0116", {
+            p0: pinned ? swt("interface.m0099") : swt("interface.m0100"),
+            p1: (error as Error).message,
+          }),
+        );
         throw error;
       }
     },
-    [swLocale, load],
+    [swt, load],
   );
 
   const queueTaskArchive = React.useCallback(
@@ -614,7 +681,7 @@ export default function TasksPage() {
         throw error;
       }
     },
-    [swLocale, load],
+    [swt, load],
   );
 
   // deleteTasks processes selected tasks individually because no bulk endpoint exists and each deletion
@@ -657,7 +724,8 @@ export default function TasksPage() {
           return next;
         });
         const details = deleteDetails(total);
-        const summary = swt("interface.m0839", { p0: deleted.length }) + (details.length > 0 ? `（${details.join("，")}）` : "");
+        const summary =
+          swt("interface.m0839", { p0: deleted.length }) + (details.length > 0 ? `（${details.join("，")}）` : "");
         if (warnings.length > 0) {
           toast.warning(swt("interface.m0829", { p0: summary, p1: warnings.join("；") }));
         } else {
@@ -669,25 +737,27 @@ export default function TasksPage() {
           .slice(0, 3)
           .map((f) => `#${f.id}（${f.message}）`)
           .join("；");
-        toast.error(swt("interface.m0840", { p0: failed.length, p1: head, p2: failed.length > 3 ? swt("interface.m0114") : "" }));
+        toast.error(
+          swt("interface.m0840", { p0: failed.length, p1: head, p2: failed.length > 3 ? swt("interface.m0114") : "" }),
+        );
       }
       load();
     },
-    [swLocale, load],
+    [swt, load],
   );
 
-  const selectedTasks = React.useMemo(() => tasks.filter((task) => selectedIds.has(task.id)), [swLocale, tasks, selectedIds]);
+  const selectedTasks = React.useMemo(() => tasks.filter((task) => selectedIds.has(task.id)), [tasks, selectedIds]);
   const pausableTaskIDs = React.useMemo(
     () => selectedTasks.filter((task) => taskControlAction(task.status) === "pause").map((task) => task.id),
-    [swLocale, selectedTasks],
+    [selectedTasks],
   );
   const resumableTaskIDs = React.useMemo(
     () => selectedTasks.filter((task) => taskControlAction(task.status) === "resume").map((task) => task.id),
-    [swLocale, selectedTasks],
+    [selectedTasks],
   );
   const archivableTaskIDs = React.useMemo(
     () => selectedTasks.filter((task) => ARCHIVABLE_STATUSES.has(task.status) && !task.queued).map((task) => task.id),
-    [swLocale, selectedTasks],
+    [selectedTasks],
   );
 
   const archiveSelectedTasks = React.useCallback(async () => {
@@ -698,17 +768,20 @@ export default function TasksPage() {
     if (succeeded.length > 0) toast.success(swt("interface.m0841", { p0: succeeded.length }));
     if (failed.length > 0) {
       toast.error(
-        swt("interface.m0842", { p0: failed.length, p1: failed
-          .slice(0, 3)
-          .map((item) => `#${item.id}（${item.error || swt("interface.m0843")}）`)
-          .join("；") }),
+        swt("interface.m0842", {
+          p0: failed.length,
+          p1: failed
+            .slice(0, 3)
+            .map((item) => `#${item.id}（${item.error || swt("interface.m0843")}）`)
+            .join("；"),
+        }),
       );
     }
     setSelectedIds(new Set());
     setActiveTab("archived");
     lastRef.current = "";
     load();
-  }, [swLocale, archivableTaskIDs, load]);
+  }, [swt, archivableTaskIDs, load]);
 
   const controlSelectedTasks = React.useCallback(
     async (action: "pause" | "resume", ids: string[]) => {
@@ -726,7 +799,10 @@ export default function TasksPage() {
           toast.success(
             action === "pause"
               ? swt("interface.m0845", { p0: succeeded.length })
-              : swt("interface.m0846", { p0: succeeded.length, p1: succeeded.some((item) => item.queued) ? swt("interface.m0847") : "" }),
+              : swt("interface.m0846", {
+                  p0: succeeded.length,
+                  p1: succeeded.some((item) => item.queued) ? swt("interface.m0847") : "",
+                }),
           );
         }
         if (failed.length > 0) {
@@ -734,17 +810,28 @@ export default function TasksPage() {
             .slice(0, 3)
             .map((item) => `#${item.id}（${item.error || swt("interface.m0843")}）`)
             .join("；");
-          toast.error(swt("interface.m0848", { p0: failed.length, p1: details, p2: failed.length > 3 ? swt("interface.m0114") : "" }));
+          toast.error(
+            swt("interface.m0848", {
+              p0: failed.length,
+              p1: details,
+              p2: failed.length > 3 ? swt("interface.m0114") : "",
+            }),
+          );
         }
         lastRef.current = "";
         load();
       } catch (error) {
-        toast.error(swt("interface.m0116", { p0: action === "pause" ? swt("interface.m0849") : swt("interface.m0850"), p1: (error as Error).message }));
+        toast.error(
+          swt("interface.m0116", {
+            p0: action === "pause" ? swt("interface.m0849") : swt("interface.m0850"),
+            p1: (error as Error).message,
+          }),
+        );
       } finally {
         setBatchControlling(null);
       }
     },
-    [swLocale, batchControlling, load],
+    [swt, batchControlling, load],
   );
 
   // Category updates are transactional, so failures can only be tasks deleted after selection.
@@ -771,7 +858,13 @@ export default function TasksPage() {
             .slice(0, 3)
             .map((item) => `#${item.id}（${item.error || swt("interface.m0853")}）`)
             .join("；");
-          toast.error(swt("interface.m0854", { p0: failed.length, p1: details, p2: failed.length > 3 ? swt("interface.m0114") : "" }));
+          toast.error(
+            swt("interface.m0854", {
+              p0: failed.length,
+              p1: details,
+              p2: failed.length > 3 ? swt("interface.m0114") : "",
+            }),
+          );
         }
         refreshCategoriesAndTasks();
       } catch (error) {
@@ -780,22 +873,49 @@ export default function TasksPage() {
         setMovingCategory(false);
       }
     },
-    [swLocale, movingCategory, refreshCategoriesAndTasks, selectedIds],
+    [swt, movingCategory, refreshCategoriesAndTasks, selectedIds],
   );
 
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab} className="gap-4">
-      <TabsList className="mx-4 lg:mx-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <h1 className="font-semibold text-xl tracking-tight">{swt("interface.m0190")}</h1>
+          <p className="text-muted-foreground text-sm">{swt("app.tasksHelp")}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <ConcurrencySettingsDialog />
+          <CategoryManagementSheet
+            categories={categories}
+            tasks={tasks}
+            onChanged={refreshCategoriesAndTasks}
+            onTaskMoved={applyTaskCategoryMove}
+          />
+          <CreateTaskSheet
+            open={createOpen}
+            onOpenChange={setCreateOpen}
+            tasks={tasks}
+            categories={categories}
+            onCreated={() => {
+              setActiveTab("current");
+              refreshCategoriesAndTasks();
+            }}
+            onCategoriesChanged={refreshCategoriesAndTasks}
+          />
+        </div>
+      </div>
+      <TabsList>
         <TabsTrigger value="current">{swt("interface.m0856")}</TabsTrigger>
         <TabsTrigger value="archived">{swt("interface.m0857")}</TabsTrigger>
       </TabsList>
       <TabsContent value="current">
         <Card>
-          <CardContent className="flex flex-col gap-4 px-0 pt-6">
+          <CardContent className="flex flex-col gap-4 px-0">
             <div className="flex flex-wrap items-center gap-2 px-4 lg:px-6">
               <div className="relative w-full sm:max-w-xs">
                 <SearchIcon className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
                 <Input
+                  aria-label={swt("interface.m0858")}
                   placeholder={swt("interface.m0858")}
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
@@ -843,13 +963,19 @@ export default function TasksPage() {
                   </SelectGroup>
                 </SelectContent>
               </Select>
+              {/* The sortable column headers are hidden on narrow screens. */}
+              <TaskSortSelect field={sortField} direction={sortDirection} onSort={sortTasksBy} className="md:hidden" />
               <span className="text-muted-foreground text-xs tabular-nums">
-                {filtered.length}/{tasks.length} {swt("interface.m0328")}</span>
+                {loaded ? `${filtered.length}/${tasks.length} ${swt("interface.m0328")}` : null}
+              </span>
               {selectedIds.size > 0 && (
                 <>
-                  <span className="text-xs tabular-nums">{swt("interface.m0398")}{" "}{selectedIds.size} {swt("interface.m0862")}</span>
+                  <span className="text-xs tabular-nums">
+                    {swt("interface.m0398")} {selectedIds.size} {swt("interface.m0862")}
+                  </span>
                   <Button size="sm" variant="ghost" onClick={() => setSelectedIds(new Set())}>
-                    {swt("interface.m0863")}</Button>
+                    {swt("interface.m0863")}
+                  </Button>
                   {pausableTaskIDs.length > 0 && (
                     <Button
                       size="sm"
@@ -862,7 +988,7 @@ export default function TasksPage() {
                       ) : (
                         <PauseIcon data-icon="inline-start" />
                       )}
-                      {swt("interface.m0151")}{" "}{pausableTaskIDs.length}
+                      {swt("interface.m0151")} {pausableTaskIDs.length}
                     </Button>
                   )}
                   {resumableTaskIDs.length > 0 && (
@@ -877,7 +1003,7 @@ export default function TasksPage() {
                       ) : (
                         <PlayIcon data-icon="inline-start" />
                       )}
-                      {swt("interface.m0833")}{" "}{resumableTaskIDs.length}
+                      {swt("interface.m0833")} {resumableTaskIDs.length}
                     </Button>
                   )}
                   {archivableTaskIDs.length > 0 && (
@@ -887,7 +1013,7 @@ export default function TasksPage() {
                       trigger={
                         <Button size="sm" variant="outline">
                           <ArchiveIcon data-icon="inline-start" />
-                          {swt("interface.m0864")}{" "}{archivableTaskIDs.length}
+                          {swt("interface.m0864")} {archivableTaskIDs.length}
                         </Button>
                       }
                     />
@@ -901,27 +1027,51 @@ export default function TasksPage() {
                   <BulkDeleteTasksDialog ids={[...selectedIds]} onDelete={deleteTasks} />
                 </>
               )}
-              <ConcurrencySettingsDialog />
-              <CategoryManagementSheet
-                categories={categories}
-                tasks={tasks}
-                onChanged={refreshCategoriesAndTasks}
-                onTaskMoved={applyTaskCategoryMove}
-              />
-              <CreateTaskSheet
-                tasks={tasks}
-                categories={categories}
-                onCreated={refreshCategoriesAndTasks}
-                onCategoriesChanged={refreshCategoriesAndTasks}
-              />
             </div>
 
-            {tasks.length === 0 ? (
-              <div className="text-muted-foreground mx-4 flex items-center justify-center rounded-lg border border-dashed py-20 text-sm lg:mx-6">
-                {swt("interface.m0865")}</div>
+            {loadError ? (
+              <Alert variant="destructive" className="mx-4 w-auto lg:mx-6">
+                <AlertTitle>{loaded ? swt("app.connectionLost") : swt("app.tasksLoadFailed")}</AlertTitle>
+                <AlertDescription className="flex flex-col items-start gap-2">
+                  {loaded ? null : loadError === SERVER_UNREACHABLE ? swt(SERVER_UNREACHABLE) : loadError}
+                  <Button size="sm" variant="outline" className="text-foreground" onClick={load}>
+                    {swt("interface.m0225")}
+                  </Button>
+                </AlertDescription>
+              </Alert>
+            ) : null}
+            {!loaded ? (
+              loadError ? null : (
+                <TaskListSkeleton />
+              )
+            ) : tasks.length === 0 ? (
+              <Empty className="mx-4 w-auto border border-dashed lg:mx-6">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <TargetIcon />
+                  </EmptyMedia>
+                  <EmptyTitle>{swt("interface.m0152")}</EmptyTitle>
+                  <EmptyDescription>{swt("app.tasksEmptyHelp")}</EmptyDescription>
+                </EmptyHeader>
+              </Empty>
             ) : filtered.length === 0 ? (
-              <div className="text-muted-foreground mx-4 flex items-center justify-center rounded-lg border border-dashed py-20 text-sm lg:mx-6">
-                {swt("interface.m0866")}</div>
+              <Empty className="mx-4 w-auto border border-dashed lg:mx-6">
+                <EmptyHeader>
+                  <EmptyTitle>{swt("interface.m0866")}</EmptyTitle>
+                  <EmptyDescription>{swt("app.tasksNoMatchHelp")}</EmptyDescription>
+                </EmptyHeader>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setQuery("");
+                    setStatusFilter("all");
+                    setCategoryFilter("all");
+                  }}
+                >
+                  {swt("interface.m1093")}
+                </Button>
+              </Empty>
             ) : (
               <Table className="**:data-[slot='table-cell']:px-3 **:data-[slot='table-head']:px-3">
                 <TableHeader className="[&_tr]:border-t">
@@ -938,30 +1088,34 @@ export default function TasksPage() {
                       label="ID"
                       activeField={sortField}
                       direction={sortDirection}
-                      className="font-mono"
+                      className="hidden font-mono md:table-cell"
                       onSort={sortTasksBy}
                     />
-                    <TableHead>{swt("interface.m0868")}</TableHead>
-                    <TableHead>{swt("interface.m0605")}</TableHead>
-                    <TableHead>{swt("interface.m0523")}</TableHead>
+                    <TableHead>{swt("app.taskColumn")}</TableHead>
                     <SortableTaskHead
                       field="status"
                       label={swt("interface.m0191")}
                       activeField={sortField}
                       direction={sortDirection}
+                      className="hidden md:table-cell"
                       onSort={sortTasksBy}
                     />
-                    <TableHead className="text-center">{swt("interface.m0193")}</TableHead>
-                    <TableHead className="text-center" title={swt("interface.m0869")}>
-                      <span className="block">{swt("interface.m0188")}</span><span className="block text-muted-foreground text-[10px] font-normal">{swt("interface.m0870")}</span>
+                    <TableHead className="hidden min-w-20 whitespace-normal break-keep text-center md:table-cell">
+                      {swt("interface.m0193")}
                     </TableHead>
-                    <TableHead className="text-center">{swt("interface.m0642")}</TableHead>
+                    <TableHead className="hidden text-center md:table-cell" title={swt("interface.m0869")}>
+                      <span className="block">{swt("interface.m0188")}</span>
+                      <span className="block text-muted-foreground text-[11px] font-normal">
+                        {swt("interface.m0870")}
+                      </span>
+                    </TableHead>
                     <SortableTaskHead
                       field="created"
                       label={swt("interface.m0871")}
                       activeField={sortField}
                       direction={sortDirection}
                       align="right"
+                      className="hidden min-w-[118px] whitespace-normal break-keep md:table-cell"
                       onSort={sortTasksBy}
                     />
                     <SortableTaskHead
@@ -970,11 +1124,13 @@ export default function TasksPage() {
                       activeField={sortField}
                       direction={sortDirection}
                       align="right"
+                      className="hidden min-w-[110px] whitespace-normal break-keep md:table-cell"
                       onSort={sortTasksBy}
                     />
-                    <TableHead className="text-right">{swt("english.e077")}</TableHead>
-                    <TableHead className="sticky right-0 z-10 bg-card text-right shadow-[-1px_0_0_0_hsl(var(--border))]">
-                      {swt("interface.m0228")}</TableHead>
+                    <TableHead className="hidden text-right md:table-cell">{swt("english.e077")}</TableHead>
+                    <TableHead className="sticky right-0 z-10 hidden bg-card text-right md:table-cell shadow-[-1px_0_0_0_hsl(var(--border))]">
+                      {swt("interface.m0228")}
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -997,16 +1153,18 @@ export default function TasksPage() {
                 </TableBody>
               </Table>
             )}
-            <TablePagination
-              page={page}
-              pageSize={pageSize}
-              total={filtered.length}
-              onPageChange={setPage}
-              onPageSizeChange={(nextPageSize) => {
-                setPageSize(nextPageSize);
-                setPage(1);
-              }}
-            />
+            {loaded ? (
+              <TablePagination
+                page={page}
+                pageSize={pageSize}
+                total={filtered.length}
+                onPageChange={setPage}
+                onPageSizeChange={(nextPageSize) => {
+                  setPageSize(nextPageSize);
+                  setPage(1);
+                }}
+              />
+            ) : null}
           </CardContent>
         </Card>
       </TabsContent>
@@ -1050,7 +1208,11 @@ function SortableTaskHead({
   if (active) ariaSort = direction === "asc" ? "ascending" : "descending";
 
   let actionLabel = swt("interface.m0873", { p0: label });
-  if (active) actionLabel = swt("interface.m0874", { p0: label, p1: direction === "asc" ? swt("interface.m0594") : swt("interface.m0595") });
+  if (active)
+    actionLabel = swt("interface.m0874", {
+      p0: label,
+      p1: direction === "asc" ? swt("interface.m0594") : swt("interface.m0595"),
+    });
 
   return (
     <TableHead className={className} aria-sort={ariaSort}>
@@ -1058,7 +1220,7 @@ function SortableTaskHead({
         type="button"
         className={cn(
           "group/sort inline-flex h-full w-full items-center gap-1 outline-none focus-visible:underline",
-          align === "right" && "justify-end",
+          align === "right" && "justify-end text-right",
         )}
         aria-label={actionLabel}
         onClick={() => onSort(field)}
@@ -1067,6 +1229,61 @@ function SortableTaskHead({
         {taskSortIcon(active, direction)}
       </button>
     </TableHead>
+  );
+}
+
+function TaskSortSelect({
+  field,
+  direction,
+  onSort,
+  className,
+}: {
+  field: TaskSortField;
+  direction: SortDirection;
+  onSort: (field: TaskSortField) => void;
+  className?: string;
+}) {
+  "use no memo";
+  const { t: swt } = useI18n();
+
+  const labels: Record<TaskSortField, string> = {
+    id: "ID",
+    created: swt("interface.m0871"),
+    duration: swt("interface.m0872"),
+    status: swt("interface.m0191"),
+  };
+  const directionLabel = swt("interface.m0874", {
+    p0: labels[field],
+    p1: direction === "asc" ? swt("interface.m0594") : swt("interface.m0595"),
+  });
+
+  return (
+    <div className={cn("flex items-center gap-1", className)}>
+      <Select value={field} onValueChange={(value) => onSort(value as TaskSortField)}>
+        <SelectTrigger aria-label={swt("app.sortBy")}>
+          <span className="text-muted-foreground">{swt("app.sortBy")}</span>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectGroup>
+            {TASK_SORT_FIELDS.map((option) => (
+              <SelectItem key={option} value={option}>
+                {labels[option]}
+              </SelectItem>
+            ))}
+          </SelectGroup>
+        </SelectContent>
+      </Select>
+      <Button
+        size="icon"
+        variant="outline"
+        aria-label={directionLabel}
+        title={directionLabel}
+        onClick={() => onSort(field)}
+      >
+        {taskSortIcon(true, direction)}
+      </Button>
+    </div>
   );
 }
 
@@ -1112,14 +1329,14 @@ function ConcurrencySettingsDialog() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="sm" variant="outline" className="ml-auto" aria-label={swt("interface.m0877")}>
-          <SlidersHorizontalIcon /> {swt("interface.m0878")}</Button>
+        <Button size="sm" variant="outline" aria-label={swt("interface.m0877")}>
+          <SlidersHorizontalIcon /> {swt("interface.m0878")}
+        </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{swt("interface.m0879")}</DialogTitle>
-          <DialogDescription>
-            {swt("interface.m0880")}</DialogDescription>
+          <DialogDescription>{swt("interface.m0880")}</DialogDescription>
         </DialogHeader>
         <div className="grid gap-5 py-2">
           <div className="flex items-center justify-between gap-4">
@@ -1149,7 +1366,8 @@ function ConcurrencySettingsDialog() {
             <Button variant="outline">{swt("interface.m0063")}</Button>
           </DialogClose>
           <Button onClick={save} disabled={loading || saving}>
-            {saving && <Loader2Icon className="animate-spin" />} {swt("interface.m0273")}</Button>
+            {saving && <Loader2Icon className="animate-spin" />} {swt("interface.m0273")}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -1184,6 +1402,14 @@ const TaskRow = React.memo(function TaskRow({
   "use no memo";
   const { t: swt, locale: swLocale } = useI18n();
 
+  const subtitle = taskSubtitle(task);
+  const hasGoals = typeof task.goals_total === "number" && task.goals_total > 0;
+  const goalProgress = hasGoals ? `${task.goals_met}/${task.goals_total}` : "—";
+  const findingCounts = <FindingCounts findings={task.findings} />;
+  const runtimeSecs = taskDuration(task, nowSec);
+  const runtime = runtimeSecs > 0 ? fmtDuration(runtimeSecs) : "—";
+  const actionProps = { task, onDelete, onControl, onTogglePinned, onArchive };
+
   return (
     <TableRow className="group border-border/60" data-state={selected ? "selected" : undefined}>
       <TableCell>
@@ -1193,116 +1419,181 @@ const TaskRow = React.memo(function TaskRow({
           aria-label={swt("interface.m0884", { p0: task.id })}
         />
       </TableCell>
-      <TableCell>
+      <TableCell className="hidden md:table-cell">
         <code className="bg-muted rounded px-1.5 py-0.5 font-mono text-xs">{task.id}</code>
       </TableCell>
-      <TableCell className="font-medium">
-        <div className="flex max-w-xs items-center gap-2">
+      {/* Takes the width the other columns leave, so long text truncates instead of pushing them out. */}
+      <TableCell className="w-full max-w-0 whitespace-normal md:min-w-48">
+        <div className="flex min-w-0 items-center gap-2 font-medium">
           <TaskNameEditor task={task} onRename={onRename} />
           {task.active && <StarIcon className="size-4 shrink-0 fill-amber-400 text-amber-400" />}
-          {taskIsPinned(task) && <PinIcon className="text-primary size-4 shrink-0" aria-label={swt("interface.m0094")} />}
+          {taskIsPinned(task) && (
+            <PinIcon className="text-primary size-4 shrink-0" aria-label={swt("interface.m0094")} />
+          )}
+        </div>
+        {subtitle && (
+          <p className="truncate text-muted-foreground text-xs" title={task.description}>
+            {subtitle}
+          </p>
+        )}
+        <p className="flex min-w-0 items-center gap-1 text-muted-foreground text-xs" title={task.goal}>
+          <TargetIcon className="size-3 shrink-0" aria-label={swt("interface.m0523")} />
+          <span className="truncate">{task.goal}</span>
+        </p>
+        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground text-xs tabular-nums md:hidden">
+          <span>
+            ID <code className="text-foreground">{task.id}</code>
+          </span>
+          <span>
+            {swt("app.metricValue", { label: swt("interface.m0871"), value: fmtDateTime(task.created_unix) })}
+          </span>
+          <span>{swt("app.metricValue", { label: swt("interface.m0872"), value: runtime })}</span>
+          {task.tokens ? (
+            <span>
+              {swt("english.e077")} {swt("interface.m0164")} {fmtTokens(task.tokens.input_tokens)}
+              {swt("interface.m0886")}
+              {fmtTokens(task.tokens.cache_read_tokens)}
+              {swt("interface.m0887")}
+              {fmtTokens(task.tokens.output_tokens)}
+            </span>
+          ) : null}
+        </div>
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 md:hidden">
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+            <StatusBadge domain="task" value={task.status} dot />
+            {hasGoals && (
+              <span className="text-muted-foreground tabular-nums">
+                {swt("app.metricValue", { label: swt("interface.m0193"), value: goalProgress })}
+              </span>
+            )}
+            <span className="flex items-center gap-1">
+              <span className="text-muted-foreground">{swt("interface.m0188")}</span>
+              {findingCounts}
+            </span>
+          </span>
+          <TaskRowActions {...actionProps} />
         </div>
       </TableCell>
-      <TableCell className="text-muted-foreground max-w-40">
-        <Link
-          href={`/function/tasks/detail?id=${encodeURIComponent(task.id)}`}
-          className="block truncate rounded-sm hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          title={task.description}
-        >
-          {task.description}
-        </Link>
-      </TableCell>
-      <TableCell className="text-muted-foreground max-w-40 truncate" title={task.goal}>
-        {task.goal}
-      </TableCell>
-      <TableCell>
+      <TableCell className="hidden md:table-cell">
         <StatusBadge domain="task" value={task.status} dot />
+        {task.in_flight ? (
+          <p className="mt-1 whitespace-normal break-keep text-muted-foreground text-xs tabular-nums">
+            {swt("app.metricValue", { label: swt("interface.m0642"), value: task.in_flight })}
+          </p>
+        ) : null}
       </TableCell>
-      <TableCell className="text-muted-foreground text-center text-xs tabular-nums">
-        {typeof task.goals_total === "number" && task.goals_total > 0 ? (
-          `${task.goals_met}/${task.goals_total}`
-        ) : (
-          <span className="text-muted-foreground">—</span>
-        )}
+      <TableCell className="hidden md:table-cell text-muted-foreground text-center text-xs tabular-nums">
+        {goalProgress}
       </TableCell>
-      <TableCell className="text-center text-xs tabular-nums">
-        {(() => {
-          const f = task.findings;
-          const total = f ? f.critical + f.high + f.medium + f.low : 0;
-          if (!f || total === 0) return <span className="text-muted-foreground">0</span>;
-          const seg = (n: number, cls: string) => (
-            <span className={n > 0 ? cls : "text-muted-foreground"}>{n}</span>
-          );
-          return (
-            <span className="font-medium whitespace-nowrap" title={swt("interface.m0869")}>
-              {seg(f.critical, "text-rose-600 dark:text-rose-400")}
-              <span className="text-muted-foreground">/</span>
-              {seg(f.high, "text-red-600 dark:text-red-400")}
-              <span className="text-muted-foreground">/</span>
-              {seg(f.medium, "text-amber-600 dark:text-amber-400")}
-              <span className="text-muted-foreground">/</span>
-              {seg(f.low, "text-slate-600 dark:text-slate-400")}
-            </span>
-          );
-        })()}
-      </TableCell>
-      <TableCell className="text-center text-xs tabular-nums">
-        {task.in_flight && task.in_flight > 0 ? (
-          <span className="text-foreground font-medium">{task.in_flight}</span>
-        ) : (
-          <span className="text-muted-foreground">0</span>
-        )}
-      </TableCell>
-      <TableCell className="text-muted-foreground text-right text-xs whitespace-nowrap tabular-nums">
+      <TableCell className="hidden md:table-cell text-center text-xs tabular-nums">{findingCounts}</TableCell>
+      <TableCell className="hidden md:table-cell text-muted-foreground text-right text-xs whitespace-nowrap tabular-nums">
         {fmtDateTime(task.created_unix)}
       </TableCell>
-      <TableCell className="text-right text-xs whitespace-nowrap tabular-nums">
-        {(() => {
-          const secs = taskDuration(task, nowSec);
-          if (secs <= 0) return <span className="text-muted-foreground">—</span>;
-          return (
-            <span className={task.status === "running" ? "text-foreground" : "text-muted-foreground"}>
-              {fmtDuration(secs)}
-            </span>
-          );
-        })()}
+      <TableCell className="hidden md:table-cell text-right text-xs whitespace-nowrap tabular-nums">
+        <span className={task.status === "running" ? "text-foreground" : "text-muted-foreground"}>{runtime}</span>
       </TableCell>
       <TableCell
-        className="text-right text-xs whitespace-nowrap tabular-nums"
+        className="hidden md:table-cell text-right text-xs whitespace-nowrap tabular-nums"
         title={
           task.tokens
-            ? swt("interface.m0885", { p0: task.tokens.input_tokens, p1: task.tokens.cache_read_tokens, p2: task.tokens.output_tokens })
+            ? swt("interface.m0885", {
+                p0: task.tokens.input_tokens,
+                p1: task.tokens.cache_read_tokens,
+                p2: task.tokens.output_tokens,
+              })
             : undefined
         }
       >
         {task.tokens ? (
           <span className="text-muted-foreground">
-            {swt("interface.m0164")}{" "}<span className="text-foreground">{fmtTokens(task.tokens.input_tokens)}</span>
-            {swt("interface.m0886")}
+            {swt("interface.m0164")} <span className="text-foreground">{fmtTokens(task.tokens.input_tokens)}</span>
+            <br />
+            {swt("interface.m0886").replace(/^[\s·]+/, "")}
             <span className="text-foreground">{fmtTokens(task.tokens.cache_read_tokens)}</span>
-            {swt("interface.m0887")}
+            <br />
+            {swt("interface.m0887").replace(/^[\s·]+/, "")}
             <span className="text-foreground">{fmtTokens(task.tokens.output_tokens)}</span>
           </span>
         ) : (
           "—"
         )}
       </TableCell>
-      <TableCell className="sticky right-0 z-10 bg-card text-right shadow-[-1px_0_0_0_hsl(var(--border))] group-hover:bg-muted/50">
-        <div className="flex items-center justify-end gap-0.5">
-          <Button size="icon" variant="ghost" asChild aria-label={swt("interface.m0888")} title={swt("interface.m0888")}>
-            <Link href={`/function/tasks/detail?id=${encodeURIComponent(task.id)}`}>
-              <EyeIcon />
-            </Link>
-          </Button>
-          <TaskControlButton task={task} onControl={onControl} />
-          <TaskPinAction task={task} onTogglePinned={onTogglePinned} />
-          <TaskArchiveAction task={task} onArchive={onArchive} />
-          <DeleteTaskDialog task={task} onDelete={onDelete} />
-        </div>
+      <TableCell className="sticky right-0 z-10 hidden bg-card md:table-cell text-right shadow-[-1px_0_0_0_hsl(var(--border))] group-hover:bg-muted/50">
+        <TaskRowActions {...actionProps} />
       </TableCell>
     </TableRow>
   );
 });
+
+// Critical, high, medium and low counts of one task.
+function FindingCounts({ findings: f }: { findings: Task["findings"] }) {
+  "use no memo";
+  const { t: swt } = useI18n();
+
+  const total = f ? f.critical + f.high + f.medium + f.low : 0;
+  if (!f || total === 0) return <span className="text-muted-foreground">0</span>;
+  const seg = (n: number, cls: string) => <span className={n > 0 ? cls : "text-muted-foreground"}>{n}</span>;
+  return (
+    <span className="font-medium whitespace-nowrap" title={swt("interface.m0869")}>
+      {seg(f.critical, "text-rose-600 dark:text-rose-400")}
+      <span className="text-muted-foreground">/</span>
+      {seg(f.high, "text-red-600 dark:text-red-400")}
+      <span className="text-muted-foreground">/</span>
+      {seg(f.medium, "text-amber-600 dark:text-amber-400")}
+      <span className="text-muted-foreground">/</span>
+      {seg(f.low, "text-slate-600 dark:text-slate-400")}
+    </span>
+  );
+}
+
+function TaskRowActions({
+  task,
+  onDelete,
+  onControl,
+  onTogglePinned,
+  onArchive,
+}: {
+  task: Task;
+  onDelete: (id: string, options: DeleteTaskOptions) => Promise<void>;
+  onControl: (id: string, action: "pause" | "resume") => Promise<void>;
+  onTogglePinned: (task: Task) => Promise<void>;
+  onArchive: (task: Task) => Promise<void>;
+}) {
+  "use no memo";
+  const { t: swt } = useI18n();
+
+  return (
+    <div className="flex items-center justify-end gap-0.5">
+      {/* The title is the link on wide screens. */}
+      <Button
+        size="icon"
+        variant="ghost"
+        asChild
+        className="md:hidden"
+        aria-label={swt("interface.m0888")}
+        title={swt("interface.m0888")}
+      >
+        <Link href={`/function/tasks/detail?id=${encodeURIComponent(task.id)}`}>
+          <EyeIcon />
+        </Link>
+      </Button>
+      <TaskControlButton task={task} onControl={onControl} />
+      <TaskPinAction task={task} onTogglePinned={onTogglePinned} />
+      <TaskArchiveAction task={task} onArchive={onArchive} />
+      <DeleteTaskDialog task={task} onDelete={onDelete} />
+    </div>
+  );
+}
+
+function TaskListSkeleton() {
+  return (
+    <div className="flex flex-col gap-3 px-4 lg:px-6" aria-busy="true">
+      {[0, 1, 2, 3].map((row) => (
+        <Skeleton key={row} className="h-14 w-full" />
+      ))}
+    </div>
+  );
+}
 
 function TaskNameEditor({ task, onRename }: { task: Task; onRename: (task: Task, name: string) => Promise<void> }) {
   "use no memo";
@@ -1379,9 +1670,9 @@ function TaskNameEditor({ task, onRename }: { task: Task; onRename: (task: Task,
       <Link
         href={`/function/tasks/detail?id=${encodeURIComponent(task.id)}`}
         className="min-w-0 truncate rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        title={task.name?.trim() ? task.name : task.description}
+        title={taskTitle(task)}
       >
-        {task.name?.trim() ? task.name : <span className="text-muted-foreground">{swt("interface.m0890")}</span>}
+        {taskTitle(task)}
       </Link>
       <Button
         type="button"
@@ -1508,9 +1799,10 @@ function ArchiveConfirmDialog({
       <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{count === 1 ? swt("interface.m0812") : swt("interface.m0898", { p0: count })}</AlertDialogTitle>
-          <AlertDialogDescription className="[overflow-wrap:anywhere]">
-            {swt("interface.m0899")}</AlertDialogDescription>
+          <AlertDialogTitle>
+            {count === 1 ? swt("interface.m0812") : swt("interface.m0898", { p0: count })}
+          </AlertDialogTitle>
+          <AlertDialogDescription className="[overflow-wrap:anywhere]">{swt("interface.m0899")}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>{swt("interface.m0063")}</AlertDialogCancel>
@@ -1528,7 +1820,8 @@ function ArchiveConfirmDialog({
             }}
           >
             {pending && <Spinner data-icon="inline-start" />}
-            {swt("interface.m0815")}</AlertDialogAction>
+            {swt("interface.m0815")}
+          </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
@@ -1642,9 +1935,13 @@ function ArchiveDeleteDialog({
       <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{swt("interface.m0911")}{" "}{archives.length} {swt("interface.m0912")}</AlertDialogTitle>
+          <AlertDialogTitle>
+            {swt("interface.m0911")} {archives.length} {swt("interface.m0912")}
+          </AlertDialogTitle>
           <AlertDialogDescription className="[overflow-wrap:anywhere]">
-            {swt("interface.m0913")}{" "}{formatArchiveBytes(bytes)} {swt("interface.m0914")}{" "}{rows.toLocaleString(getIntlLocale())} {swt("interface.m0915")}</AlertDialogDescription>
+            {swt("interface.m0913")} {formatArchiveBytes(bytes)} {swt("interface.m0914")}{" "}
+            {rows.toLocaleString(getIntlLocale())} {swt("interface.m0915")}
+          </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>{swt("interface.m0063")}</AlertDialogCancel>
@@ -1663,7 +1960,8 @@ function ArchiveDeleteDialog({
             }}
           >
             {pending && <Spinner data-icon="inline-start" />}
-            {swt("interface.m0911")}</AlertDialogAction>
+            {swt("interface.m0911")}
+          </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
@@ -1672,7 +1970,7 @@ function ArchiveDeleteDialog({
 
 function TaskArchivesPanel({ onChanged }: { onChanged: () => void }) {
   "use no memo";
-  const { t: swt, locale: swLocale } = useI18n();
+  const { t: swt } = useI18n();
 
   const [archives, setArchives] = React.useState<TaskArchive[]>([]);
   const [query, setQuery] = React.useState("");
@@ -1715,7 +2013,7 @@ function TaskArchivesPanel({ onChanged }: { onChanged: () => void }) {
     } finally {
       setLoading(false);
     }
-  }, [swLocale, onChanged, page, pageSize, query, stateFilter]);
+  }, [swt, onChanged, page, pageSize, query, stateFilter]);
 
   React.useEffect(() => {
     void load();
@@ -1725,11 +2023,11 @@ function TaskArchivesPanel({ onChanged }: { onChanged: () => void }) {
 
   const selectable = React.useMemo(
     () => archives.filter((archive) => !ARCHIVE_PROCESSING_STATES.has(archive.state)),
-    [swLocale, archives],
+    [archives],
   );
   const selectedArchives = React.useMemo(
     () => archives.filter((archive) => selected.has(archive.id)),
-    [swLocale, archives, selected],
+    [archives, selected],
   );
   const restorable = selectedArchives.filter(
     (archive) => archive.state === "ready" || archive.state === "restore_failed",
@@ -1855,14 +2153,18 @@ function TaskArchivesPanel({ onChanged }: { onChanged: () => void }) {
               </SelectGroup>
             </SelectContent>
           </Select>
-          <span className="text-muted-foreground text-xs tabular-nums">{total} {swt("interface.m0927")}</span>
+          <span className="text-muted-foreground text-xs tabular-nums">
+            {total} {swt("interface.m0927")}
+          </span>
           {selectedArchives.length > 0 && (
             <>
-              <span className="text-xs tabular-nums">{swt("interface.m0398")}{" "}{selectedArchives.length} {swt("interface.m0862")}</span>
+              <span className="text-xs tabular-nums">
+                {swt("interface.m0398")} {selectedArchives.length} {swt("interface.m0862")}
+              </span>
               {restorable.length > 0 && (
                 <Button size="sm" variant="outline" onClick={() => void restoreMany(restorable)}>
                   <Undo2Icon data-icon="inline-start" />
-                  {swt("interface.m0928")}{" "}{restorable.length}
+                  {swt("interface.m0928")} {restorable.length}
                 </Button>
               )}
               {deletable.length > 0 && (
@@ -1872,7 +2174,7 @@ function TaskArchivesPanel({ onChanged }: { onChanged: () => void }) {
                   trigger={
                     <Button size="sm" variant="destructive">
                       <Trash2Icon data-icon="inline-start" />
-                      {swt("interface.m0911")}{" "}{deletable.length}
+                      {swt("interface.m0911")} {deletable.length}
                     </Button>
                   }
                 />
@@ -1885,7 +2187,7 @@ function TaskArchivesPanel({ onChanged }: { onChanged: () => void }) {
             <Spinner />
           </div>
         ) : archives.length === 0 ? (
-          <Empty className="mx-4 border border-dashed lg:mx-6">
+          <Empty className="mx-4 w-auto border border-dashed lg:mx-6">
             <EmptyHeader>
               <EmptyTitle>{swt("interface.m0929")}</EmptyTitle>
               <EmptyDescription>{swt("interface.m0930")}</EmptyDescription>
@@ -1939,7 +2241,9 @@ function TaskArchivesPanel({ onChanged }: { onChanged: () => void }) {
                     <TableCell className="max-w-sm">
                       <div className="flex min-w-0 flex-col gap-0.5">
                         <span className="truncate font-medium">
-                          {archive.task_name || archive.task_description || swt("interface.m0401", { p0: archive.task_id })}
+                          {archive.task_name ||
+                            archive.task_description ||
+                            swt("interface.m0401", { p0: archive.task_id })}
                         </span>
                         <span className="text-muted-foreground truncate text-xs">
                           #{archive.task_id} · {archive.task_description}
@@ -1949,7 +2253,9 @@ function TaskArchivesPanel({ onChanged }: { onChanged: () => void }) {
                     <TableCell>
                       <StatusBadge domain="task" value={archive.original_status} dot />
                     </TableCell>
-                    <TableCell className="text-muted-foreground">{archive.category_name || swt("interface.m0326")}</TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {archive.category_name || swt("interface.m0326")}
+                    </TableCell>
                     <TableCell className="text-muted-foreground whitespace-nowrap text-xs">
                       {archiveDate(archive.archived_at || archive.requested_at)}
                     </TableCell>
@@ -1959,7 +2265,9 @@ function TaskArchivesPanel({ onChanged }: { onChanged: () => void }) {
                     >
                       {archiveCompressionLabel(archive)}
                     </TableCell>
-                    <TableCell className="text-xs tabular-nums">{archiveDataTotal(archive).toLocaleString(getIntlLocale())}</TableCell>
+                    <TableCell className="text-xs tabular-nums">
+                      {archiveDataTotal(archive).toLocaleString(getIntlLocale())}
+                    </TableCell>
                     <TableCell>
                       <div className="flex min-w-0 flex-col gap-1.5">
                         <ArchiveStateBadge state={archive.state} />
@@ -2009,7 +2317,12 @@ function TaskArchivesPanel({ onChanged }: { onChanged: () => void }) {
                             archives={[archive]}
                             onConfirm={() => deleteMany([archive])}
                             trigger={
-                              <Button size="icon" variant="ghost" aria-label={swt("interface.m0940")} title={swt("interface.m0911")}>
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                aria-label={swt("interface.m0940")}
+                                title={swt("interface.m0911")}
+                              >
                                 <Trash2Icon />
                               </Button>
                             }
@@ -2207,7 +2520,10 @@ function DeleteTaskDialog({
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{swt("interface.m0955")}{task.id}？</AlertDialogTitle>
+          <AlertDialogTitle>
+            {swt("interface.m0955")}
+            {task.id}？
+          </AlertDialogTitle>
           <AlertDialogDescription className="break-words">
             {task.description ? (
               <>
@@ -2220,7 +2536,8 @@ function DeleteTaskDialog({
             ) : (
               swt("interface.m0956")
             )}
-            {swt("interface.m0957")}</AlertDialogDescription>
+            {swt("interface.m0957")}
+          </AlertDialogDescription>
         </AlertDialogHeader>
         <DeleteOptionFields idPrefix={task.id} options={options} onOptionsChange={setOptions} disabled={deleting} />
         <AlertDialogFooter>
@@ -2275,11 +2592,14 @@ function MoveTasksCategoryDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         <Button size="sm" variant="outline">
-          <FolderInputIcon data-icon="inline-start" /> {swt("interface.m0958")}</Button>
+          <FolderInputIcon data-icon="inline-start" /> {swt("interface.m0958")}
+        </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{swt("interface.m0959")}{" "}{count} {swt("interface.m0960")}</DialogTitle>
+          <DialogTitle>
+            {swt("interface.m0959")} {count} {swt("interface.m0960")}
+          </DialogTitle>
           <DialogDescription>{swt("interface.m0961")}</DialogDescription>
         </DialogHeader>
         <Field>
@@ -2304,7 +2624,8 @@ function MoveTasksCategoryDialog({
         <DialogFooter>
           <DialogClose asChild>
             <Button variant="outline" disabled={moving}>
-              {swt("interface.m0063")}</Button>
+              {swt("interface.m0063")}
+            </Button>
           </DialogClose>
           <Button
             disabled={moving}
@@ -2313,7 +2634,8 @@ function MoveTasksCategoryDialog({
             }}
           >
             {moving && <Spinner data-icon="inline-start" />}
-            {swt("interface.m0965")}</Button>
+            {swt("interface.m0965")}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -2359,14 +2681,15 @@ function BulkDeleteTasksDialog({
     <AlertDialog open={open} onOpenChange={handleOpenChange}>
       <AlertDialogTrigger asChild>
         <Button size="sm" variant="outline">
-          <Trash2Icon className="text-destructive" /> {swt("interface.m0966")}{" "}{ids.length}
+          <Trash2Icon className="text-destructive" /> {swt("interface.m0966")} {ids.length}
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent className="max-h-[85vh] overflow-y-auto">
         <AlertDialogHeader>
-          <AlertDialogTitle>{swt("interface.m0967")}{" "}{ids.length} {swt("interface.m0968")}</AlertDialogTitle>
-          <AlertDialogDescription>
-            {swt("interface.m0969")}</AlertDialogDescription>
+          <AlertDialogTitle>
+            {swt("interface.m0967")} {ids.length} {swt("interface.m0968")}
+          </AlertDialogTitle>
+          <AlertDialogDescription>{swt("interface.m0969")}</AlertDialogDescription>
         </AlertDialogHeader>
         <div className="text-muted-foreground flex flex-wrap gap-1 text-xs">
           {ids.slice(0, 30).map((id) => (
@@ -2374,7 +2697,11 @@ function BulkDeleteTasksDialog({
               #{id}
             </code>
           ))}
-          {ids.length > 30 && <span className="self-center">{swt("interface.m0970")}{" "}{ids.length} {swt("interface.m0862")}</span>}
+          {ids.length > 30 && (
+            <span className="self-center">
+              {swt("interface.m0970")} {ids.length} {swt("interface.m0862")}
+            </span>
+          )}
         </div>
         <DeleteOptionFields idPrefix="bulk" options={options} onOptionsChange={setOptions} disabled={deleting} />
         <AlertDialogFooter>
@@ -2388,7 +2715,9 @@ function BulkDeleteTasksDialog({
             }}
           >
             {deleting && <Spinner data-icon="inline-start" />}
-            {deleting ? swt("interface.m0971", { p0: done, p1: ids.length }) : swt("interface.m0972", { p0: ids.length })}
+            {deleting
+              ? swt("interface.m0971", { p0: done, p1: ids.length })
+              : swt("interface.m0972", { p0: ids.length })}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -2412,10 +2741,10 @@ function SourceTaskPicker({
   portalContainer?: React.RefObject<HTMLElement | null>;
 }) {
   "use no memo";
-  const { t: swt, locale: swLocale } = useI18n();
+  const { t: swt } = useI18n();
 
-  const tasksByID = React.useMemo(() => new Map(tasks.map((task) => [task.id, task])), [swLocale, tasks]);
-  const taskIDs = React.useMemo(() => tasks.map((task) => task.id), [swLocale, tasks]);
+  const tasksByID = React.useMemo(() => new Map(tasks.map((task) => [task.id, task])), [tasks]);
+  const taskIDs = React.useMemo(() => tasks.map((task) => task.id), [tasks]);
   const atLimit = value.length >= MAX_SOURCE_TASKS;
 
   const handleValueChange = (next: string[]) => {
@@ -2487,7 +2816,7 @@ function CategoryPicker({
   portalContainer?: React.RefObject<HTMLElement | null>;
 }) {
   "use no memo";
-  const { t: swt, locale: swLocale } = useI18n();
+  const { t: swt } = useI18n();
 
   const [inputValue, setInputValue] = React.useState("");
   const [creating, setCreating] = React.useState(false);
@@ -2500,10 +2829,10 @@ function CategoryPicker({
     for (const category of categories) byID.set(category.id, category);
     for (const category of localExtra) if (!byID.has(category.id)) byID.set(category.id, category);
     return [...byID.values()];
-  }, [swLocale, categories, localExtra]);
+  }, [categories, localExtra]);
 
-  const byID = React.useMemo(() => new Map(allCategories.map((c) => [String(c.id), c])), [swLocale, allCategories]);
-  const categoryIDs = React.useMemo(() => allCategories.map((c) => String(c.id)), [swLocale, allCategories]);
+  const byID = React.useMemo(() => new Map(allCategories.map((c) => [String(c.id), c])), [allCategories]);
+  const categoryIDs = React.useMemo(() => allCategories.map((c) => String(c.id)), [allCategories]);
   const selectedIDs = value != null ? [String(value)] : [];
 
   const trimmed = inputValue.trim();
@@ -2587,7 +2916,8 @@ function CategoryPicker({
               className="flex w-full items-center gap-2 px-2 py-2 text-left text-sm hover:bg-accent hover:text-accent-foreground disabled:opacity-50"
             >
               {creating ? <Spinner className="size-4" /> : <PlusIcon className="size-4" />}
-              {swt("interface.m0981")}{trimmed}」
+              {swt("interface.m0981")}
+              {trimmed}」
             </button>
           ) : (
             <div className="px-2 py-2 text-sm text-muted-foreground">{swt("interface.m0982")}</div>
@@ -2598,12 +2928,18 @@ function CategoryPicker({
 }
 
 const COMPANY_SCOPE_LABELS: Record<string, string> = {
-  get domain() { return swt("interface.m0232"); },
-  get host() { return swt("interface.m2883"); },
+  get domain() {
+    return swt("interface.m0232");
+  },
+  get host() {
+    return swt("interface.m2883");
+  },
   ip: "IP",
   cidr: "CIDR",
   icp: "ICP",
-  get keyword() { return swt("interface.m0599"); },
+  get keyword() {
+    return swt("interface.m0599");
+  },
 };
 
 function companyScopeSummary(company: Company): string {
@@ -2628,14 +2964,14 @@ function CompanyPicker({
   portalContainer?: React.RefObject<HTMLElement | null>;
 }) {
   "use no memo";
-  const { t: swt, locale: swLocale } = useI18n();
+  const { t: swt } = useI18n();
 
   const companiesByID = React.useMemo(
     () => new Map(companies.map((company) => [String(company.id), company])),
-    [swLocale, companies],
+    [companies],
   );
-  const companyIDs = React.useMemo(() => companies.map((company) => String(company.id)), [swLocale, companies]);
-  const selectedIDs = React.useMemo(() => value.map(String), [swLocale, value]);
+  const companyIDs = React.useMemo(() => companies.map((company) => String(company.id)), [companies]);
+  const selectedIDs = React.useMemo(() => value.map(String), [value]);
 
   return (
     <Combobox
@@ -2651,7 +2987,9 @@ function CompanyPicker({
       <ComboboxChips>
         <ComboboxValue>
           {selectedIDs.map((companyID) => (
-            <ComboboxChip key={companyID}>{companiesByID.get(companyID)?.name ?? swt("interface.m0597", { p0: companyID })}</ComboboxChip>
+            <ComboboxChip key={companyID}>
+              {companiesByID.get(companyID)?.name ?? swt("interface.m0597", { p0: companyID })}
+            </ComboboxChip>
           ))}
         </ComboboxValue>
         <ComboboxChipsInput id="task-companies" placeholder={swt("interface.m0985")} />
@@ -2665,9 +3003,12 @@ function CompanyPicker({
               <ComboboxItem key={companyID} value={companyID}>
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <div className="flex min-w-0 items-center gap-2">
-                    <span className="min-w-0 flex-1 truncate font-medium">{company?.name ?? swt("interface.m0597", { p0: companyID })}</span>
+                    <span className="min-w-0 flex-1 truncate font-medium">
+                      {company?.name ?? swt("interface.m0597", { p0: companyID })}
+                    </span>
                     <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
-                      {company?.asset_count ?? 0} {swt("interface.m0987")}</span>
+                      {company?.asset_count ?? 0} {swt("interface.m0987")}
+                    </span>
                   </div>
                   {company && (
                     <span className="text-muted-foreground truncate text-xs" title={companyScopeSummary(company)}>
@@ -2718,7 +3059,9 @@ function CategoryDropTarget({
       onClick={onSelect}
     >
       <span className="block truncate font-medium text-sm">{name}</span>
-      <span className="block truncate text-muted-foreground text-xs">{isOver ? swt("interface.m0988") : swt("interface.m0989", { p0: count })}</span>
+      <span className="block truncate text-muted-foreground text-xs">
+        {isOver ? swt("interface.m0988") : swt("interface.m0989", { p0: count })}
+      </span>
     </button>
   );
 }
@@ -2801,7 +3144,7 @@ function CategoryManagementSheet({
   onTaskMoved: (taskID: string, category: TaskCategory | null) => void;
 }) {
   "use no memo";
-  const { t: swt, locale: swLocale } = useI18n();
+  const { t: swt } = useI18n();
 
   const [open, setOpen] = React.useState(false);
   const [selectedView, setSelectedView] = React.useState<CategoryManagementView>("new");
@@ -2837,18 +3180,18 @@ function CategoryManagementSheet({
   const selectedCategory = React.useMemo(
     () =>
       typeof selectedView === "number" ? (categories.find((category) => category.id === selectedView) ?? null) : null,
-    [swLocale, categories, selectedView],
+    [categories, selectedView],
   );
 
-  const uncategorizedCount = React.useMemo(() => tasks.filter((task) => task.category_id == null).length, [swLocale, tasks]);
+  const uncategorizedCount = React.useMemo(() => tasks.filter((task) => task.category_id == null).length, [tasks]);
 
   const visibleTasks = React.useMemo(() => {
     if (selectedView === "uncategorized") return tasks.filter((task) => task.category_id == null);
     if (typeof selectedView === "number") return tasks.filter((task) => task.category_id === selectedView);
     return [];
-  }, [swLocale, selectedView, tasks]);
+  }, [selectedView, tasks]);
 
-  const activeTask = React.useMemo(() => tasks.find((task) => task.id === activeTaskID) ?? null, [swLocale, activeTaskID, tasks]);
+  const activeTask = React.useMemo(() => tasks.find((task) => task.id === activeTaskID) ?? null, [activeTaskID, tasks]);
 
   const selectCategory = (category: TaskCategory) => {
     setSelectedView(category.id);
@@ -2882,7 +3225,12 @@ function CategoryManagementSheet({
       }
       onChanged();
     } catch (error) {
-      toast.error(swt("interface.m0994", { p0: selectedView === "new" ? swt("interface.m0995") : swt("interface.m0996"), p1: (error as Error).message }));
+      toast.error(
+        swt("interface.m0994", {
+          p0: selectedView === "new" ? swt("interface.m0995") : swt("interface.m0996"),
+          p1: (error as Error).message,
+        }),
+      );
     } finally {
       setSaving(false);
     }
@@ -2946,7 +3294,11 @@ function CategoryManagementSheet({
     void moveTask(task, destination.slice("category:".length));
   }
 
-  const saveLabel = saving ? swt("interface.m0792") : selectedView === "new" ? swt("interface.m1002") : swt("interface.m1003");
+  const saveLabel = saving
+    ? swt("interface.m0792")
+    : selectedView === "new"
+      ? swt("interface.m1002")
+      : swt("interface.m1003");
 
   return (
     <>
@@ -2954,7 +3306,8 @@ function CategoryManagementSheet({
         <SheetTrigger asChild>
           <Button size="sm" variant="outline">
             <TagsIcon data-icon="inline-start" />
-            {swt("interface.m1004")}</Button>
+            {swt("interface.m1004")}
+          </Button>
         </SheetTrigger>
         <SheetContent className="grid h-full w-full! max-w-none! grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0 sm:w-[48rem]! sm:max-w-[48rem]!">
           <SheetHeader className="border-b px-6 py-5">
@@ -2971,7 +3324,8 @@ function CategoryManagementSheet({
               <div className="flex min-h-0 flex-col border-b p-3 lg:border-r lg:border-b-0">
                 <Button type="button" variant="outline" className="w-full" onClick={startNew}>
                   <PlusIcon data-icon="inline-start" />
-                  {swt("interface.m1007")}</Button>
+                  {swt("interface.m1007")}
+                </Button>
                 <ScrollArea className="mt-2 max-h-44 lg:max-h-none lg:flex-1">
                   <div className="flex flex-col gap-1 pr-2">
                     <CategoryDropTarget
@@ -3033,7 +3387,9 @@ function CategoryManagementSheet({
                       {visibleTasks.length === 0 ? (
                         <Empty className="min-h-36 border">
                           <EmptyHeader>
-                            <EmptyTitle>{selectedCategory ? swt("interface.m1016") : swt("interface.m1017")}</EmptyTitle>
+                            <EmptyTitle>
+                              {selectedCategory ? swt("interface.m1016") : swt("interface.m1017")}
+                            </EmptyTitle>
                             <EmptyDescription>{swt("interface.m1018")}</EmptyDescription>
                           </EmptyHeader>
                         </Empty>
@@ -3066,10 +3422,12 @@ function CategoryManagementSheet({
                 onClick={() => setDeleteOpen(true)}
               >
                 <Trash2Icon data-icon="inline-start" />
-                {swt("interface.m1019")}</Button>
+                {swt("interface.m1019")}
+              </Button>
             )}
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-              {swt("interface.m0211")}</Button>
+              {swt("interface.m0211")}
+            </Button>
             {selectedView !== "uncategorized" && (
               <Button
                 type="button"
@@ -3086,9 +3444,13 @@ function CategoryManagementSheet({
       <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{swt("interface.m1020")}{selectedCategory?.name || swt("interface.m1021")}」？</AlertDialogTitle>
+            <AlertDialogTitle>
+              {swt("interface.m1020")}
+              {selectedCategory?.name || swt("interface.m1021")}」？
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              {swt("interface.m1022")}{" "}{selectedCategory?.task_count ?? 0} {swt("interface.m1023")}</AlertDialogDescription>
+              {swt("interface.m1022")} {selectedCategory?.task_count ?? 0} {swt("interface.m1023")}
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={deleting}>{swt("interface.m0063")}</AlertDialogCancel>
@@ -3111,11 +3473,15 @@ function CategoryManagementSheet({
 }
 
 function CreateTaskSheet({
+  open,
+  onOpenChange: setOpen,
   tasks,
   categories,
   onCreated,
   onCategoriesChanged,
 }: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   tasks: Task[];
   categories: TaskCategory[];
   onCreated: () => void;
@@ -3124,7 +3490,8 @@ function CreateTaskSheet({
   "use no memo";
   const { t: swt, locale: swLocale } = useI18n();
 
-  const [open, setOpen] = React.useState(false);
+  // Unknown until checked, so a slow or failed check never shows a false warning.
+  const [modelMissing, setModelMissing] = React.useState(false);
   const [name, setName] = React.useState("");
   const [categoryID, setCategoryID] = React.useState<number | undefined>(undefined);
   const [description, setDescription] = React.useState("");
@@ -3147,6 +3514,14 @@ function CreateTaskSheet({
   const draftIdRef = React.useRef<string>("");
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const sheetContentRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    if (!open) return;
+    api
+      .stats()
+      .then((stats) => setModelMissing(!stats.llm_configured))
+      .catch(() => setModelMissing(false));
+  }, [open]);
 
   // load LLM profiles once for the create-task profile picker.
   React.useEffect(() => {
@@ -3239,8 +3614,9 @@ function CreateTaskSheet({
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button size="sm">
-          <PlusIcon /> {swt("interface.m1028")}</Button>
+        <Button size="sm" className="order-first sm:order-none">
+          <PlusIcon /> {swt("interface.m1028")}
+        </Button>
       </SheetTrigger>
       {/* The 45vw right drawer uses full viewport height and becomes full width on narrow screens. Fixed header/footer surround an independently scrolling flex-1 form. */}
       <SheetContent
@@ -3255,6 +3631,18 @@ function CreateTaskSheet({
 
         <div className="flex-1 overflow-y-auto p-6">
           <div className="grid gap-5">
+            {modelMissing ? (
+              <Alert>
+                <TriangleAlertIcon />
+                <AlertTitle>{swt("app.noModelTitle")}</AlertTitle>
+                <AlertDescription>
+                  {swt("app.noModelHelp")}{" "}
+                  <Link href="/system/llm" className="font-medium text-foreground underline underline-offset-4">
+                    {swt("app.setupModelAction")}
+                  </Link>
+                </AlertDescription>
+              </Alert>
+            ) : null}
             <TaskTemplateControls
               description={description}
               goal={goal}
@@ -3317,11 +3705,10 @@ function CreateTaskSheet({
                   disabled={uploading}
                 >
                   {uploading ? <Loader2Icon className="animate-spin" /> : <PaperclipIcon />}
-                  {swt("interface.m0070")}</Button>
+                  {swt("interface.m0070")}
+                </Button>
                 <span className="text-muted-foreground text-xs">
-                  {uploadCount > 0
-                    ? swt("interface.m1034", { p0: uploadCount })
-                    : swt("interface.m1035")}
+                  {uploadCount > 0 ? swt("interface.m1034", { p0: uploadCount }) : swt("interface.m1035")}
                 </span>
               </div>
             </div>
@@ -3344,8 +3731,8 @@ function CreateTaskSheet({
                 portalContainer={sheetContentRef}
               />
               <FieldDescription>
-                {swt("interface.m1038")}{" "}{MAX_SOURCE_TASKS}{" "}
-                {swt("interface.m1039")}</FieldDescription>
+                {swt("interface.m1038")} {MAX_SOURCE_TASKS} {swt("interface.m1039")}
+              </FieldDescription>
             </Field>
             <Field>
               <FieldLabel htmlFor="task-companies">{swt("interface.m1040")}</FieldLabel>
@@ -3355,14 +3742,12 @@ function CreateTaskSheet({
                 onValueChange={setCompanyIDs}
                 portalContainer={sheetContentRef}
               />
-              <FieldDescription>
-                {swt("interface.m1041")}</FieldDescription>
+              <FieldDescription>{swt("interface.m1041")}</FieldDescription>
             </Field>
             <Field>
               <FieldLabel htmlFor="task-intercept-rules">{swt("interface.m1042")}</FieldLabel>
               <AssetInterceptRulesEditor value={interceptRules} onChange={setInterceptRules} />
-              <FieldDescription>
-                {swt("interface.m1043")}</FieldDescription>
+              <FieldDescription>{swt("interface.m1043")}</FieldDescription>
             </Field>
             <Field>
               <FieldLabel htmlFor="llm-profiles">{swt("interface.m1044")}</FieldLabel>
@@ -3380,7 +3765,8 @@ function CreateTaskSheet({
             <Collapsible>
               <CollapsibleTrigger className="group flex w-full items-center gap-2 border-t pt-4 text-sm font-medium">
                 <ChevronRightIcon className="text-muted-foreground size-4 transition-transform group-data-[state=open]:rotate-90" />
-                {swt("interface.m1046")}<span className="text-muted-foreground ml-auto text-xs font-normal">{swt("interface.m1047")}</span>
+                {swt("interface.m1046")}
+                <span className="text-muted-foreground ml-auto text-xs font-normal">{swt("interface.m1047")}</span>
               </CollapsibleTrigger>
               <CollapsibleContent className="grid gap-5 pt-5">
                 <div className="grid gap-2">
@@ -3394,8 +3780,7 @@ function CreateTaskSheet({
                     value={timeoutMin}
                     onChange={(e) => setTimeoutMin(e.target.value)}
                   />
-                  <p className="text-muted-foreground text-xs">
-                    {swt("interface.m1050")}</p>
+                  <p className="text-muted-foreground text-xs">{swt("interface.m1050")}</p>
                 </div>
                 <div className="grid gap-2">
                   <Label htmlFor="heartbeat-min">{swt("interface.m1051")}</Label>
@@ -3408,8 +3793,7 @@ function CreateTaskSheet({
                     value={heartbeatMin}
                     onChange={(e) => setHeartbeatMin(e.target.value)}
                   />
-                  <p className="text-muted-foreground text-xs">
-                    {swt("interface.m1053")}</p>
+                  <p className="text-muted-foreground text-xs">{swt("interface.m1053")}</p>
                 </div>
                 <div className="grid gap-2">
                   <label htmlFor="seed-first-intent" className="flex items-center gap-2 text-sm">
@@ -3418,9 +3802,9 @@ function CreateTaskSheet({
                       checked={seedFirstIntent}
                       onCheckedChange={(v) => setSeedFirstIntent(!!v)}
                     />
-                    {swt("interface.m1054")}</label>
-                  <p className="text-muted-foreground text-xs">
-                    {swt("interface.m1055")}</p>
+                    {swt("interface.m1054")}
+                  </label>
+                  <p className="text-muted-foreground text-xs">{swt("interface.m1055")}</p>
                 </div>
                 <div className="grid gap-2">
                   <label htmlFor="coverage-enabled" className="flex items-center gap-2 text-sm">
@@ -3429,9 +3813,9 @@ function CreateTaskSheet({
                       checked={coverageEnabled}
                       onCheckedChange={(v) => setCoverageEnabled(!!v)}
                     />
-                    {swt("interface.m1056")}</label>
-                  <p className="text-muted-foreground text-xs">
-                    {swt("interface.m1057")}</p>
+                    {swt("interface.m1056")}
+                  </label>
+                  <p className="text-muted-foreground text-xs">{swt("interface.m1057")}</p>
                 </div>
               </CollapsibleContent>
             </Collapsible>

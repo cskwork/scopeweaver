@@ -10,7 +10,7 @@ Sistema autónomo multiagente de pruebas de penetración con LLM (backend Go + f
 
 ---
 
-> **Autorización.** ScopeWeaver es una herramienta de pruebas de seguridad. Úsala solo contra sistemas propios o con autorización explícita — consulta [Licencia y exención de responsabilidad](#licencia-y-exención-de-responsabilidad).
+> **Dónde puedes usarla.** Solo en un laboratorio aislado que administras tú y que está separado de internet. No la uses en sitios web, servicios en línea ni sistemas en uso, aunque sean tuyos o tengas permiso. Es una condición de uso que el programa no comprueba — consulta [Licencia y exención de responsabilidad](#licencia-y-exención-de-responsabilidad).
 
 ---
 
@@ -81,6 +81,31 @@ La vista global «Registros de aprobación», el panel de tarea «Aprobación de
 mostradas en las conversaciones se expanden para mostrar todos los detalles. La presentación sigue el
 [componente de detalles de aprobación de AegisHook](https://github.com/RuoJi6/AegisHook/blob/main/web/src/components/CallDetail.vue),
 reutilizando el componente y tema originales.
+
+Busque registros por comando, motivo, regla coincidente, ID de tarea o `#número de registro`, y
+acótelos por estado, origen de la decisión y fecha de solicitud. **Exportar** guarda todos los registros
+coincidentes, no solo la página visible, en CSV o JSON. El archivo contiene los parámetros y resultados
+registrados de las herramientas, así que protéjalo igual que el propio registro de auditoría. La misma
+exportación está disponible en `GET /api/intercept/export?format=csv|json`.
+
+Cada registro indica quién lo resolvió: una persona, una regla, un modelo, un tiempo agotado o una cancelación.
+En los registros anteriores a este campo se indica «desconocido» si no se puede deducir. Hay una sola cuenta de
+administrador, así que no se guarda ningún nombre. Los registros no caducan; al borrar una conversación se borran
+también sus registros de aprobación. La consola no permite editar un registro ni cambiar una decisión cerrada, pero
+no hay protección contra manipulaciones: quien pueda escribir en la base de datos puede cambiarlos. Expórtelos si
+debe conservarlos.
+
+Los registros de aprobación no abarcan todos los comandos. Un comando que no coincide con ninguna regla se ejecuta
+sin aprobación y no deja registro de aprobación. Lo mismo ocurre con las herramientas no seleccionadas en
+**Ajustar alcance**, en la página **Reglas de intercepción**. Active **Aprobación de respaldo por modelo**
+(desactivada por defecto) para que un modelo evalúe los comandos sin regla de las herramientas seleccionadas;
+sus decisiones se guardan como registros de aprobación.
+
+Todos los comandos que ejecuta una tarea, coincidan o no con una regla, aparecen en **Ejecuciones de herramientas**
+con la hora, la tarea, el trabajador de IA, la herramienta, la entrada completa, la salida y si fallaron. Esa página
+no muestra quién aprobó un comando ni permite exportar. Los comandos ejecutados en una conversación fuera de una
+tarea solo aparecen en esa conversación. Al borrar la tarea o la conversación, o al eliminar permanentemente una
+intención, también se borran estos datos.
 
 ## Sincronización de activos (ScopeSentry)
 

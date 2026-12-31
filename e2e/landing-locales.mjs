@@ -14,7 +14,7 @@ fs.mkdirSync(out, { recursive: true });
 const copied = { en: "Copied", ko: "복사됨", "zh-Hans": "已复制", "zh-Hant": "已複製", ja: "コピーしました", es: "Copiado" };
 const contentTypes = {
   ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript",
-  ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".woff2": "font/woff2",
+  ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".woff2": "font/woff2",
 };
 const mount = "/scopeweaver/";
 const server = createServer((req, res) => {
@@ -32,6 +32,12 @@ const server = createServer((req, res) => {
     res.end("Not found");
   }
 });
+// The console's own wording for one message key. English and Korean share a file, English first.
+function consoleText(id, key) {
+  const file = { en: "interface", ko: "interface", "zh-Hans": "zh-hans", "zh-Hant": "zh-hant" }[id] || id;
+  const source = fs.readFileSync(path.join(root, "web/src/i18n/messages", `${file}.ts`), "utf8");
+  return [...source.matchAll(new RegExp(`"?${key}"?:\\s*"([^"]+)"`, "g"))][id === "ko" ? 1 : 0][1];
+}
 const results = [];
 let browser;
 let englishCommand;
@@ -89,6 +95,8 @@ try {
       await menu.locator(`a[hreflang="${next}"]`).click();
       await checkNavigation(next);
 
+      // The language just chosen would otherwise reopen from the address without a language.
+      await page.evaluate(() => localStorage.clear());
       await page.goto(url, { waitUntil: "networkidle" });
       await summary.focus();
       await page.keyboard.press("Enter");
@@ -101,6 +109,7 @@ try {
       await page.keyboard.press("Enter");
       await checkNavigation(keyboardTarget);
 
+      await page.evaluate(() => localStorage.clear());
       await page.goto(url, { waitUntil: "networkidle" });
       const button = page.locator('[data-copy-target="#inst-docker"]');
       await button.scrollIntoViewIfNeeded();
@@ -111,10 +120,58 @@ try {
       assert.equal(command, englishCommand);
       assert.ok(command.includes("docker compose up -d --build"));
       assert.equal(await button.getAttribute("aria-label"), copied[id]);
+
+      await checkUnmatched();
+      await checkSectionLinks();
+      await checkEnlarge();
       assert.deepEqual(errors, []);
       results.push({ locale: id, width, status: "PASS", menu: geometry });
-      console.log(`PASS landing ${id} ${width}: native menu click/keyboard, unclipped targets, copy, assets`);
+      console.log(`PASS landing ${id} ${width}: native menu click/keyboard, unclipped targets, copy, unmatched commands, section links, enlarge, assets`);
 
+      // Approval records do not cover every command. The site and the README must say so and
+      // name the console screen that lists the rest, by the name the console uses for it.
+      async function checkUnmatched() {
+        const screen = consoleText(id, "m0287");
+        const row = page.locator("#control #unmatched");
+        assert.ok((await row.innerText()).includes(screen), `#unmatched must name the "${screen}" screen`);
+        const readme = fs.readFileSync(path.join(root, id === "en" ? "README.md" : `README.${id}.md`), "utf8");
+        for (const name of [screen, consoleText(id, "m1206")]) assert.ok(readme.includes(`**${name}**`), `README must name "${name}"`);
+      }
+      // Every menu entry must land on its own section, not one or two sections away.
+      async function checkSectionLinks() {
+        const toggle = page.locator(".nav-toggle");
+        const hrefs = await page.locator("#primary-nav a").evaluateAll(links => links.map(link => link.getAttribute("href")));
+        for (const href of hrefs) {
+          await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+          await page.waitForTimeout(250);
+          if (await toggle.isVisible()) await toggle.click();
+          await page.locator(`#primary-nav a[href="${href}"]`).click();
+          // Smooth scrolling has settled when the section is still in place a moment later.
+          const landed = () => page.locator(href).evaluate(element => {
+            const { top } = element.getBoundingClientRect();
+            const atEnd = scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+            return { top, ok: (top >= 0 && top < 160) || (atEnd && top > 0) };
+          });
+          let result = await landed();
+          for (let settled = 0, i = 0; settled < 3 && i < 100; i++) {
+            await page.waitForTimeout(100);
+            result = await landed();
+            settled = result.ok ? settled + 1 : 0;
+          }
+          assert.ok(result.ok, `${href} landed at ${result.top}px`);
+        }
+      }
+      // "Enlarge" must show the picture clearly larger than the page does.
+      async function checkEnlarge() {
+        const figure = page.locator("#walkthrough figure:visible");
+        const before = (await figure.locator("img").boundingBox()).width;
+        await figure.locator(".shot__zoom").click();
+        const picture = page.locator("#lightbox-img");
+        await page.waitForFunction(() => document.getElementById("lightbox-img").complete);
+        const after = await picture.evaluate(image => image.offsetWidth);
+        assert.ok(after >= before * 1.4, `enlarged picture is ${after}px, page picture ${before}px`);
+        await page.locator("#shot-lightbox form button").click();
+      }
       async function checkOverflow() {
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "horizontal overflow");
       }
@@ -128,6 +185,31 @@ try {
       console.error(`FAIL landing ${id} ${width}: ${error.stack}`);
     } finally {
       await context.close();
+    }
+  }
+  // The address without a language follows the visitor; addresses with one never move.
+  const open = async (locale, path, saved, expected) => {
+    const context = await browser.newContext({ locale });
+    const page = await context.newPage();
+    if (saved) await page.addInitScript(value => localStorage.setItem("scopeweaver-language", value), saved);
+    await page.goto(base + path, { waitUntil: "load" });
+    await page.waitForURL(base + expected, { timeout: 5000 }).catch(() => {});
+    const result = page.url().slice(base.length);
+    await context.close();
+    return result;
+  };
+  for (const [locale, path, saved, expected] of [
+    ["ko-KR", "", null, "ko/"], ["ko-KR", "#limits", null, "ko/#limits"], ["zh-TW", "", null, "zh-Hant/"],
+    ["zh-CN", "", null, "zh-Hans/"], ["fr-FR", "", null, ""], ["en-US", "", null, ""],
+    ["ko-KR", "", "en", ""], ["en-US", "", "es", "es/"], ["en-US", "", "nonsense", ""], ["ko-KR", "ja/", null, "ja/"],
+  ]) {
+    try {
+      assert.equal(await open(locale, path, saved, expected), expected);
+      results.push({ locale, path, saved, status: "PASS" });
+      console.log(`PASS landing address "${path}" for ${locale}, saved ${saved}: "${expected}"`);
+    } catch (error) {
+      results.push({ locale, path, saved, status: "FAIL", error: error.stack });
+      console.error(`FAIL landing address "${path}" for ${locale}, saved ${saved}: ${error.message}`);
     }
   }
 } finally {
