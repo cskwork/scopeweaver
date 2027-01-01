@@ -5,10 +5,10 @@ import (
 	"log"
 	"time"
 
+	"github.com/Autumn-27/norma/llm"
 	"github.com/cskwork/scopeweaver/agent"
 	"github.com/cskwork/scopeweaver/db"
 	"github.com/cskwork/scopeweaver/llmpool"
-	"github.com/Autumn-27/norma/llm"
 )
 
 // Server wiring for LLM pool failover; see the LLM pool design:
@@ -177,7 +177,13 @@ type LLMPoolMemberStatus struct {
 // on, the resolved chain order, and each profile's breaker state. Excluded
 // profiles are listed too (flagged), so the user can see why one isn't in line.
 func (s *Server) llmPoolStatus() map[string]any {
+	limits := agent.LLMTimeoutsFromEnv()
 	out := map[string]any{
+		"timeouts": map[string]any{
+			"header_seconds": int64(limits.ResponseHeader / time.Second),
+			"idle_seconds":   int64(limits.Idle / time.Second),
+			"recent":         s.llmHealth.RecentInterruptions(),
+		},
 		"enabled":       false,
 		"bind_fallback": false,
 		"chain":         []LLMPoolMemberStatus{},

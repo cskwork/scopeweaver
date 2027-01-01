@@ -26,14 +26,14 @@ async function pasteText(page, input, text) {
   return page.evaluate(() => window.chatPasteReceived);
 }
 
-export async function runChatPasteChecks({ base, token, step, check, openPage, mutation = false }) {
+export async function runChatPasteChecks({ base, token, step, check, openPage, mutation = false, locales = LOCALES }) {
   const api = await request.newContext({ baseURL: base, extraHTTPHeaders: { Authorization: `Bearer ${token}` } });
   const createdTask = await api.post("/api/tasks", { data: { description: "Clipboard document fixture", goal: "Keep fixture idle", seed_first_intent: false } });
   check(createdTask.ok(), `task fixture ${createdTask.status()}`);
   const task = await createdTask.json();
   check((await api.post(`/api/tasks/${task.id}/control`, { data: { action: "pause" } })).ok(), "clipboard fixture must stay paused");
   try {
-  for (const locale of LOCALES) {
+  for (const locale of locales) {
     for (const width of [1440, 390]) {
       for (const surface of ["standalone", "task"]) {
         if (process.env.PASTE_CASE && `${locale}/${width}/${surface}` !== process.env.PASTE_CASE) continue;

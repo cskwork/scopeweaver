@@ -73,6 +73,51 @@ export const app: Record<keyof typeof appSource, string> = {
   approvalsExportScope: "一致する記録 {count} 件",
   approvalsExportCSV: "表計算ソフト用 CSV",
   approvalsExportJSON: "監査情報をすべて含む JSON",
+  approvalsSummary: "概要 · ID、日時、状態、判定元",
+  approvalsSummaryCSV: "概要 CSV",
+  approvalsSummaryJSON: "概要 JSON",
+  approvalsFull: "詳細出力 · 機密情報を含む項目があります",
+  approvalsFullCSV: "詳細 CSV",
+  approvalsConfirm:
+    "一致する {count} 件の詳細をダウンロードしますか？パラメーター、理由、結果に機密情報が含まれる場合があります。",
+  approvalsSummaryUnavailable: "サーバーから概要出力の確認が取れないため、ファイルを保存しませんでした。",
+  accountMenu: "アカウントメニュー",
+  stopReason: "停止理由",
+  stopFailed: "タスク失敗",
+  stopLimit: "制限時間に到達",
+  pausedSummary: "一時停止",
+  coverageLabel: "記録上の網羅状況",
+  incompleteFraction: "一部 · {total} 件中 {count} 件",
+  completeFraction: "全件記録済み · {total} 件中 {count} 件",
+  summaryDownload: "状態を JSON で保存",
+  cacheWrites: "キャッシュ書き込み",
+  cacheHint: "入力にはキャッシュの読み書きが含まれます。利用記録に単価がないため費用は不明です。",
+  previewRestore: "復元のプレビュー",
+  previewHelp:
+    "タスク #{id} の読み取り専用のプレビューです。復元時に ID を再確認します。行やファイルは復元されていません。",
+  previewRecords: "テーブル別のアーカイブ件数",
+  previewLocks: "復元中に書き込みが待機する可能性のあるテーブル",
+  previewCollisions: "使用中の数値 ID と連番",
+  previewCollisionsHelp:
+    "既存の資産は再利用または再採番できる場合があります。他の競合により復元できないことがあります。各テーブルの例は最大 8 件です。",
+  previewUnavailable: "プレビューを検証できません。復元は開始されていません。",
+  previewConflictsCount: "使用中 {count} 件",
+  previewDemo: "デモの件数のみです。データベースやアーカイブファイルは検証されていません。",
+  requestTiming: "リクエストのタイムアウト",
+  waitHeaders: "応答ヘッダーの待機",
+  idleLimit: "読み取りの待機",
+  timeHistory:
+    "起動後の直近 8 件の中断を表示します。経過時間は試行全体の時間です。ここにプロンプト、応答、鍵は保存しません。",
+  timeoutHeaders: "応答ヘッダーの待機時間超過",
+  timeoutIdle: "応答の読み取り時間超過",
+  timeoutDeadline: "リクエストの期限切れ",
+  timeoutCancel: "リクエストをキャンセル",
+  backupTried: "予備を試行",
+  noBackupTried: "予備の試行なし",
+  noTimeouts: "起動後の中断記録はありません。",
+  timingProfile: "プロファイル #{id}",
+  poolRefreshFailed:
+    "LLM の状態を更新できませんでした。以前の値は古くなっている可能性があります。更新ボタンを押して再試行してください。",
 };
 
 import type { en as commonSource } from "./common.ts";
@@ -3608,4 +3653,11 @@ export const settings: Record<keyof typeof settingsSource, string> = {
   updateLocalOnly:
     "LLM のローカル限定接続が有効なため、更新確認とダウンロードは無効です。これは意図した動作で、接続の問題ではありません。現在のバージョンの表示とロールバックは引き続き利用できます。更新を確認するにはローカル限定モードを無効にしてください。",
   judgeLoadFailed: "保存済みの承認設定を読み込めませんでした。既定値で上書きしないよう、保存を無効にしています。",
+  backupTitle: "更新前の確認",
+  backupDatabase: "書き込みを停止して PostgreSQL をバックアップします。",
+  backupFiles: "添付ファイルを含む設定済みのデータディレクトリを同じ時点でコピーします。",
+  backupSecrets:
+    "設定ファイルと鍵は別途安全にバックアップします。既定では jwt.key は実行ファイルと同じ場所にあります。",
+  rollbackScope:
+    "起動時にデータベースが移行されることがあります。ロールバックで戻るのはプログラムだけです。データの復元には両方のバックアップが必要です。",
 };

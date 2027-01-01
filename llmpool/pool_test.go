@@ -428,4 +428,8 @@ func TestHeaderTimeoutReachesBackupBeforeCallerDeadline(t *testing.T) {
 	if err != nil || got != "ok" || attempts.Load() != 1 || backup.calls != 1 {
 		t.Fatalf("result=%q err=%v requests=%d backup calls=%d", got, err, attempts.Load(), backup.calls)
 	}
+	events := pool.health.RecentInterruptions()
+	if len(events) != 1 || events[0].Reason != "headers" || events[0].ElapsedMS < 90 || !events[0].BackupAttempted {
+		t.Fatalf("missing header timeout diagnostics %+v", events)
+	}
 }

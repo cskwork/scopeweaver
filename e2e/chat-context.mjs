@@ -13,9 +13,9 @@ async function closeContext(page, label) {
  }
 }
 const actionURL=(base,action)=>{const [p,q]=base.split("?");return `${p}/${action}${q?`?${q}`:""}`};
-export async function runChatContextChecks({base,token,fixture,step,check,openPage}){
+export async function runChatContextChecks({locales=LOCALES,base,token,fixture,step,check,openPage}){
  const api=await request.newContext({baseURL:base,extraHTTPHeaders:{Authorization:`Bearer ${token}`}});
- for(const locale of LOCALES)for(const width of [1440,390])for(const surface of ["standalone","task"]){
+ for(const locale of locales)for(const width of [1440,390])for(const surface of ["standalone","task"]){
   const caseName=`${locale}/${width}/${surface}`;
   if(process.env.CHAT_CONTEXT_CASE&&!process.env.CHAT_CONTEXT_CASE.split(",").map(value=>value.trim()).includes(caseName))continue;
   const caseMarker=`context-case-${randomUUID()}`;
@@ -187,9 +187,9 @@ export async function runChatContextChecks({base,token,fixture,step,check,openPa
  }
  await api.dispose();
 }
-export async function runChatRuntimeChecks({base,token,fixture,step,check,openPage}){
+export async function runChatRuntimeChecks({locales=LOCALES,base,token,fixture,step,check,openPage}){
  const api=await request.newContext({baseURL:base,extraHTTPHeaders:{Authorization:`Bearer ${token}`}});
- for(const locale of LOCALES)for(const width of [1440,390])for(const surface of ["standalone","task"]){
+ for(const locale of locales)for(const width of [1440,390])for(const surface of ["standalone","task"]){
   if(process.env.CHAT_RUNTIME_CASE&&`${locale}/${width}/${surface}`!==process.env.CHAT_RUNTIME_CASE)continue;
   const t=labels[locale];await fixture.resetTools();let path,url,otherPath;
   if(surface==="standalone"){const response=await api.post("/api/conversations",{data:{agent_key:"auto",title:"Steer fixture"}});check(response.ok(),await response.text());const c=await response.json();path=`/api/conversations/${c.id}/controls`;url=`${base}/chat?c=${c.id}`}

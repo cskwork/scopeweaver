@@ -837,25 +837,21 @@ export default function DashboardPage() {
               )}
             </div>
 
-            {/* Cache hit rate */}
-            {(() => {
-              // Input includes cache, so hit rate is cache hits divided by total input.
-              const denominator = displayedTokens.input;
-              const hitPct = denominator > 0 ? Math.round((displayedTokens.cacheRead / denominator) * 100) : 0;
-              return (
-                <div className="flex items-center justify-between rounded-lg border bg-muted/20 px-3 py-2 text-xs">
-                  <span className="text-muted-foreground">{swt("interface.m0177")}</span>
-                  <span
-                    className={cn(
-                      "font-semibold tabular-nums",
-                      hitPct > 50 ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400",
-                    )}
-                  >
-                    {hitPct}%
-                  </span>
-                </div>
-              );
-            })()}
+            <div className="space-y-2 rounded-lg border bg-muted/20 px-3 py-2 text-xs" data-cache-usage="">
+              <dl className="grid grid-cols-[1fr_auto] items-center gap-2">
+                <dt className="text-muted-foreground">{swt("interface.m0137")}</dt>
+                <dd className="text-right font-medium tabular-nums">{fmtTokens(displayedTokens.cacheRead)}</dd>
+                <dt className="text-muted-foreground">{swt("app.cacheWrites")}</dt>
+                <dd className="text-right font-medium tabular-nums">{fmtTokens(displayedTokens.cacheWrite)}</dd>
+                <dt className="text-muted-foreground">{swt("interface.m0177")}</dt>
+                <dd className="text-right font-semibold tabular-nums">
+                  {displayedTokens.input > 0
+                    ? Math.round((100 * displayedTokens.cacheRead) / displayedTokens.input) + "%"
+                    : "—"}
+                </dd>
+              </dl>
+              <p className="leading-relaxed text-muted-foreground">{swt("app.cacheHint")}</p>
+            </div>
           </div>
 
           {/* Right: daily bar chart */}

@@ -2,6 +2,9 @@ package locale
 
 // Task/archive messages; arguments may contain user data and remain verbatim.
 func init() {
+	RegisterAll(map[string]map[Lang]string{
+		"Cannot verify the archive for preview. No data was changed.": {En: "Cannot verify the archive for preview. No data was changed.", Ko: "미리 볼 보관 파일을 확인할 수 없습니다. 데이터는 변경되지 않았습니다.", ZhHans: "无法验证要预览的归档。未更改任何数据。", ZhHant: "無法驗證要預覽的封存檔。未變更任何資料。", Ja: "プレビュー用のアーカイブを検証できません。データは変更されていません。", Es: "No se pudo verificar el archivo para la vista previa. No se modificó ningún dato."},
+	})
 	Register("Both the original archive package and its deletion-stage file exist", "Both the original archive package and its deletion-stage file exist", "원본 보관 패키지와 삭제 대기 파일이 모두 존재합니다")
 	Register("[task-archive] Skipping unsupported symlink; other files are unaffected: %s", "[task-archive] Skipping unsupported symlink; other files are unaffected: %s", "[task-archive] 지원하지 않는 심볼릭 링크를 건너뜁니다. 다른 파일에는 영향이 없습니다: %s")
 	Register("Another archive or deletion operation is already running for this task", "Another archive or deletion operation is already running for this task", "이 작업에서 다른 보관 또는 삭제 작업이 이미 진행 중입니다")

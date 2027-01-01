@@ -1,6 +1,7 @@
 // Run after smoke.mjs, against the same fresh disposable database and real embedded binary.
-// Uses no intercepted browser/API responses, except one refused task-list request that stands in for an
-// unreachable server. PostgreSQL fixtures are removed in finally.
+// The original dashboard cases use real responses except a refused task-list request.
+// The additional checks use separate contexts with synthetic version, coverage,
+// archive conflict and timeout responses. PostgreSQL fixtures are removed in finally.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { execFileSync, spawn } from "node:child_process";
@@ -9,6 +10,7 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { chromium, request } from "playwright";
+import { runReleaseChecks } from "./release-ui.mjs";
 import { LOCALES, namespaceMessages } from "./locale-resources.mjs";
 import { en as aEn, ko as aKo } from "../web/src/i18n/messages/app.ts";
 import { en as iEn, ko as iKo } from "../web/src/i18n/messages/interface.ts";
@@ -49,6 +51,7 @@ const fixtures = [
 const profiles = {};
 const ownedConversations = [];
 const ownedUsage = [];
+const ownedApprovals = [];
 let ownedTask;
 let runtime;
 let child;
@@ -149,7 +152,7 @@ try {
   const taskIDs = sql(`WITH e AS (INSERT INTO explorations(description,goal,status) VALUES ('${prefix}-task','QA only','achieved') RETURNING id), t AS (INSERT INTO tasks(name,description,goal,exploration_id,llm_profile_id,status,created_at,completed_at) SELECT '${prefix}-task','QA only','QA only',id,${profiles.a},'done','${taskDate}','${taskDate}' FROM e RETURNING id,exploration_id) SELECT id,exploration_id FROM t`).split("|").map(Number);
   ownedTask = { id: taskIDs[0], exploration: taskIDs[1] };
   sql(`INSERT INTO activity(exploration_id,kind,input_tokens,output_tokens,cache_read_tokens,created_at) VALUES (${ownedTask.exploration},'result',12000000,2000000,8000000,'${taskDate}')`);
-  ownedUsage.push(Number(sql(`INSERT INTO llm_usage(ts,task_id,exploration_id,worker,model,profile_name,input_tokens,output_tokens,cache_read,reasoning_tokens,status) VALUES ('${taskDate}','${ownedTask.id}',${ownedTask.exploration},'qa-only','${prefix}-model','${prefix}-a',12000000,2000000,8000000,500000,'ok') RETURNING id`)));
+  ownedUsage.push(Number(sql(`INSERT INTO llm_usage(ts,task_id,exploration_id,worker,model,profile_name,input_tokens,output_tokens,cache_read,cache_write,reasoning_tokens,status) VALUES ('${taskDate}','${ownedTask.id}',${ownedTask.exploration},'qa-only','${prefix}-model','${prefix}-a',12000000,2000000,8000000,1500000,500000,'ok') RETURNING id`)));
   // A fallback-approval (judge) call with reasoning feeds the judge usage card; its profile matches no fixture profile.
   ownedUsage.push(Number(sql(`INSERT INTO llm_usage(ts,worker,profile_name,input_tokens,output_tokens,cache_read,reasoning_tokens,status) VALUES ('${day(-4)}T12:00:00Z','judge','${prefix}-judge',3000000,600000,0,200000,'ok') RETURNING id`)));
   assert.equal(sql(`SELECT count(*) FROM llm_usage WHERE profile_name LIKE '${prefix}-%'`), "7", "seed read-back");
@@ -176,9 +179,9 @@ try {
   assert.deepEqual(usage.daily.find(d => d.profile_name === `${prefix}-a` && d.date === day(0)), { profile_name: `${prefix}-a`, date: day(0), input_tokens: 332967061, output_tokens: 1033245, cache_read_tokens: 325608898, reasoning_tokens: 400000 });
   assert.equal(usage.daily.find(d => d.profile_name === `${prefix}-b` && d.date === day(0)).input_tokens, 30000000, "same-day row aggregate read-back");
   assert.equal(usage.daily.find(d => d.profile_name === `${prefix}-b` && d.date === day(0)).reasoning_tokens, 1000000, "same-day reasoning aggregate read-back");
-  assert.deepEqual(usage.by_profile.find(p => p.profile_name === `${prefix}-a`), { profile_name: `${prefix}-a`, calls: 4, tasks: 1, input_tokens: 360967061, output_tokens: 5033245, cache_read_tokens: 340608898, cache_write_tokens: 0, reasoning_tokens: 1150000 }, "profile aggregate keeps reasoning separate from output");
+  assert.deepEqual(usage.by_profile.find(p => p.profile_name === `${prefix}-a`), { profile_name: `${prefix}-a`, calls: 4, tasks: 1, input_tokens: 360967061, output_tokens: 5033245, cache_read_tokens: 340608898, cache_write_tokens: 1500000, reasoning_tokens: 1150000 }, "profile aggregate keeps reasoning separate from output");
   const byModel = await get(`llm/records/by-model?task=${ownedTask.id}`, token);
-  assert.deepEqual(byModel.models, [{ model: `${prefix}-model`, calls: 1, input_tokens: 12000000, output_tokens: 2000000, cache_read_tokens: 8000000, cache_write_tokens: 0, reasoning_tokens: 500000 }], "task model aggregate read-back");
+  assert.deepEqual(byModel.models, [{ model: `${prefix}-model`, calls: 1, input_tokens: 12000000, output_tokens: 2000000, cache_read_tokens: 8000000, cache_write_tokens: 1500000, reasoning_tokens: 500000 }], "task model aggregate read-back");
   const judge = await get("intercept/judge/usage?days=30", token);
   assert.ok(judge.reasoning_tokens >= 200000 && judge.output_tokens >= 600000, `judge usage read-back ${JSON.stringify(judge)}`);
   fs.writeFileSync(`${out}/api-usage-readback.json`, JSON.stringify({ byModel, judge }, null, 2));
@@ -331,6 +334,10 @@ try {
           if (row.inputCacheMiss > 0) assert.equal(segments[0].fill, "rgb(60, 131, 246)", `${id} resolved blue fill`);
         }
         assert.ok((await panel.textContent()).includes(texts[locale].miss), `${id} cache-miss legend`);
+        const usageBlock = panel.locator("[data-cache-usage]");
+        assert.ok((await usageBlock.innerText()).includes(apps[locale].cacheWrites));
+        const writes = version === "new" && profile !== "b" ? 1500000 : 0;
+        assert.equal(await usageBlock.locator("dd").nth(1).textContent(), fmt(writes), `${id} cache writes`);
         if (version === "new") {
           const reasoning = usage.by_profile.filter(p => profile === "all" || p.profile_name === `${prefix}-${profile}`).reduce((a, p) => a + p.reasoning_tokens, 0);
           // The summary and hover tooltip share this label. Read the aggregate outside the chart.
@@ -373,6 +380,8 @@ try {
       assert.equal(headers[3], texts[locale].output, `${scenario} output header`);
       assert.equal(headers[4], texts[locale].reasoning, `${scenario} reasoning header`);
       assert.deepEqual(cells.slice(1, 5), ["1", "12M", "2.0M", "500k"], `${scenario} model row keeps output 2.0M and shows reasoning 500k`);
+      assert.equal(headers[6], apps[locale].cacheWrites);
+      assert.deepEqual(cells.slice(5), ["8.0M","1.5M","67%"], "per-model read, write and hit rate");
       await page.screenshot({ path: `${out}/${scenario}-task.png`, fullPage: true });
       const judgeNow = await get("intercept/judge/usage?days=30", token);
       await page.goto(`${base}/system/intercept`);
@@ -387,6 +396,11 @@ try {
     } catch (e) { failures.push(scenario); console.log(`FAIL ${scenario}: ${e.message}`); await page.screenshot({ path: `${out}/${scenario}-failed.png`, fullPage: true }); }
     await context.close();
   }
+  const approval = Number(sql(`INSERT INTO intercept_pending(tool_name,tool_input,status,decided_at,reason,decision_source,audit)
+    VALUES ('test-only','{"note":"private-input"}','allowed',NOW(),'private-reason','rule',
+            '{"decided_by":"rule","output":"private-output","context":[{"text":"private-nested"}]}') RETURNING id`));
+  ownedApprovals.push(approval);
+  await runReleaseChecks({ browser, base, token, ownedTask, approval, out, errors });
   assert.equal(errors.length, 0, `uncaught browser errors: ${errors.join(" | ")}`);
 } catch (error) { bodyError = error; }
 finally {
@@ -400,6 +414,7 @@ finally {
       sql(`DELETE FROM ${table} WHERE id IN (${ids.join(",")})`);
       assert.equal(sql(`SELECT count(*) FROM ${table} WHERE id IN (${ids.join(",")})`), "0", `${table} fixture cleanup read-back`);
     };
+    await cleanup("approval fixture", () => remove("intercept_pending", ownedApprovals));
     await cleanup("usage fixtures", () => remove("llm_usage", ownedUsage));
     await cleanup("conversation fixtures", () => remove("conversations", ownedConversations));
     await cleanup("task fixture", () => remove("tasks", ownedTask ? [ownedTask.id] : []));
@@ -409,5 +424,5 @@ finally {
   }
 }
 if (bodyError || cleanupErrors.length) throw new AggregateError([...(bodyError ? [bodyError] : []), ...cleanupErrors], "dashboard regression or cleanup failed");
-console.log(failures.length ? `Dashboard E2E failed: ${failures.length} scenario(s)` : "Dashboard E2E passed: 22 scenarios");
+console.log(failures.length ? `Dashboard E2E failed: ${failures.length} scenario(s)` : "Dashboard E2E passed: 22 scenarios plus 6 release interface checks");
 process.exitCode = failures.length ? 1 : 0;

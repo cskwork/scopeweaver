@@ -89,8 +89,8 @@ func TestAllProductionPackagesHaveRawShippedTranslations(t *testing.T) {
 		}
 		production = append(production, key)
 	}
-	if len(production) != 2065 {
-		t.Fatalf("production key count %d, want 2065 (2063 previous + 2 id sequence restore errors)", len(production))
+	if len(production) != 2068 {
+		t.Fatalf("production key count %d, want 2068 (2065 previous + 2 approval export errors and 1 archive preview error)", len(production))
 	}
 	if err := locale.ValidateTextTranslations(production); err != nil {
 		t.Fatal(err)

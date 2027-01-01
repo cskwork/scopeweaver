@@ -573,7 +573,7 @@ func (c Config) Ready() bool {
 func (c Config) HTTPClient() (*http.Client, error) {
 	var client *http.Client
 	var err error
-	t := llmTimeoutsFromEnv()
+	t := LLMTimeoutsFromEnv()
 	if c.Provider() == opencodesdk.Format {
 		if c.Proxy != "" {
 			return nil, locale.NewError("OpenCode SDK bridge proxy settings are not allowed")
@@ -596,12 +596,12 @@ func (c Config) HTTPClient() (*http.Client, error) {
 	return client, nil
 }
 
-// llmTimeoutsFromEnv reads the wedge-detection overrides.
+// LLMTimeoutsFromEnv resolves the limits used by the client and its diagnostics.
 // SCOPEWEAVER_LLM_HEADER_TIMEOUT_SECONDS / SCOPEWEAVER_LLM_IDLE_TIMEOUT_SECONDS are
 // integer seconds; 0 disables the respective knob, absent means the
 // llmnet default (5 minutes each). A non-numeric value falls back to the
 // default rather than failing the whole provider.
-func llmTimeoutsFromEnv() llmnet.Timeouts {
+func LLMTimeoutsFromEnv() llmnet.Timeouts {
 	t := llmnet.DefaultTimeouts
 	if v, ok := envSeconds("HEADER_TIMEOUT_SECONDS"); ok {
 		t.ResponseHeader = time.Duration(v) * time.Second
@@ -622,7 +622,7 @@ func envSeconds(suffix string) (int64, bool) {
 	n, err := strconv.ParseInt(raw, 10, 64)
 	const maxSeconds = (1<<63 - 1) / int64(time.Second)
 	if err != nil || n < 0 || n > maxSeconds {
-		log.Printf("agent: ignoring invalid SCOPEWEAVER_LLM_%s=%q", suffix, raw)
+		log.Printf("agent: ignoring invalid SCOPEWEAVER_LLM_%s", suffix)
 		return 0, false
 	}
 	return n, true

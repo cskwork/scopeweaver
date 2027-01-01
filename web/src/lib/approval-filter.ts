@@ -1,4 +1,4 @@
-import type { InterceptApprovalFilter } from "./types";
+import type { InterceptApprovalFilter, InterceptApprovalRow } from "./types";
 
 // A calendar day is entered in the operator's time zone, while records are stored
 // as instants. Building the date from its parts keeps days with a clock change correct.
@@ -30,6 +30,20 @@ export function approvalRangeIsInvalid(filter: InterceptApprovalFilter): boolean
 
 export function approvalFilterIsActive(filter: InterceptApprovalFilter): boolean {
   return [filter.status, filter.decision_source, filter.query?.trim(), filter.from_day, filter.to_day].some(Boolean);
+}
+
+// Match the server's closed summary schema for the standalone demo.
+export function approvalSummary(row: InterceptApprovalRow) {
+  const code = (value: string | undefined, allowed: string[]) =>
+    value !== undefined && allowed.includes(value) ? value : "unknown";
+  return {
+    id: row.id,
+    created_at: row.created_at,
+    decided_at: row.decided_at ?? null,
+    status: code(row.status, ["pending", "allowed", "denied", "timeout"]),
+    decision_source: code(row.decision_source, ["rule", "model"]),
+    decided_by: code(row.decided_by, ["", "human", "model", "rule", "timeout", "cancelled"]),
+  };
 }
 
 const PRIMARY_INPUTS = ["command", "cmd", "url", "query", "file_path", "path"];
