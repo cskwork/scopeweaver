@@ -12,7 +12,7 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
-    restart: unless-stopped
+    restart: "no"
 
   scopeweaver:
     build:
@@ -51,7 +51,7 @@ services:
     volumes:
       - ./data:/app/data
       - ./skills:/app/skills
-    restart: unless-stopped
+    restart: "no"
 
   ollama:
     image: ollama/ollama:latest
@@ -63,7 +63,7 @@ services:
       OLLAMA_NO_CLOUD: "1"
     volumes:
       - ollama_data:/root/.ollama
-    restart: unless-stopped
+    restart: "no"
 
 volumes:
   pgdata:
