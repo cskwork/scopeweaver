@@ -990,8 +990,10 @@ export function ApprovalRecords({ taskId }: { taskId?: string }) {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-72 max-w-[calc(100vw-1rem)]">
-              <DropdownMenuLabel>{swt("app.approvalsExportScope", { count: exportCount })}</DropdownMenuLabel>
-              <DropdownMenuLabel className="text-muted-foreground text-xs">
+              <DropdownMenuLabel className="text-popover-foreground">
+                {swt("app.approvalsExportScope", { count: exportCount })}
+              </DropdownMenuLabel>
+              <DropdownMenuLabel className="text-popover-foreground text-xs">
                 {swt("app.approvalsSummary")}
               </DropdownMenuLabel>
               <DropdownMenuItem onSelect={() => void exportRecords("csv", "summary")}>
@@ -1001,7 +1003,7 @@ export function ApprovalRecords({ taskId }: { taskId?: string }) {
                 {swt("app.approvalsSummaryJSON")}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuLabel className="text-muted-foreground text-xs">
+              <DropdownMenuLabel className="text-popover-foreground text-xs">
                 {swt("app.approvalsFull")}
               </DropdownMenuLabel>
               <DropdownMenuItem onSelect={() => void exportRecords("csv", "full")}>

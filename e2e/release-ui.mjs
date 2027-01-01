@@ -6,9 +6,41 @@ const apps = namespaceMessages("app");
 const settings = namespaceMessages("settings");
 const interfaces = namespaceMessages("interface");
 
+// Measure the resolved theme colors in the same browser that renders the UI.
+// Canvas converts CSS colors (including OKLCH) and blends translucent fills.
+async function contrast(locator, outline = false) {
+  const colors = await locator.evaluate((el, ring) => {
+    const style = getComputedStyle(el);
+    if (ring && (!el.matches(":focus-visible") || style.outlineStyle === "none" || !parseFloat(style.outlineWidth))) {
+      throw new Error("Keyboard focus indicator is missing");
+    }
+    const ctx = document.createElement("canvas").getContext("2d", {willReadFrequently:true});
+    const paint = value => { ctx.fillStyle = value; ctx.fillRect(0, 0, 1, 1); };
+    const pixel = () => Array.from(ctx.getImageData(0, 0, 1, 1).data).slice(0, 3);
+    const fills = [];
+    for (let p = ring ? el.parentElement : el; p; p = p.parentElement) {
+      fills.push(getComputedStyle(p).backgroundColor);
+    }
+    paint("white");
+    fills.reverse().forEach(paint);
+    const bg = pixel();
+    paint(ring ? style.outlineColor : style.color);
+    return {bg,fg:pixel()};
+  }, outline);
+  const luminance = rgb => rgb.reduce((sum, byte, i) => {
+    const v = byte / 255;
+    return sum + [0.2126,0.7152,0.0722][i] * (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  },0);
+  const a = luminance(colors.bg), b = luminance(colors.fg);
+  const ratio = (Math.max(a,b)+0.05) / (Math.min(a,b)+0.05);
+  assert.ok(ratio >= (outline ? 3 : 4.5), `${locator} contrast ${ratio.toFixed(2)} ${JSON.stringify(colors)}`);
+  return Number(ratio.toFixed(3));
+}
+
 export async function runReleaseChecks({ browser, base, token, ownedTask, approval, out, errors }) {
   for (const locale of LOCALES) {
     const scenario = locale + "-release";
+    const readings = {header:[],exports:[],hitRates:[]};
     const text = interfaces[locale];
     const context = await browser.newContext({ viewport: { width: 375, height: 844 } });
     await context.addInitScript(([l, t]) => {
@@ -42,9 +74,11 @@ export async function runReleaseChecks({ browser, base, token, ownedTask, approv
           const current = controls.nth(i);
           const bounds = await current.boundingBox();
           assert.ok(bounds && bounds.x >= 0 && bounds.x + bounds.width <= width + .5, `${scenario} header ${i} clipped at ${width}`);
+          assert.ok(bounds.width >= 24 && bounds.height >= 24, `${scenario} header target ${i} too small at ${width}`);
           assert.ok(await current.evaluate(el => el===document.activeElement), `${scenario} header ${i} not keyboard reachable`);
           if(i+1<count) await page.keyboard.press("Tab");
         }
+        readings.header.push({width,controls:count,initial:await contrast(account.locator('[data-slot="avatar-fallback"]')),focus:await contrast(account,true)});
         await account.press("Enter");
         await page.getByRole("menu").getByText(apps[locale].versionLabel.replace("{version}", "0.11.0"), {exact:true}).waitFor();
         await page.keyboard.press("Escape");
@@ -71,6 +105,13 @@ export async function runReleaseChecks({ browser, base, token, ownedTask, approv
       await page.goto(`${base}/system/intercept/approvals`);
       const exportButton = page.getByRole("button", {name:text.m0399, exact:true});
       await exportButton.click();
+      const menu = page.getByRole("menu");
+      await menu.getByText(apps[locale].approvalsFull, {exact:true}).waitFor();
+      await menu.evaluate(el => Promise.allSettled(el.getAnimations().map(a => a.finished)));
+      const exportLabels = menu.locator('[data-slot="dropdown-menu-label"]');
+      assert.equal(await exportLabels.count(),3);
+      for (const label of await exportLabels.all()) readings.exports.push(await contrast(label));
+      await menu.screenshot({path:`${out}/${scenario}-export.png`, animations:"disabled"});
       const [downloaded] = await Promise.all([
         page.waitForEvent("download"),
         page.getByRole("menuitem", {name:apps[locale].approvalsSummaryJSON, exact:true}).click(),
@@ -84,6 +125,7 @@ export async function runReleaseChecks({ browser, base, token, ownedTask, approv
       page.once("dialog", async dialog => { fullConfirmation = dialog.message(); await dialog.dismiss(); });
       await page.getByRole("menuitem", {name:apps[locale].approvalsFullCSV,exact:true}).click();
       assert.ok(fullConfirmation?.includes(apps[locale].approvalsConfirm.split("{count}").pop()), scenario + " missing full export warning");
+      readings.confirmation = fullConfirmation;
       await page.route(`**/api/tasks/${ownedTask.id}/coverage*`, route =>
         route.fulfill({json:{enabled:true,scope_rows:1,tested:22,denominator:167,pct:22/167,by_type:[]}}));
       await page.goto(`${base}/function/tasks/detail?id=${ownedTask.id}`);
@@ -96,6 +138,11 @@ export async function runReleaseChecks({ browser, base, token, ownedTask, approv
       const snapshot = JSON.parse(fs.readFileSync(await (await download).path(), "utf8"));
       assert.deepEqual(snapshot,{task_id:String(ownedTask.id),status:"done",stop_reason:"not_recorded",coverage:{reviewed:22,total:167,state:"partial"}});
 
+      const rates = page.locator("[data-cache-hit-rate]");
+      await rates.nth(1).waitFor();
+      assert.equal(await rates.count(), 2);
+      for (const rate of await rates.all()) readings.hitRates.push(await contrast(rate));
+      fs.writeFileSync(`${out}/${scenario}-contrast.json`, JSON.stringify(readings,null,2));
       await page.screenshot({path:`${out}/${scenario}-status.png`});
       // These isolated UI fixtures cover a collision and timeout history. The
       // corresponding server tests create real packages and local HTTP stalls.

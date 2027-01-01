@@ -3635,7 +3635,7 @@ export const app: Record<keyof typeof appSource, string> = {
   approvalsRangeInvalid: "La fecha inicial es posterior a la final. Cambia una de ellas.",
   approvalsPending: "Pendientes de tu decisión",
   approvalsNoMatch: "Cambia la búsqueda, las fechas o los filtros, o bórralos para ver todos los registros.",
-  approvalsExportScope: "{count} registros coincidentes",
+  approvalsExportScope: "Registros coincidentes · {count}",
   approvalsExportCSV: "CSV para hojas de cálculo",
   approvalsExportJSON: "JSON con todo el detalle de auditoría",
   approvalsSummary: "Resumen · ID, fechas, estado y origen de la decisión",
@@ -3644,7 +3644,7 @@ export const app: Record<keyof typeof appSource, string> = {
   approvalsFull: "Exportación detallada · incluye campos privados",
   approvalsFullCSV: "Detalle en CSV",
   approvalsConfirm:
-    "¿Descargar los detalles de {count} registros coincidentes? Los parámetros, motivos y resultados pueden contener datos confidenciales.",
+    "¿Descargar todos los detalles? Registros coincidentes · {count}. Los parámetros, motivos y resultados pueden contener datos confidenciales.",
   approvalsSummaryUnavailable: "El servidor no confirmó la exportación del resumen. No se guardó ningún archivo.",
   accountMenu: "Menú de cuenta",
   stopReason: "Motivo de finalización",

@@ -69,7 +69,7 @@ export const en = {
   approvalsRangeInvalid: "The start date is after the end date. Change one of them.",
   approvalsPending: "Awaiting your decision",
   approvalsNoMatch: "Change the search, dates or filters, or clear them to see all records.",
-  approvalsExportScope: "{count} matching records",
+  approvalsExportScope: "Matching records · {count}",
   approvalsExportCSV: "CSV for spreadsheets",
   approvalsExportJSON: "JSON with full audit detail",
   approvalsSummary: "Summary · ID, dates, status and decision source",
@@ -78,7 +78,7 @@ export const en = {
   approvalsFull: "Detailed export · includes private fields",
   approvalsFullCSV: "Detailed CSV",
   approvalsConfirm:
-    "Download details for {count} matching records? Parameters, reasons and results may contain sensitive information.",
+    "Download full details? Matching records · {count}. Parameters, reasons and results may contain sensitive information.",
   approvalsSummaryUnavailable: "The server did not confirm a summary export. No file was saved.",
   accountMenu: "Account menu",
   stopReason: "Stop reason",

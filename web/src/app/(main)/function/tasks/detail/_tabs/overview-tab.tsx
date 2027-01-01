@@ -786,7 +786,7 @@ function TaskOverview({ taskId }: { taskId: string }) {
                 </span>
                 <span className="tabular-nums">
                   <span className="text-muted-foreground">{swt("interface.m0177")}</span>
-                  <span className="font-semibold text-emerald-500">
+                  <span data-cache-hit-rate="" className="font-semibold text-emerald-700 dark:text-emerald-400">
                     {cacheHitRate(tokenTotals.cacheRead, tokenTotals.input)}
                   </span>
                 </span>
@@ -821,7 +821,10 @@ function TaskOverview({ taskId }: { taskId: string }) {
                         </td>
                         <td className="py-1.5 pr-3 text-right tabular-nums">{fmtTokens(m.cache_read_tokens)}</td>
                         <td className="py-1.5 pr-3 text-right tabular-nums">{fmtTokens(m.cache_write_tokens)}</td>
-                        <td className="py-1.5 text-right tabular-nums text-emerald-500">
+                        <td
+                          data-cache-hit-rate=""
+                          className="py-1.5 text-right tabular-nums text-emerald-700 dark:text-emerald-400"
+                        >
                           {cacheHitRate(m.cache_read_tokens, m.input_tokens)}
                         </td>
                       </tr>
