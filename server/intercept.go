@@ -12,13 +12,13 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/Autumn-27/norma/llm"
 	"github.com/cskwork/scopeweaver/agent"
 	"github.com/cskwork/scopeweaver/db"
 	"github.com/cskwork/scopeweaver/guard"
 	"github.com/cskwork/scopeweaver/intercept"
 	"github.com/cskwork/scopeweaver/llmrec"
 	"github.com/cskwork/scopeweaver/locale"
-	"github.com/Autumn-27/norma/llm"
 )
 
 // judgeWorkerLane separates approval-model usage from other agent calls.
@@ -74,6 +74,7 @@ func (s *Server) wireInterceptReviewer() {
 				return intercept.Decision{ProfileID: profileID}, err
 			}
 			if p, _ := s.m.pg.ProfileByID(profileID); p != nil {
+				prov = s.llmHealth.ObserveDirect(profileID, prov)
 				prov = llmrec.Wrap(prov, s.m.PG(), cfg.Model, p.Name, cfg.ThinkingType, cfg.ReasoningEffort, s.m.LLMRecordEnabled)
 			}
 			prov = s.profileConcurrencyProvider(prov, cfg)

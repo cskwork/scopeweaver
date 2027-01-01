@@ -67,9 +67,11 @@ ScopeWeaver 外部での送信制御が必要です。
 
 <a id="asset-sync-scopesentry"></a>
 コマンド、理由、一致したルール、タスク ID、`#記録番号` で記録を検索し、ステータス、決定元、リクエスト日で絞り込めます。
-**エクスポート**は、表示中のページだけでなく条件に一致するすべての記録を CSV または JSON で保存します。ファイルには記録された
-ツールのパラメーターと結果が含まれるため、監査記録と同じように管理してください。同じエクスポートは
-`GET /api/intercept/export?format=csv|json` でも利用できます。
+**エクスポート**で一致する全件を CSV または JSON で保存できます。概要には記録 ID、日時、状態、判定元、最終決定者のみが含まれます。詳細には機密性の高いパラメーター、理由、結果が含まれる場合があります。API は既定で詳細を返します。概要を取得するには `GET /api/intercept/export?format=csv|json` に `&view=summary` を追加してください。共有前に応答の `X-ScopeWeaver-Export: summary` を確認してください。
+
+タスクの概要には状態と記録上の網羅状況が別々に表示されます。現在の状態を JSON で保存できます。総数や停止理由の記録がない場合は不明と表示します。モデル別の入力にはキャッシュの読み書きが含まれます。利用記録だけでは料金は分かりません。
+
+タスクのアーカイブで**復元のプレビュー**を選ぶと、件数、使用中の数値 ID、復元時に書き込みが待機する可能性のあるテーブルを確認できます。読み取り専用のため ID は予約されません。復元時に競合を再確認します。認証が必要な API は `GET /api/task-archives/{id}/preview` です。
 
 記録ごとに、誰が決めたか（人、ルール、モデル、時間切れ、取り消し）を示します。この項目ができる前の記録で判断できない場合は、
 不明と表示します。管理者アカウントは一つなので、人の名前は保存しません。記録は自動では期限切れになりませんが、会話を削除すると、
@@ -271,10 +273,12 @@ location / {
 ## 更新
 
 > 更新はプログラムのみを置き換え、データは保持します。Postgres の `pgdata`、`./data`
-> （jwt.key / SQLite / …）、`./skills` はすべて保持されます。**DB の移行は自動で実行**し、
+> （SQLite / …）、`./skills` はすべて保持されます。**DB の移行は自動で実行**し、
 > `scopeweaver` は起動ごとに `schema.sql` を冪等に再実行します（`ADD COLUMN` /
 > `CREATE INDEX IF NOT EXISTS` を含む）。つまり「再起動は移行」です。それでも、更新前に
 > `./data` と DB をバックアップしてください。
+>
+> 添付ファイルを含む設定済みのデータディレクトリを同じ時点でコピーします。 設定ファイルと鍵は別途安全にバックアップします。既定では `jwt.key` は実行ファイルと同じ場所にあります。
 
 <a id="option-1-in-app-one-click-update-recommended"></a>
 ### 方法 1: アプリ内のワンクリック更新（推奨）
@@ -368,6 +372,9 @@ Claude Code、Codex、Pi は[エージェントアダプター](docs/ja/agent-ad
 ```
 
 **LLM**: `export ANTHROPIC_API_KEY=sk-...`（または `OPENAI_API_KEY`）、あるいは UI の「LLM 設定」で指定します。任意: `SCOPEWEAVER_LLM_PROVIDER` / `SCOPEWEAVER_LLM_MODEL` / `SCOPEWEAVER_LLM_BASE_URL` / `SCOPEWEAVER_LLM_PROXY`。Ollama は `CONTEXT_WINDOW_K`、`MAX_CONCURRENT`、`KEEP_ALIVE`、`MAX_TOKENS` の接尾辞も受け付けます（[全一覧](docs/ja/llm-providers.md#environment-and-configuration)）。
+
+ホスティングサービスや自前の OpenAI 互換サーバーでは、`SCOPEWEAVER_LLM_BASE_URL` で[ベース URL を指定](docs/ja/llm-providers.md#custom-base-url)できます。
+`SCOPEWEAVER_LLM_PROVIDER=openai` を指定し、`SCOPEWEAVER_LLM_API_KEY` にはそのサービス専用のキーを設定します。キー不要のローカルサーバーでは別のキーが使われないように `SCOPEWEAVER_LLM_API_KEY=` と明示してください。
 
 **同時実行数**: タスクごとのワークエージェント数は「システム設定」で指定します（既定 3）。
 

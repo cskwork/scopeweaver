@@ -1,7 +1,5 @@
 "use client";
 
-import { translate as swt } from "@/i18n/runtime";
-import { useI18n } from "@/i18n";
 import * as React from "react";
 
 import {
@@ -24,18 +22,46 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { applyLLMProfilePreset, canReuseSDKBridgeToken, crossesCheaperInferenceBoundary, getLLMProfilePreset, isCloudEconomyPreset, isOllamaPreset, requiresExplicitGatewayKey, selectInstalledOllamaModel, type LLMProfilePresetId } from "@/lib/llm-profile-presets";
+import { useI18n } from "@/i18n";
+import { translate as swt } from "@/i18n/runtime";
 import { api } from "@/lib/api";
+import {
+  applyLLMProfilePreset,
+  canReuseSDKBridgeToken,
+  crossesCheaperInferenceBoundary,
+  getLLMProfilePreset,
+  isCloudEconomyPreset,
+  isOllamaPreset,
+  type LLMProfilePresetId,
+  requiresExplicitGatewayKey,
+  selectInstalledOllamaModel,
+} from "@/lib/llm-profile-presets";
 import { pullCommand } from "@/lib/ollama-pull";
-import type { LLMModelDetail, LLMPoolMember, LLMPoolStatus, LLMProfile, LLMRetryOverride, LLMTestResult } from "@/lib/types";
+import type {
+  LLMModelDetail,
+  LLMPoolMember,
+  LLMPoolStatus,
+  LLMProfile,
+  LLMRetryOverride,
+  LLMTestResult,
+} from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 import { ProfileRetryFields, RetryPolicyPanel, ZERO_OVERRIDE } from "./_components/retry";
+import { RequestDiagnostics } from "./request-diagnostics";
 
 // thinking.type and reasoning_effort are independent fields and must be set separately;
 // some APIs have no thinking field and enable reasoning through effort alone.
@@ -45,23 +71,58 @@ const NONE = "none";
 const fromStore = (v?: string) => (v ? v : NONE);
 const toStore = (v: string) => (v === NONE ? "" : v);
 const THINKING_TYPES: { value: string; label: string }[] = [
-  { value: NONE, get label() { return swt("interface.m1329"); } },
-  { value: "disabled", get label() { return swt("interface.m0211"); } },
-  { value: "enabled", get label() { return swt("interface.m0210"); } },
-  { value: "adaptive", get label() { return swt("settings.thinkingAdaptive"); } },
+  {
+    value: NONE,
+    get label() {
+      return swt("interface.m1329");
+    },
+  },
+  {
+    value: "disabled",
+    get label() {
+      return swt("interface.m0211");
+    },
+  },
+  {
+    value: "enabled",
+    get label() {
+      return swt("interface.m0210");
+    },
+  },
+  {
+    value: "adaptive",
+    get label() {
+      return swt("settings.thinkingAdaptive");
+    },
+  },
 ];
 // Output-limit request key matters only for OpenAI format; reuse NONE/empty-string conversion.
 const MAX_TOKENS_FIELDS: { value: string; label: string }[] = [
-  { value: NONE, get label() { return swt("interface.m1330"); } },
+  {
+    value: NONE,
+    get label() {
+      return swt("interface.m1330");
+    },
+  },
   { value: "max_completion_tokens", label: "max_completion_tokens" },
 ];
 // The other formats have fixed field names; explain that this selection does not affect them.
 const MAX_TOKENS_FIELD_HINTS: Record<string, string> = {
-  get openai() { return swt("interface.m1331"); },
-  get anthropic() { return swt("interface.m1332"); },
-  get "openai-responses"() { return swt("interface.m1333"); },
-  get ollama() { return swt("providers.maxTokensFieldOllama"); },
-  get "opencode-sdk"() { return swt("providers.sdkOptionsHelp"); },
+  get openai() {
+    return swt("interface.m1331");
+  },
+  get anthropic() {
+    return swt("interface.m1332");
+  },
+  get "openai-responses"() {
+    return swt("interface.m1333");
+  },
+  get ollama() {
+    return swt("providers.maxTokensFieldOllama");
+  },
+  get "opencode-sdk"() {
+    return swt("providers.sdkOptionsHelp");
+  },
 };
 type ProfileFormat = LLMProfile["format"];
 const FORMATS: readonly string[] = ["anthropic", "openai", "openai-responses", "ollama", "opencode-sdk"];
@@ -92,12 +153,42 @@ function lacksTools(d?: { capabilities?: string[]; error?: string }) {
   return !!d && !d.error && Array.isArray(d.capabilities) && !d.capabilities.includes("tools");
 }
 const EFFORT_LEVELS: { value: string; label: string }[] = [
-  { value: NONE, get label() { return swt("interface.m1329"); } },
-  { value: "low", get label() { return swt("english.e089"); } },
-  { value: "medium", get label() { return swt("english.e090"); } },
-  { value: "high", get label() { return swt("english.e091"); } },
-  { value: "xhigh", get label() { return swt("english.e092"); } },
-  { value: "max", get label() { return swt("english.e093"); } },
+  {
+    value: NONE,
+    get label() {
+      return swt("interface.m1329");
+    },
+  },
+  {
+    value: "low",
+    get label() {
+      return swt("english.e089");
+    },
+  },
+  {
+    value: "medium",
+    get label() {
+      return swt("english.e090");
+    },
+  },
+  {
+    value: "high",
+    get label() {
+      return swt("english.e091");
+    },
+  },
+  {
+    value: "xhigh",
+    get label() {
+      return swt("english.e092");
+    },
+  },
+  {
+    value: "max",
+    get label() {
+      return swt("english.e093");
+    },
+  },
 ];
 
 function cooldownText(secs: number) {
@@ -121,7 +212,8 @@ function healthOf(p: LLMProfile, m?: LLMPoolMember): Health {
   }
   if (m?.state === "tripped") {
     return {
-      label: m.cooldown_secs > 0 ? swt("interface.m1336", { p0: cooldownText(m.cooldown_secs) }) : swt("interface.m1337"),
+      label:
+        m.cooldown_secs > 0 ? swt("interface.m1336", { p0: cooldownText(m.cooldown_secs) }) : swt("interface.m1337"),
       cls: "border-destructive/50 text-destructive",
       hint: m.last_error,
     };
@@ -144,15 +236,17 @@ function PoolSheet({
   open,
   onOpenChange,
   pool,
+  stale,
   onReload,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   pool: LLMPoolStatus | null;
+  stale: boolean;
   onReload: () => Promise<void>;
 }) {
   "use no memo";
-  const { t: swt, locale: swLocale } = useI18n();
+  const { t: swt } = useI18n();
 
   const [busy, setBusy] = React.useState(false);
 
@@ -202,9 +296,13 @@ function PoolSheet({
       <SheetContent side="right" className="flex flex-col gap-0 p-0 data-[side=right]:sm:max-w-lg">
         <SheetHeader className="px-4">
           <SheetTitle className="flex items-center gap-2">
-            <ZapIcon className="size-4" /> {swt("interface.m1347")}</SheetTitle>
+            <ZapIcon className="size-4" /> {swt("interface.m1347")}
+          </SheetTitle>
           <SheetDescription>
-            {swt("interface.m1348")}<b>{swt("interface.m1349")}</b>{swt("interface.m1350")}</SheetDescription>
+            {swt("interface.m1348")}
+            <b>{swt("interface.m1349")}</b>
+            {swt("interface.m1350")}
+          </SheetDescription>
         </SheetHeader>
 
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-6">
@@ -221,13 +319,16 @@ function PoolSheet({
             />
           </div>
 
+          {(stale || pool?.timeouts) && (
+            <RequestDiagnostics timeouts={stale ? undefined : pool?.timeouts} onRefresh={onReload} />
+          )}
+
           {enabled && (
             <>
               <div className="flex items-center justify-between gap-4 rounded-lg border p-3">
                 <div className="grid gap-0.5">
                   <Label className="text-sm">{swt("interface.m1354")}</Label>
-                  <p className="text-muted-foreground text-xs">
-                    {swt("interface.m1355")}</p>
+                  <p className="text-muted-foreground text-xs">{swt("interface.m1355")}</p>
                 </div>
                 <Switch
                   checked={pool?.bind_fallback ?? false}
@@ -244,12 +345,14 @@ function PoolSheet({
                   <Label className="text-sm">{swt("interface.m1357")}</Label>
                   {tripped.length > 0 && (
                     <Button size="sm" variant="ghost" onClick={() => void recover()}>
-                      <RotateCcwIcon /> {swt("interface.m1358")}</Button>
+                      <RotateCcwIcon /> {swt("interface.m1358")}
+                    </Button>
                   )}
                 </div>
                 {inChain.length < 2 && (
                   <p className="text-muted-foreground text-xs">
-                    {swt("interface.m1359")}{" "}{inChain.length} {swt("interface.m1360")}</p>
+                    {swt("interface.m1359")} {inChain.length} {swt("interface.m1360")}
+                  </p>
                 )}
                 {chain.map((m) => {
                   const excluded = m.excluded && !m.active;
@@ -270,15 +373,20 @@ function PoolSheet({
                         <span className="font-medium">{m.name}</span>
                         {m.active && (
                           <Badge variant="outline" className="border-amber-400/50 text-amber-500">
-                            {swt("interface.m1361")}</Badge>
+                            {swt("interface.m1361")}
+                          </Badge>
                         )}
                         {excluded && <Badge variant="outline">{swt("interface.m1362")}</Badge>}
                         <div className="ml-auto flex items-center gap-2">
                           {m.state === "tripped" && m.cooldown_secs > 0 && (
-                            <span className="text-muted-foreground text-xs">{swt("interface.m1363")}{" "}{cooldownText(m.cooldown_secs)}</span>
+                            <span className="text-muted-foreground text-xs">
+                              {swt("interface.m1363")} {cooldownText(m.cooldown_secs)}
+                            </span>
                           )}
                           {m.state === "degraded" && (
-                            <span className="text-muted-foreground text-xs">{swt("interface.m1364")}{" "}{m.fails} {swt("interface.m1365")}</span>
+                            <span className="text-muted-foreground text-xs">
+                              {swt("interface.m1364")} {m.fails} {swt("interface.m1365")}
+                            </span>
                           )}
                           {m.state !== "ok" && (
                             <Button
@@ -296,7 +404,11 @@ function PoolSheet({
                       </div>
                       <div className="flex flex-wrap items-center gap-x-3 pl-7 text-muted-foreground text-xs">
                         <code className="truncate font-mono">{m.model}</code>
-                        {!m.active && <span>{swt("interface.m1243")}{" "}{m.priority}</span>}
+                        {!m.active && (
+                          <span>
+                            {swt("interface.m1243")} {m.priority}
+                          </span>
+                        )}
                       </div>
                       {m.last_error && (
                         <p className="truncate pl-7 font-mono text-muted-foreground text-xs" title={m.last_error}>
@@ -308,12 +420,14 @@ function PoolSheet({
                 })}
                 {chain.length === 0 && (
                   <div className="rounded-lg border border-dashed p-4 text-center text-muted-foreground text-sm">
-                    {swt("interface.m1368")}</div>
+                    {swt("interface.m1368")}
+                  </div>
                 )}
               </div>
 
               <div className="rounded-lg border border-dashed p-3 text-muted-foreground text-xs leading-relaxed">
-                {swt("interface.m1369")}</div>
+                {swt("interface.m1369")}
+              </div>
             </>
           )}
         </div>
@@ -338,7 +452,7 @@ function ProfileSheet({
   onSaved: (id: string) => void;
 }) {
   "use no memo";
-  const { t: swt, locale: swLocale, fmt } = useI18n();
+  const { t: swt, fmt } = useI18n();
   const gigabytes = (n: number) => fmt.number(n / 1e9, { style: "unit", unit: "gigabyte", maximumFractionDigits: 1 });
 
   const isNew = !profile;
@@ -374,7 +488,7 @@ function ProfileSheet({
   const [modelsError, setModelsError] = React.useState("");
   const modelsRequest = React.useRef(0);
 
-  function invalidateModels() {
+  const invalidateModels = React.useCallback(() => {
     modelsRequest.current += 1;
     setLoadingModels(false);
     setModelsError("");
@@ -382,7 +496,7 @@ function ProfileSheet({
     setModelDetails([]);
     setModelsOpen(false);
     setDiag(null);
-  }
+  }, []);
 
   function changeOpen(nextOpen: boolean) {
     invalidateModels();
@@ -420,14 +534,19 @@ function ProfileSheet({
     setKeyHint(profile?.api_key_hint ?? "");
     setModels([]);
     setModelsOpen(false);
-    return () => { modelsRequest.current += 1; };
-  }, [open, profile]);
+    return () => {
+      modelsRequest.current += 1;
+    };
+  }, [open, profile, invalidateModels]);
 
   function applyPreset(id: string) {
     if (!isNew) return;
     invalidateModels();
     // The current base URL lets the helper drop a key that would cross the Cheaper Inference gateway boundary.
-    const next = applyLLMProfilePreset({ name, format, base_url: baseUrl, api_key: apiKey, proxy, session_header_key: sessionHeaderKey }, id);
+    const next = applyLLMProfilePreset(
+      { name, format, base_url: baseUrl, api_key: apiKey, proxy, session_header_key: sessionHeaderKey },
+      id,
+    );
     setPreset(id as LLMProfilePresetId);
     setApiKey(next.api_key);
     setFormat(next.format);
@@ -460,22 +579,35 @@ function ProfileSheet({
   // Warn only for explicit metadata: the model list or a native test reported capabilities without tools.
   const isSDK = format === "opencode-sdk";
   const storedBaseUrl = profile?.base_url ?? "";
-  const retainedKeyHint = isSDK || profile?.format === "opencode-sdk"
-    ? (canReuseSDKBridgeToken(profile, format, baseUrl) ? keyHint : "")
-    : crossesCheaperInferenceBoundary(storedBaseUrl, baseUrl) ? "" : keyHint;
+  const retainedKeyHint =
+    isSDK || profile?.format === "opencode-sdk"
+      ? canReuseSDKBridgeToken(profile, format, baseUrl)
+        ? keyHint
+        : ""
+      : crossesCheaperInferenceBoundary(storedBaseUrl, baseUrl)
+        ? ""
+        : keyHint;
   // A blank key would let the server fall back to a stored or active key for another destination.
   // Native Ollama and the SDK bridge keep their own credential isolation.
-  function gatewayKeyMissing(target: { format: string; baseUrl: string; apiKey: string } = { format, baseUrl, apiKey }) {
+  function gatewayKeyMissing(
+    target: { format: string; baseUrl: string; apiKey: string } = { format, baseUrl, apiKey },
+  ) {
     if (target.format === "ollama" || target.format === "opencode-sdk") return false;
     if (!requiresExplicitGatewayKey(storedBaseUrl, target.baseUrl, target.apiKey)) return false;
     toast.error(swt("interface.m1335"));
     return true;
   }
-  const keyPlaceholder = isSDK ? swt("providers.sdkTokenPlaceholder") : format === "ollama" ? swt("providers.keyOptional") : "sk-…";
+  const keyPlaceholder = isSDK
+    ? swt("providers.sdkTokenPlaceholder")
+    : format === "ollama"
+      ? swt("providers.keyOptional")
+      : "sk-…";
   const pull = diag && !diag.ok ? pullCommand(diag.error ?? "", model) : "";
   const testedModel = diag?.ok && diag.model === model.trim() ? diag : undefined;
   const modelLacksTools =
-    format === "ollama" && (lacksTools(detailOf(model.trim())) || (!!testedModel?.capabilities?.length && testedModel.tools_supported === false));
+    format === "ollama" &&
+    (lacksTools(detailOf(model.trim())) ||
+      (!!testedModel?.capabilities?.length && testedModel.tools_supported === false));
 
   function changeFormat(nextFormat: ProfileFormat) {
     invalidateModels();
@@ -494,10 +626,9 @@ function ProfileSheet({
     }
     if (nextFormat === "ollama" && format !== "ollama") {
       // Drop a cloud template's URL and credential before read-only local discovery.
-      const cloudTemplateURL = preset && !isOllamaPreset(preset)
-        ? getLLMProfilePreset(preset).base_url : "";
-      const nextBaseUrl = !baseUrl.trim() || baseUrl === cloudTemplateURL
-        ? getLLMProfilePreset("ollama-host").base_url : baseUrl;
+      const cloudTemplateURL = preset && !isOllamaPreset(preset) ? getLLMProfilePreset(preset).base_url : "";
+      const nextBaseUrl =
+        !baseUrl.trim() || baseUrl === cloudTemplateURL ? getLLMProfilePreset("ollama-host").base_url : baseUrl;
       setApiKey("");
       setKeyHint("");
       setBaseUrl(nextBaseUrl);
@@ -509,10 +640,7 @@ function ProfileSheet({
     setPreset("");
   }
 
-  async function loadModels(
-    target = { format, baseUrl, apiKey, proxy },
-    selectDefault = false,
-  ) {
+  async function loadModels(target = { format, baseUrl, apiKey, proxy }, selectDefault = false) {
     if (gatewayKeyMissing(target)) return;
     const request = ++modelsRequest.current;
     setLoadingModels(true);
@@ -641,14 +769,11 @@ function ProfileSheet({
             {isNew ? swt("interface.m1382") : swt("interface.m1383", { p0: profile?.name })}
             {profile?.is_default && (
               <Badge variant="outline" className="border-amber-400/50 text-amber-500">
-                {swt("interface.m1384")}</Badge>
+                {swt("interface.m1384")}
+              </Badge>
             )}
           </SheetTitle>
-          <SheetDescription>
-            {isNew
-              ? swt("interface.m1385")
-              : swt("interface.m1386")}
-          </SheetDescription>
+          <SheetDescription>{isNew ? swt("interface.m1385") : swt("interface.m1386")}</SheetDescription>
         </SheetHeader>
 
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4">
@@ -692,7 +817,14 @@ function ProfileSheet({
                   </p>
                   <p className="text-muted-foreground text-xs">{swt("providers.ollamaDefaultsHelp")}</p>
                   <p className="text-amber-700 text-xs dark:text-amber-400">{swt("providers.ollamaCloudWarning")}</p>
-                  <a className="text-xs underline underline-offset-4" href="https://docs.ollama.com/api" target="_blank" rel="noreferrer">{swt("providers.officialOllama")}</a>
+                  <a
+                    className="text-xs underline underline-offset-4"
+                    href="https://docs.ollama.com/api"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {swt("providers.officialOllama")}
+                  </a>
                 </>
               )}
               {preset && isCloudEconomyPreset(preset) && (
@@ -702,13 +834,33 @@ function ProfileSheet({
               )}
               {(ZAI_PRESETS as readonly string[]).includes(preset) && (
                 <>
-                  <p className={preset === "zai-coding-reference" ? "text-xs text-amber-700 dark:text-amber-400" : "text-xs text-muted-foreground"}>
+                  <p
+                    className={
+                      preset === "zai-coding-reference"
+                        ? "text-xs text-amber-700 dark:text-amber-400"
+                        : "text-xs text-muted-foreground"
+                    }
+                  >
                     {swt(preset === "zai-coding-reference" ? "providers.codingHelp" : "providers.generalHelp")}
                   </p>
                   <p className="text-xs text-muted-foreground">{swt("providers.modelHelp")}</p>
                   <div className="flex flex-wrap gap-3 text-xs">
-                    <a className="underline underline-offset-4" href="https://docs.z.ai/guides/llm/glm-5.3" target="_blank" rel="noreferrer">{swt("providers.officialModel")}</a>
-                    <a className="underline underline-offset-4" href="https://docs.z.ai/devpack/usage-policy" target="_blank" rel="noreferrer">{swt("providers.officialPolicy")}</a>
+                    <a
+                      className="underline underline-offset-4"
+                      href="https://docs.z.ai/guides/llm/glm-5.3"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {swt("providers.officialModel")}
+                    </a>
+                    <a
+                      className="underline underline-offset-4"
+                      href="https://docs.z.ai/devpack/usage-policy"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {swt("providers.officialPolicy")}
+                    </a>
                   </div>
                 </>
               )}
@@ -756,7 +908,10 @@ function ProfileSheet({
                 className="font-mono"
                 placeholder={isSDK ? "providerID/modelID" : "claude-opus-4-8"}
                 value={model}
-                onChange={(e) => { invalidateModels(); setModel(e.target.value); }}
+                onChange={(e) => {
+                  invalidateModels();
+                  setModel(e.target.value);
+                }}
               />
               {/* This body-portaled Popover sits outside Sheet's scroll lock. modal gives it the top scroll lock so its list can scroll. */}
               <Popover open={modelsOpen} onOpenChange={setModelsOpen} modal>
@@ -794,7 +949,9 @@ function ProfileSheet({
                           {d && (
                             <span className="flex flex-wrap items-center gap-1 text-muted-foreground">
                               {d.details?.parameter_size && <span>{d.details.parameter_size}</span>}
-                              {d.details?.quantization_level && <span className="font-mono">{d.details.quantization_level}</span>}
+                              {d.details?.quantization_level && (
+                                <span className="font-mono">{d.details.quantization_level}</span>
+                              )}
                               {(["tools", "thinking", "vision"] as const)
                                 .filter((c) => d.capabilities?.includes(c))
                                 .map((c) => (
@@ -803,11 +960,18 @@ function ProfileSheet({
                                   </Badge>
                                 ))}
                               {lacksTools(d) && (
-                                <Badge variant="outline" className="h-4 border-amber-500/50 px-1 text-[10px] text-amber-600 dark:text-amber-400">
+                                <Badge
+                                  variant="outline"
+                                  className="h-4 border-amber-500/50 px-1 text-[10px] text-amber-600 dark:text-amber-400"
+                                >
                                   {swt("providers.noToolsBadge")}
                                 </Badge>
                               )}
-                              {d.error && <span className="truncate" title={d.error}>{swt("providers.capabilitiesUnknown", { error: d.error })}</span>}
+                              {d.error && (
+                                <span className="truncate" title={d.error}>
+                                  {swt("providers.capabilitiesUnknown", { error: d.error })}
+                                </span>
+                              )}
                             </span>
                           )}
                         </button>
@@ -817,7 +981,11 @@ function ProfileSheet({
                 )}
               </Popover>
             </div>
-            {modelsError && <p role="alert" className="text-destructive text-xs">{modelsError}</p>}
+            {modelsError && (
+              <p role="alert" className="text-destructive text-xs">
+                {modelsError}
+              </p>
+            )}
             {isSDK && <p className="text-muted-foreground text-xs">{swt("providers.sdkModelHelp")}</p>}
             {modelLacksTools && (
               <p role="alert" className="text-amber-700 text-xs dark:text-amber-400">
@@ -833,7 +1001,11 @@ function ProfileSheet({
               className="font-mono"
               placeholder={isSDK ? "http://127.0.0.1:4097" : "https://api.openai.com/v1"}
               value={baseUrl}
-              onChange={(e) => { invalidateModels(); if (isSDK || crossesCheaperInferenceBoundary(baseUrl, e.target.value)) setApiKey(""); setBaseUrl(e.target.value); }}
+              onChange={(e) => {
+                invalidateModels();
+                if (isSDK || crossesCheaperInferenceBoundary(baseUrl, e.target.value)) setApiKey("");
+                setBaseUrl(e.target.value);
+              }}
             />
           </div>
 
@@ -845,10 +1017,14 @@ function ProfileSheet({
               className="font-mono"
               placeholder="socks5://user:pass@127.0.0.1:1080 · http://127.0.0.1:8080"
               value={proxy}
-              onChange={(e) => { invalidateModels(); setProxy(e.target.value); }}
+              onChange={(e) => {
+                invalidateModels();
+                setProxy(e.target.value);
+              }}
             />
             <p className="text-muted-foreground text-xs">
-              {isSDK ? swt("providers.sdkProxyHelp") : swt("interface.m1393")}</p>
+              {isSDK ? swt("providers.sdkProxyHelp") : swt("interface.m1393")}
+            </p>
           </div>
 
           <div className="grid gap-2">
@@ -862,7 +1038,16 @@ function ProfileSheet({
               onChange={(e) => setSessionHeaderKey(e.target.value)}
             />
             <p className="text-muted-foreground text-xs">
-              {isSDK ? swt("providers.sdkSessionHelp") : <>{swt("interface.m1396")}<b>{swt("interface.m1397")}</b>{swt("interface.m1398")}</>}</p>
+              {isSDK ? (
+                swt("providers.sdkSessionHelp")
+              ) : (
+                <>
+                  {swt("interface.m1396")}
+                  <b>{swt("interface.m1397")}</b>
+                  {swt("interface.m1398")}
+                </>
+              )}
+            </p>
           </div>
 
           <div className="grid gap-2">
@@ -872,7 +1057,10 @@ function ProfileSheet({
               type="password"
               placeholder={retainedKeyHint ? swt("interface.m1399", { p0: retainedKeyHint }) : keyPlaceholder}
               value={apiKey}
-              onChange={(e) => { invalidateModels(); setApiKey(e.target.value); }}
+              onChange={(e) => {
+                invalidateModels();
+                setApiKey(e.target.value);
+              }}
             />
             {format === "ollama" && <p className="text-muted-foreground text-xs">{swt("providers.ollamaKeyHelp")}</p>}
             {isSDK && <p className="text-muted-foreground text-xs">{swt("providers.sdkTokenHelp")}</p>}
@@ -901,7 +1089,8 @@ function ProfileSheet({
             </div>
           </div>
           <p className="-mt-2 text-muted-foreground text-xs">
-            {format === "ollama" ? swt("providers.contextOllama") : swt("interface.m1403")}</p>
+            {format === "ollama" ? swt("providers.contextOllama") : swt("interface.m1403")}
+          </p>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="grid gap-2">
@@ -937,9 +1126,9 @@ function ProfileSheet({
             <div className="flex items-center justify-between gap-4">
               <div className="grid gap-0.5">
                 <Label htmlFor="p-priority" className="text-sm">
-                  {swt("interface.m1404")}</Label>
-                <p className="text-muted-foreground text-xs">
-                  {swt("interface.m1405")}</p>
+                  {swt("interface.m1404")}
+                </Label>
+                <p className="text-muted-foreground text-xs">{swt("interface.m1405")}</p>
               </div>
               <Input
                 id="p-priority"
@@ -952,16 +1141,14 @@ function ProfileSheet({
             <div className="flex items-center justify-between gap-4 border-t pt-3">
               <div className="grid gap-0.5">
                 <Label className="text-sm">{swt("interface.m1362")}</Label>
-                <p className="text-muted-foreground text-xs">
-                  {swt("interface.m1406")}</p>
+                <p className="text-muted-foreground text-xs">{swt("interface.m1406")}</p>
               </div>
               <Switch checked={poolExclude} onCheckedChange={setPoolExclude} aria-label={swt("interface.m1362")} />
             </div>
             <div className="flex items-center justify-between gap-4 border-t pt-3">
               <div className="grid gap-0.5">
                 <Label className="text-sm">{swt("interface.m1407")}</Label>
-                <p className="text-muted-foreground text-xs">
-                  {swt("interface.m1408")}</p>
+                <p className="text-muted-foreground text-xs">{swt("interface.m1408")}</p>
               </div>
               <Switch checked={streaming} onCheckedChange={setStreaming} aria-label={swt("interface.m1409")} />
             </div>
@@ -971,9 +1158,9 @@ function ProfileSheet({
             <div className="flex items-center justify-between gap-4">
               <div className="grid gap-0.5">
                 <Label htmlFor="p-max-tokens" className="text-sm">
-                  {swt("interface.m1410")}</Label>
-                <p className="text-muted-foreground text-xs">
-                  {swt("interface.m1411")}</p>
+                  {swt("interface.m1410")}
+                </Label>
+                <p className="text-muted-foreground text-xs">{swt("interface.m1411")}</p>
               </div>
               <Input
                 id="p-max-tokens"
@@ -1013,8 +1200,7 @@ function ProfileSheet({
             <div className="flex items-center justify-between gap-4">
               <div className="grid gap-0.5">
                 <Label className="text-sm">{swt("interface.m1413")}</Label>
-                <p className="text-muted-foreground text-xs">
-                  {swt("interface.m1414")}</p>
+                <p className="text-muted-foreground text-xs">{swt("interface.m1414")}</p>
               </div>
               <Select value={thinkingType} onValueChange={setThinkingType}>
                 <SelectTrigger id="p-thinking" className="w-32 shrink-0">
@@ -1032,8 +1218,7 @@ function ProfileSheet({
             <div className="flex items-center justify-between gap-4 border-t pt-3">
               <div className="grid gap-0.5">
                 <Label className="text-sm">{swt("interface.m1415")}</Label>
-                <p className="text-muted-foreground text-xs">
-                  {swt("interface.m1416")}</p>
+                <p className="text-muted-foreground text-xs">{swt("interface.m1416")}</p>
               </div>
               <Select value={effort} onValueChange={setEffort}>
                 <SelectTrigger className="w-32 shrink-0">
@@ -1059,13 +1244,28 @@ function ProfileSheet({
             {diag.ok ? (
               <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
                 <dt className="text-muted-foreground">{swt("providers.diagContext")}</dt>
-                <dd className={diag.context_verified ? "text-emerald-600 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400"}>
+                <dd
+                  className={
+                    diag.context_verified
+                      ? "text-emerald-600 dark:text-emerald-400"
+                      : "text-amber-700 dark:text-amber-400"
+                  }
+                >
                   {diag.context_length
-                    ? swt(diag.context_verified ? "providers.diagContextOk" : "providers.diagContextLow", { actual: diag.context_length, requested: ollamaContextTokens(cw) })
+                    ? swt(diag.context_verified ? "providers.diagContextOk" : "providers.diagContextLow", {
+                        actual: diag.context_length,
+                        requested: ollamaContextTokens(cw),
+                      })
                     : swt("providers.diagContextUnknown", { requested: ollamaContextTokens(cw) })}
                 </dd>
                 <dt className="text-muted-foreground">{swt("providers.diagTools")}</dt>
-                <dd className={diag.tool_call_verified ? "text-emerald-600 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400"}>
+                <dd
+                  className={
+                    diag.tool_call_verified
+                      ? "text-emerald-600 dark:text-emerald-400"
+                      : "text-amber-700 dark:text-amber-400"
+                  }
+                >
                   {swt(diag.tool_call_verified ? "providers.diagToolsOk" : "providers.diagToolsFail")}
                 </dd>
                 <dt className="text-muted-foreground">{swt("providers.diagLoad")}</dt>
@@ -1078,7 +1278,10 @@ function ProfileSheet({
                   {diag.gpu_offload_percent === undefined
                     ? swt("providers.diagGpuUnknown")
                     : swt("providers.diagGpuValue", {
-                        percent: fmt.number(diag.gpu_offload_percent / 100, { style: "percent", maximumFractionDigits: 0 }),
+                        percent: fmt.number(diag.gpu_offload_percent / 100, {
+                          style: "percent",
+                          maximumFractionDigits: 0,
+                        }),
                         vram: gigabytes(diag.size_vram_bytes ?? 0),
                         total: gigabytes(diag.size_bytes ?? 0),
                       })}
@@ -1098,14 +1301,20 @@ function ProfileSheet({
                 <p className="break-words font-mono text-destructive">{diag.error}</p>
               </>
             )}
-            {diag.gpu_offload_percent !== undefined && <p className="text-muted-foreground">{swt("providers.diagGpuNote")}</p>}
+            {diag.gpu_offload_percent !== undefined && (
+              <p className="text-muted-foreground">{swt("providers.diagGpuNote")}</p>
+            )}
             {(diag.gpu_offload_percent !== undefined && diag.gpu_offload_percent <= 80) ||
-            !!diag.other_loaded_models?.length ||
+            diag.other_loaded_models?.length ||
             diag.judge_model_mismatch ? (
               <ul role="status" className="grid gap-1 text-amber-700 dark:text-amber-400">
-                {diag.gpu_offload_percent !== undefined && diag.gpu_offload_percent <= 80 && <li>{swt("providers.diagWarnOffload")}</li>}
+                {diag.gpu_offload_percent !== undefined && diag.gpu_offload_percent <= 80 && (
+                  <li>{swt("providers.diagWarnOffload")}</li>
+                )}
                 {!!diag.other_loaded_models?.length && (
-                  <li className="break-words">{swt("providers.diagWarnOtherModels", { models: diag.other_loaded_models.join(", ") })}</li>
+                  <li className="break-words">
+                    {swt("providers.diagWarnOtherModels", { models: diag.other_loaded_models.join(", ") })}
+                  </li>
                 )}
                 {diag.judge_model_mismatch && <li>{swt("providers.diagWarnJudge")}</li>}
               </ul>
@@ -1133,11 +1342,13 @@ function ProfileSheet({
 
 export default function LLMPage() {
   "use no memo";
-  const { t: swt, locale: swLocale } = useI18n();
+  const { t: swt } = useI18n();
 
   const [profiles, setProfiles] = React.useState<LLMProfile[]>([]);
   const [pool, setPool] = React.useState<LLMPoolStatus | null>(null);
   const [poolOpen, setPoolOpen] = React.useState(false);
+  const [poolStale, setPoolStale] = React.useState(false);
+  const poolRequest = React.useRef(0);
   // Store drawer visibility separately from editing data to avoid the closing animation changing
   // the title from Edit X to New. editing=null means creation.
   const [editOpen, setEditOpen] = React.useState(false);
@@ -1148,10 +1359,15 @@ export default function LLMPage() {
   }, []);
 
   const loadPool = React.useCallback(async () => {
+    // A late background poll must not clear a newer refresh error or replace its result.
+    const request = ++poolRequest.current;
     try {
-      setPool(await api.llmPool());
+      const status = await api.llmPool();
+      if (request !== poolRequest.current) return;
+      setPool(status);
+      setPoolStale(false);
     } catch {
-      /* ignore */
+      if (request === poolRequest.current) setPoolStale(true);
     }
   }, []);
 
@@ -1173,7 +1389,7 @@ export default function LLMPage() {
     const m = new Map<string, LLMPoolMember>();
     for (const c of pool?.chain ?? []) m.set(c.profile_id, c);
     return m;
-  }, [swLocale, pool]);
+  }, [pool]);
 
   async function activate(id: string, name: string) {
     try {
@@ -1206,18 +1422,20 @@ export default function LLMPage() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="font-semibold text-xl tracking-tight">LLM</h1>
-          <p className="text-muted-foreground text-sm">
-            {swt("interface.m1423")}</p>
+          <p className="text-muted-foreground text-sm">{swt("interface.m1423")}</p>
         </div>
         <div className="flex items-center gap-2">
           <Button size="sm" variant="outline" onClick={() => setPoolOpen(true)}>
-            <ZapIcon /> {swt("interface.m1424")}{" "}{poolOn && (
+            <ZapIcon /> {swt("interface.m1424")}{" "}
+            {poolOn && (
               <Badge variant="outline" className="ml-1 border-emerald-500/50 text-emerald-600 dark:text-emerald-400">
-                {swt("interface.m1425")}</Badge>
+                {swt("interface.m1425")}
+              </Badge>
             )}
           </Button>
           <Button size="sm" variant="outline" onClick={() => openEditor(null)}>
-            <PlusIcon /> {swt("interface.m0728")}</Button>
+            <PlusIcon /> {swt("interface.m0728")}
+          </Button>
         </div>
       </div>
 
@@ -1273,17 +1491,34 @@ export default function LLMPage() {
 
                     <div className="flex flex-wrap gap-x-3 gap-y-0.5 pl-6 text-muted-foreground text-xs">
                       {p.api_key_hint && <span>{p.api_key_hint}</span>}
-                      {!p.api_key_hint && keyOptional(p) &&<span>{swt("providers.keyless")}</span>}
+                      {!p.api_key_hint && keyOptional(p) && <span>{swt("providers.keyless")}</span>}
                       <span>
-                        {p.rate_per_second}{swt("english.e102")}{p.rate_per_minute}{swt("english.e103")}</span>
-                      {p.proxy && <span className="truncate">{swt("interface.m1427")}{" "}{p.proxy}</span>}
+                        {p.rate_per_second}
+                        {swt("english.e102")}
+                        {p.rate_per_minute}
+                        {swt("english.e103")}
+                      </span>
+                      {p.proxy && (
+                        <span className="truncate">
+                          {swt("interface.m1427")} {p.proxy}
+                        </span>
+                      )}
                       {p.reasoning_effort && (
-                        <span>{swt("interface.m1428")}{" "}{p.reasoning_effort === "off" ? swt("interface.m1429") : p.reasoning_effort}</span>
+                        <span>
+                          {swt("interface.m1428")}{" "}
+                          {p.reasoning_effort === "off" ? swt("interface.m1429") : p.reasoning_effort}
+                        </span>
                       )}
                       {/* Show rotation fields only while rotation is enabled. */}
                       {poolOn &&
                         !p.is_default &&
-                        (p.pool_exclude ? <span>{swt("interface.m1362")}</span> : <span>{swt("interface.m1243")}{" "}{p.priority ?? 0}</span>)}
+                        (p.pool_exclude ? (
+                          <span>{swt("interface.m1362")}</span>
+                        ) : (
+                          <span>
+                            {swt("interface.m1243")} {p.priority ?? 0}
+                          </span>
+                        ))}
                     </div>
 
                     <div className="mt-1 flex gap-2">
@@ -1317,7 +1552,8 @@ export default function LLMPage() {
             })}
             {profiles.length === 0 && (
               <div className="col-span-full rounded-lg border border-dashed p-10 text-center text-muted-foreground text-sm">
-                {swt("interface.m1433")}</div>
+                {swt("interface.m1433")}
+              </div>
             )}
           </div>
         </TabsContent>
@@ -1328,7 +1564,7 @@ export default function LLMPage() {
       </Tabs>
 
       <ProfileSheet profile={editing} open={editOpen} onOpenChange={setEditOpen} onSaved={() => void load()} />
-      <PoolSheet open={poolOpen} onOpenChange={setPoolOpen} pool={pool} onReload={loadPool} />
+      <PoolSheet open={poolOpen} onOpenChange={setPoolOpen} pool={pool} stale={poolStale} onReload={loadPool} />
     </div>
   );
 }

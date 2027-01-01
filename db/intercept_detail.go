@@ -81,14 +81,29 @@ func (d *DB) GetInterceptDetail(id int64) (*InterceptDetail, error) {
 // EachInterceptDetail visits every matching record, newest first, without loading
 // the history into memory. taskID "" covers all tasks and conversations.
 func (d *DB) EachInterceptDetail(ctx context.Context, taskID string, filter InterceptApprovalFilter, visit func(*InterceptDetail) error) error {
+	return d.EachInterceptExport(ctx, taskID, filter, false, visit)
+}
+
+// EachInterceptExport omits raw audit JSON and private fields at the query
+// boundary for summary downloads. The filter and order are shared by both views.
+func (d *DB) EachInterceptExport(ctx context.Context, taskID string, filter InterceptApprovalFilter, summary bool, visit func(*InterceptDetail) error) error {
+	selection := approvalRowSelectWithAudit
+	if summary {
+		selection = `SELECT ip.id,ip.created_at,ip.decided_at,ip.status,` + approvalDecisionSource + `,` + approvalDecidedBy + approvalRowJoins
+	}
 	where, args := filter.where(taskID)
-	rows, err := d.QueryContext(ctx, approvalRowSelectWithAudit+where+` ORDER BY ip.created_at DESC, ip.id DESC`, args...)
+	rows, err := d.QueryContext(ctx, selection+where+` ORDER BY ip.created_at DESC, ip.id DESC`, args...)
 	if err != nil {
 		return err
 	}
 	defer rows.Close()
 	for rows.Next() {
-		record, err := scanInterceptDetail(rows)
+		record := new(InterceptDetail)
+		if summary {
+			err = rows.Scan(&record.ID, &record.CreatedAt, &record.DecidedAt, &record.Status, &record.DecisionSource, &record.DecidedBy)
+		} else {
+			record, err = scanInterceptDetail(rows)
+		}
 		if err != nil {
 			return err
 		}

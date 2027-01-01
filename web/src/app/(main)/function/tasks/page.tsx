@@ -142,6 +142,8 @@ import type {
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
+import { RestorePreviewDialog } from "./restore-preview-dialog";
+
 // fmtBytes renders a human file size for the upload manifest.
 function fmtBytes(n: number): string {
   if (n >= 1 << 20) return `${(n / (1 << 20)).toFixed(1)} MB`;
@@ -2290,6 +2292,7 @@ function TaskArchivesPanel({ onChanged }: { onChanged: () => void }) {
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-0.5">
+                        {canRestore && <RestorePreviewDialog archive={archive} />}
                         {ARCHIVE_FAILED_STATES.has(archive.state) && (
                           <Button
                             size="icon"

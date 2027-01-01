@@ -66,6 +66,13 @@ export const en = {
     "Update checks and downloads are off because local-only LLM networking is on. This is deliberate, not a connection problem. The current version and rollback remain available; turn local-only mode off to check for updates.",
   judgeLoadFailed:
     "The saved approval settings could not be loaded, so saving is disabled to avoid overwriting them with defaults.",
+  backupTitle: "Before updating",
+  backupDatabase: "Back up PostgreSQL while writes are paused.",
+  backupFiles: "Copy the configured data directory, including attachments, at the same point in time.",
+  backupSecrets:
+    "Keep configuration and keys in a separate protected backup. By default, jwt.key is beside the executable.",
+  rollbackScope:
+    "Startup can migrate the database. Rollback restores only the previous program. Recovering data requires both backups.",
 };
 export const ko: Record<keyof typeof en, string> = {
   judgeUsageTitle: "승인 토큰 사용량",
@@ -133,4 +140,11 @@ export const ko: Record<keyof typeof en, string> = {
   updateLocalOnly:
     "로컬 전용 LLM 네트워크가 켜져 있어 업데이트 확인과 다운로드를 사용할 수 없습니다. 연결 문제가 아니라 의도된 동작입니다. 현재 버전 확인과 롤백은 계속 사용할 수 있으며, 업데이트를 확인하려면 로컬 전용 모드를 끄세요.",
   judgeLoadFailed: "저장된 승인 설정을 불러오지 못했습니다. 기본값으로 덮어쓰지 않도록 저장을 막았습니다.",
+  backupTitle: "업데이트 전 확인 사항",
+  backupDatabase: "쓰기를 일시 중지한 상태에서 PostgreSQL을 백업하세요.",
+  backupFiles: "같은 시점에 첨부 파일이 있는 데이터 디렉터리 전체를 복사하세요.",
+  backupSecrets:
+    "설정 파일과 키는 별도로 안전하게 백업하세요. 기본적으로 jwt.key는 실행 파일과 같은 디렉터리에 있습니다.",
+  rollbackScope:
+    "시작 시 데이터베이스가 변경될 수 있습니다. 롤백은 이전 프로그램만 복원합니다. 데이터를 복구하려면 두 백업이 모두 필요합니다.",
 };

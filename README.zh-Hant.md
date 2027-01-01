@@ -65,8 +65,11 @@
 <a id="asset-sync-scopesentry"></a>
 
 可依命令、原因、符合的規則、任務 ID 或 `#記錄編號` 搜尋記錄，並依狀態、決策來源和請求日期縮小範圍。
-**匯出**會將所有符合條件的記錄（而不只是目前頁面）儲存為 CSV 或 JSON。檔案包含已記錄的工具參數和結果，請比照稽核記錄妥善保管。
-也可透過 `GET /api/intercept/export?format=csv|json` 執行相同的匯出。
+**匯出**可將全部符合條件的紀錄儲存為 CSV 或 JSON。摘要僅包含紀錄 ID、時間、狀態、決定來源及最終決定者。詳細資料可能包含敏感參數、原因與結果。API 預設傳回詳細資料。如需摘要，請在 `GET /api/intercept/export?format=csv|json` 後附加 `&view=summary`。分享檔案前，請確認回應中包含 `X-ScopeWeaver-Export: summary`。
+
+任務概覽會分別顯示狀態和已記錄的涵蓋情況，可下載目前狀態的 JSON 檔案。總數或停止原因未記錄時會顯示為未知。模型用量表的輸入已包含快取讀寫。用量紀錄不含價格。
+
+在任務的封存分頁選擇**預覽還原**，即可查看紀錄數、已使用的數字 ID 與還原時寫入可能需要等待的資料表。唯讀預覽不會保留 ID，還原時會再次檢查衝突。需要驗證身分的 API 為 `GET /api/task-archives/{id}/preview`。
 
 每筆記錄都會註明由誰決定：人員、規則、模型、逾時或取消。此欄位出現之前的記錄若無法判斷，會顯示為未知。只有一個管理員帳戶，
 因此不儲存人名。記錄不會自動過期；刪除對話時，屬於該對話的核准記錄也會刪除。主控台不能修改記錄，也不能變更已完成的決定，
@@ -269,7 +272,9 @@ location / {
 
 ## 更新
 
-> 更新只置換程式，資料會保留。Postgres 磁碟區 `pgdata`、`./data`（jwt.key／SQLite 等）及 `./skills` 都不會移除。**資料庫遷移會自動執行**：`scopeweaver` 每次啟動都會冪等地重新執行 `schema.sql`（包括 `ADD COLUMN`／`CREATE INDEX IF NOT EXISTS`），因此「重新啟動即遷移」。升級前仍請備份 `./data` 與資料庫。
+> 更新只置換程式，資料會保留。Postgres 磁碟區 `pgdata`、`./data`（SQLite 等）及 `./skills` 都不會移除。**資料庫遷移會自動執行**：`scopeweaver` 每次啟動都會冪等地重新執行 `schema.sql`（包括 `ADD COLUMN`／`CREATE INDEX IF NOT EXISTS`），因此「重新啟動即遷移」。升級前仍請備份 `./data` 與資料庫。
+>
+> 在同一時間點複製設定的資料目錄，包括附件。 請另外備份設定檔與金鑰並妥善保管。預設情況下，`jwt.key` 與執行檔位於同一個目錄。
 
 <a id="option-1-in-app-one-click-update-recommended"></a>
 
@@ -382,6 +387,9 @@ Claude Code、Codex 與 Pi 可透過[代理程式配接器](docs/zh-Hant/agent-a
 
 
 **LLM**：`export ANTHROPIC_API_KEY=sk-...`（或 `OPENAI_API_KEY`），或在介面的「LLM 設定」頁設定。選用值為 `SCOPEWEAVER_LLM_PROVIDER`／`SCOPEWEAVER_LLM_MODEL`／`SCOPEWEAVER_LLM_BASE_URL`／`SCOPEWEAVER_LLM_PROXY`。Ollama 也接受 `CONTEXT_WINDOW_K`、`MAX_CONCURRENT`、`KEEP_ALIVE` 與 `MAX_TOKENS` 後綴（[完整清單](docs/zh-Hant/llm-providers.md#environment-and-configuration)）。
+
+使用代管或自架的 OpenAI 相容服務時，可透過 `SCOPEWEAVER_LLM_BASE_URL` [指定基礎 URL](docs/zh-Hant/llm-providers.md#custom-base-url)。
+請設定 `SCOPEWEAVER_LLM_PROVIDER=openai`，並將 `SCOPEWEAVER_LLM_API_KEY` 設為該服務專用的金鑰。若本機伺服器不需要金鑰，請明確設定 `SCOPEWEAVER_LLM_API_KEY=`，以免使用其他金鑰。
 
 **並行數**：每個任務的工作代理程式數量在「系統設定」設定，預設為 3。
 

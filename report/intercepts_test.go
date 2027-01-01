@@ -86,3 +86,29 @@ func TestInterceptCSVEmptyAndLocalized(t *testing.T) {
 		}
 	}
 }
+
+func TestSummaryNeverExportsFreeTextCodes(t *testing.T) {
+	record := new(db.InterceptDetail)
+	record.Status = "=private-status"
+	record.DecisionSource = "private-source"
+	record.DecidedBy = "private-actor"
+	record.ToolInput = json.RawMessage(`{"secret":"private-input"}`)
+	summary := SummarizeApproval(record)
+	if summary.Status != "unknown" || summary.DecisionSource != "unknown" || summary.DecidedBy != "unknown" {
+		t.Fatalf("unexpected fields in summary: %#v", summary)
+	}
+	for _, lang := range locale.Languages() {
+		var buf bytes.Buffer
+		writer := NewApprovalSummaryCSV(&buf, lang)
+		if err := writer.Write(record); err != nil {
+			t.Fatal(err)
+		}
+		if err := writer.Close(); err != nil {
+			t.Fatal(err)
+		}
+		rows, err := csv.NewReader(strings.NewReader(strings.TrimPrefix(buf.String(), "\xef\xbb\xbf"))).ReadAll()
+		if err != nil || len(rows) != 2 || len(rows[0]) != 6 || rows[0][1] != locale.Text(lang, "audit.requested_at") || strings.Contains(buf.String(), "private") {
+			t.Fatalf("%s summary %q, %v", lang, buf.String(), err)
+		}
+	}
+}

@@ -77,6 +77,7 @@ import type {
   NotificationMeta,
   PromptVar,
   PromptVersion,
+  RestorePreview,
   SessionTokenUsage,
   Settings,
   Severity,
@@ -328,6 +329,8 @@ export const api = {
     }));
   },
   taskArchive: (id: number) => get<TaskArchive>(`/task-archives/${id}`),
+  previewRestore: (id: number, signal: AbortSignal) =>
+    http<RestorePreview>(`/task-archives/${id}/preview`, { signal, cache: "no-store" }),
   archiveTask: (id: string) => post<TaskArchive>(`/tasks/${id}/archive`),
   archiveTasks: (taskIds: string[]) =>
     post<{ items: ArchiveBatchItem[] }>("/tasks/archive/batch", { task_ids: taskIds }),
@@ -367,15 +370,15 @@ export const api = {
   // ---- stats ----
   stats: (task?: string) => get<Stats>(`/stats${tq(task)}`),
   // Approximate asset coverage: in-scope assets touched by facts, with total/tested counts per type.
-  taskCoverage: (id: string) =>
-    get<{
+  taskCoverage: (id: string, signal?: AbortSignal) =>
+    http<{
       enabled: boolean; // Whether coverage is enabled; remaining fields are zero-valued when false.
       scope_rows: number;
       denominator: number;
       tested: number;
       pct: number | null;
       by_type: { type: string; total: number; tested: number }[];
-    }>(`/tasks/${id}/coverage`),
+    }>(`/tasks/${id}/coverage`, { signal }),
   // Coverage graph includes in-scope assets plus connecting root/company nodes, with tested/in_scope flags.
   taskCoverageGraph: (id: string) => get<CoverageGraphData>(`/tasks/${id}/coverage-graph`),
   // Global llm_usage aggregates for the new dashboard token view: per-profile totals and daily buckets.
@@ -1252,8 +1255,14 @@ export const api = {
     })),
 
   // exportIntercepts downloads every record matching the filter, not only the current page.
-  exportIntercepts: async (format: "csv" | "json", filter: InterceptApprovalFilter, taskId?: string) => {
+  exportIntercepts: async (
+    format: "csv" | "json",
+    filter: InterceptApprovalFilter,
+    taskId?: string,
+    view: "summary" | "full" = "full",
+  ) => {
     const query = approvalFilterParams(filter);
+    query.set("view", view);
     query.set("format", format);
     if (taskId) query.set("task_id", taskId);
     if (MOCK) {
@@ -1266,7 +1275,12 @@ export const api = {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
     if (!r.ok) throw new Error(swt("app.exportFailedStatus", { status: r.status }));
-    await saveResponse(r, `approvals.${format}`);
+    // An older server might silently ignore the new view parameter.
+    if (view === "summary" && r.headers.get("X-ScopeWeaver-Export") !== "summary") {
+      await r.body?.cancel();
+      throw new Error(swt("app.approvalsSummaryUnavailable"));
+    }
+    await saveResponse(r, `approvals-${view}.${format}`);
   },
 
   // Global tool interception scope configuration.

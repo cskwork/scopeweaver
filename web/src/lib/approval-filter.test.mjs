@@ -5,6 +5,7 @@ import {
   approvalFilterIsActive,
   approvalFilterParams,
   approvalRangeIsInvalid,
+  approvalSummary,
   toolInputSummary,
 } from "./approval-filter.ts";
 
@@ -33,6 +34,17 @@ test("a reversed range is reported; open and single-day ranges are valid", () =>
   assert.equal(approvalRangeIsInvalid({ from_day: "2026-02-02", to_day: "2026-02-01" }), true);
   assert.equal(approvalRangeIsInvalid({ from_day: "2026-02-02", to_day: "2026-02-02" }), false);
   assert.equal(approvalRangeIsInvalid({ from_day: "2026-02-02" }), false);
+});
+
+test("shareable approval summaries retain only IDs, dates and decision codes", () => {
+  const result = approvalSummary({
+    id: 12, created_at: "2026-01-01T10:00:00Z", status: "allowed",
+    decided_by: "human", decision_source: "private-source", rule_name: "private-rule",
+    tool_input: { key: "private-input" }, audit: { output: "private-output" },
+  });
+  assert.deepEqual(result, { id: 12, created_at: "2026-01-01T10:00:00Z", decided_at: null,
+    status: "allowed", decided_by: "human", decision_source: "unknown" });
+  assert.equal(approvalSummary({ status: "private-status" }).status, "unknown");
 });
 
 test("a tool call is summarised by its main value, with all parameters as the fallback", () => {

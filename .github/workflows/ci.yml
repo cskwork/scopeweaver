@@ -60,7 +60,13 @@ jobs:
           SCOPEWEAVER_ADAPTER_E2E: "1"
           SCOPEWEAVER_TEST_DSN: postgres://scopeweaver_test:test_only_password@localhost:5432/scopeweaver_adapter_e2e?sslmode=disable
         run: go test ./server -run '^TestAgentAdapterE2E$' -count=1 -v
-  chat-browser:
+  chat-scenarios:
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [a, b]
+    env:
+      CHAT_E2E_GROUP: ${{ matrix.group }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:
@@ -84,7 +90,7 @@ jobs:
             web/package-lock.json
             e2e/package-lock.json
       - name: Test compaction request attribution
-        run: node --test e2e/chat-summary-requests.test.mjs
+        run: node --test e2e/chat-summary-requests.test.mjs e2e/chat-matrix.test.mjs
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
@@ -98,6 +104,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
         working-directory: e2e
       - name: Verify draft preservation with a separate disposable database
+        if: matrix.group == 'a'
         env:
           PGHOST: localhost
           PGPORT: "5432"
@@ -118,9 +125,29 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: chat-browser-results
+          name: chat-browser-results-${{ matrix.group }}
           path: dist/chat-e2e
           if-no-files-found: ignore
+  chat-browser:
+    needs: chat-scenarios
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every chat group
+        env:
+          RESULT: ${{ needs.chat-scenarios.result }}
+        run: test "$RESULT" = success
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: chat-browser-results-*
+          path: chat-results
+      - name: Verify all draft and standard chat scenarios
+        run: node e2e/chat-matrix.mjs chat-results
   frontend:
     runs-on: ubuntu-latest
     steps:
@@ -221,6 +248,7 @@ jobs:
         run: |
           bash e2e/package-notices.sh
           python3 -m unittest discover -s e2e -p 'test_release_notices.py' -v
+          python3 -m unittest discover -s e2e -p 'test_verify_release.py' -v
       - name: Test Markdown report integrity checks
         run: python3 -m unittest discover -s scripts -p 'test_report_integrity_check.py' -v
       - name: Test patched Norma SDK

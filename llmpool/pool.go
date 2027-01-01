@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"sync/atomic"
+	"time"
 
 	"github.com/Autumn-27/norma/llm"
 	"github.com/cskwork/scopeweaver/llmnet"
@@ -84,11 +85,17 @@ func (p *Pool) Stream(ctx context.Context, req llm.CompletionRequest) iter.Seq2[
 	order := p.order(req)
 	return func(yield func(llm.StreamEvent, error) bool) {
 		var lastErr error
+		attemptCtx := context.WithValue(ctx, poolAttempt{}, true)
 		for i, m := range order {
+			start := time.Now()
 			emitted := false
 			var failed error
-			for ev, err := range m.Prov.Stream(ctx, req) {
-				if err != nil && !emitted && shouldFailover(ctx, err) {
+			for ev, err := range m.Prov.Stream(attemptCtx, req) {
+				retry := err != nil && !emitted && shouldFailover(ctx, err)
+				if err != nil {
+					p.health.observe(ctx, m.ID, start, err, retry && i+1 < len(order))
+				}
+				if retry {
 					failed = err
 					break // safe window: nothing reached the caller yet
 				}
@@ -131,13 +138,17 @@ func (p *Pool) Stream(ctx context.Context, req llm.CompletionRequest) iter.Seq2[
 func (p *Pool) Complete(ctx context.Context, req llm.CompletionRequest) (llm.Message, string, llm.Usage, error) {
 	order := p.order(req)
 	var lastErr error
+	attemptCtx := context.WithValue(ctx, poolAttempt{}, true)
 	for i, m := range order {
-		msg, sr, usage, err := m.Prov.Complete(ctx, req)
+		start := time.Now()
+		msg, sr, usage, err := m.Prov.Complete(attemptCtx, req)
 		if err == nil {
 			p.health.Pass(m.ID)
 			return msg, sr, usage, nil
 		}
-		if !shouldFailover(ctx, err) {
+		retry := shouldFailover(ctx, err)
+		p.health.observe(ctx, m.ID, start, err, retry && i+1 < len(order))
+		if !retry {
 			// Non-failover error (e.g. ctx cancel, deterministic 4xx): surface as-is
 			// without tripping health, matching Stream's non-failover path.
 			p.health.Pass(m.ID)
@@ -272,6 +283,13 @@ func isHardFailure(err error) bool {
 
 // trimErr shortens an error for logs/UI — provider bodies can be long.
 func trimErr(err error) string {
+	// Transport errors can be wrapped with URLs and arbitrary response text.
+	if errors.Is(err, llmnet.ErrHeaderTimeout) {
+		return llmnet.ErrHeaderTimeout.Error()
+	}
+	if errors.Is(err, llmnet.ErrIdleTimeout) {
+		return llmnet.ErrIdleTimeout.Error()
+	}
 	s := strings.TrimSpace(strings.ReplaceAll(err.Error(), "\n", " "))
 	if len(s) > 300 {
 		s = s[:300] + "…"

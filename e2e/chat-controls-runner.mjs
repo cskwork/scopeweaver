@@ -1,11 +1,16 @@
 import assert from "node:assert/strict";
 import {writeFile} from "node:fs/promises";
+import { join } from "node:path";
+import { checkCases, groupLocales } from "./chat-matrix.mjs";
 import {chromium,request} from "playwright";
 import {runChatQueueChecks,runChatHistoryChecks,waitChatState} from "./chat-controls.mjs";
 import {runChatPasteChecks} from "./chat-paste.mjs";
 import {runChatContextChecks,runChatRuntimeChecks} from "./chat-context.mjs";
 import {runChatDraftRetentionChecks} from "./chat-draft-retention.mjs";
 
+const group = process.env.CHAT_E2E_GROUP;
+const locales = groupLocales(group);
+const passed = [];
 const base=process.env.SCOPEWEAVER_E2E_URL;assert.ok(base?.startsWith("http://127.0.0.1:"),"loopback test listener required");
 const api=await request.newContext({baseURL:base});
 const init=await api.post("/api/auth/init",{data:{password:"chat-controls-pass-1234"}});assert.ok(init.ok(),await init.text());
@@ -23,7 +28,7 @@ const fixture={resetTools:()=>fixtureRequest("reset-tools"),holdNext:()=>fixture
 const browser=await chromium.launch();const errors=[];const pages=[];let failed=0;
 const started=performance.now();
 const elapsed=()=>Math.round(performance.now()-started);
-const helpers={base,token,fixture,check:assert.ok,step:async(name,fn)=>{activeCase=name;readSequence=0;countSequence=0;const began=performance.now();console.log(`START ${name} (elapsed ${elapsed()}ms)`);try{await fn();console.log(`PASS ${name} (${Math.round(performance.now()-began)}ms; elapsed ${elapsed()}ms)`)}catch(error){failed++;console.error(`FAIL ${name} (${Math.round(performance.now()-began)}ms; elapsed ${elapsed()}ms): ${error.stack}`);// Capture while the failing step still owns its live page, before scenario finally closes it.
+const helpers={base,token,fixture,check:assert.ok,step:async(name,fn)=>{activeCase=name;readSequence=0;countSequence=0;const began=performance.now();console.log(`START ${name} (elapsed ${elapsed()}ms)`);try{await fn();passed.push(name);console.log(`PASS ${name} (${Math.round(performance.now()-began)}ms; elapsed ${elapsed()}ms)`)}catch(error){failed++;console.error(`FAIL ${name} (${Math.round(performance.now()-began)}ms; elapsed ${elapsed()}ms): ${error.stack}`);// Capture while the failing step still owns its live page, before scenario finally closes it.
 for(const [index,p] of pages.entries()){
  if(p.isClosed())continue;
  const prefix=`${process.env.SCOPEWEAVER_E2E_ARTIFACTS}/failure-${process.env.CHAT_E2E_SUITE||"standard"}-${failed}-${index}`;
@@ -34,7 +39,7 @@ for(const [index,p] of pages.entries()){
 }
 if(process.env.CHAT_QUEUE_RED||process.env.CHAT_CONTEXT_MUTATION)throw error}},openPage:async(locale,jwt)=>{const context=await browser.newContext();context.setDefaultTimeout(15000);await context.addInitScript(([locale,jwt])=>{localStorage.setItem("scopeweaver.locale",locale);localStorage.setItem("scopeweaver_token",jwt)},[locale,jwt]);const p=await context.newPage();p.on("pageerror",error=>errors.push(error.message));pages.push(p);return p}};
 export async function runChatControlsChecks({base,token,restart,fixture,step,check,openPage}){
- const options={base,token,fixture,step,check,openPage};const only=process.env.CHAT_E2E_SUITE;const standard=!only||only==="standard";
+ const options={base,token,fixture,step,check,openPage,locales};const only=process.env.CHAT_E2E_SUITE;const standard=!only||only==="standard";
  if(!only||only==="draft")await runChatDraftRetentionChecks(options);
  if(standard||only==="queue")await runChatQueueChecks({...options,recoverInput:restart});
  if(standard||only==="history")await runChatHistoryChecks(options);
@@ -45,3 +50,9 @@ export async function runChatControlsChecks({base,token,restart,fixture,step,che
 
 try{await runChatControlsChecks({...helpers,restart:id=>fixtureRequest("recover",{input_id:id})});assert.deepEqual(errors,[],"uncaught browser errors");console.log(`Chat browser gate: ${failed===0?"PASS":"FAIL"}`)}finally{await fixture.release();await browser.close();await api.dispose()}
 if(failed)process.exitCode=1;
+
+if (group && !failed) {
+  const suite = process.env.CHAT_E2E_SUITE;
+  checkCases(group, suite, passed);
+  await writeFile(join(process.env.SCOPEWEAVER_E2E_ARTIFACTS, "passed-" + suite + ".json"), JSON.stringify(passed));
+}

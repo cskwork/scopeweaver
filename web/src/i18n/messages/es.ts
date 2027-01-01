@@ -187,6 +187,13 @@ export const settings: Record<keyof typeof settingsSource, string> = {
     "Las comprobaciones de actualizaciones y las descargas están desactivadas porque la red LLM exclusivamente local está activada. Es intencionado, no un problema de conexión. La versión actual y la reversión siguen disponibles; desactiva el modo exclusivamente local para buscar actualizaciones.",
   judgeLoadFailed:
     "No se pudieron cargar los ajustes de aprobación guardados; se ha desactivado el guardado para evitar sobrescribirlos con valores predeterminados.",
+  backupTitle: "Antes de actualizar",
+  backupDatabase: "Pausa las escrituras y guarda una copia de PostgreSQL.",
+  backupFiles: "Copia el directorio de datos configurado con sus adjuntos en el mismo momento.",
+  backupSecrets:
+    "Guarda la configuración y las claves por separado en una copia protegida. Por defecto, jwt.key está junto al ejecutable.",
+  rollbackScope:
+    "El inicio puede migrar la base de datos. La reversión solo recupera el programa anterior. Para recuperar los datos se necesitan ambas copias.",
 };
 
 import type { en as englishSource } from "./english.ts";
@@ -1834,7 +1841,7 @@ const interfaceMessages: Record<keyof typeof interfaceSource, string> = {
   m1348: "Al activarlo, ",
   m1349: "los agentes sin un modelo especificado",
   m1350:
-    "cambian automáticamente al siguiente perfil cuando el actual no está disponible (saldo insuficiente / clave no válida / límite de frecuencia / error de servicio).",
+    " cambian automáticamente al siguiente perfil cuando el actual no está disponible (saldo insuficiente / clave no válida / límite de frecuencia / error de servicio).",
   m1351: "Activar rotación",
   m1352:
     "Desactivado por defecto. Al estar desactivado, solo se usa el perfil activo y los fallos permanecen como fallos.",
@@ -3628,9 +3635,55 @@ export const app: Record<keyof typeof appSource, string> = {
   approvalsRangeInvalid: "La fecha inicial es posterior a la final. Cambia una de ellas.",
   approvalsPending: "Pendientes de tu decisión",
   approvalsNoMatch: "Cambia la búsqueda, las fechas o los filtros, o bórralos para ver todos los registros.",
-  approvalsExportScope: "{count} registros coincidentes",
+  approvalsExportScope: "Registros coincidentes · {count}",
   approvalsExportCSV: "CSV para hojas de cálculo",
   approvalsExportJSON: "JSON con todo el detalle de auditoría",
+  approvalsSummary: "Resumen · ID, fechas, estado y origen de la decisión",
+  approvalsSummaryCSV: "Resumen en CSV",
+  approvalsSummaryJSON: "Resumen en JSON",
+  approvalsFull: "Exportación detallada · incluye campos privados",
+  approvalsFullCSV: "Detalle en CSV",
+  approvalsConfirm:
+    "¿Descargar todos los detalles? Registros coincidentes · {count}. Los parámetros, motivos y resultados pueden contener datos confidenciales.",
+  approvalsSummaryUnavailable: "El servidor no confirmó la exportación del resumen. No se guardó ningún archivo.",
+  accountMenu: "Menú de cuenta",
+  stopReason: "Motivo de finalización",
+  stopFailed: "Falló la tarea",
+  stopLimit: "Se alcanzó el límite de tiempo",
+  pausedSummary: "En pausa",
+  coverageLabel: "Cobertura registrada",
+  incompleteFraction: "Parcial · {count} de {total}",
+  completeFraction: "Todo registrado · {count} de {total}",
+  summaryDownload: "Descargar estado en JSON",
+  cacheWrites: "Escrituras en caché",
+  cacheHint:
+    "La entrada incluye las lecturas y escrituras en caché. Se desconoce el coste porque el registro de uso no incluye los precios.",
+  previewRestore: "Vista previa de restauración",
+  previewHelp:
+    "Vista de solo lectura de la tarea #{id}. Al restaurar se vuelven a comprobar los ID. No se ha restaurado ninguna fila ni archivo.",
+  previewRecords: "Registros archivados por tabla",
+  previewLocks: "Tablas cuyas escrituras pueden esperar al restaurar",
+  previewCollisions: "ID numéricos y ordinales ya ocupados",
+  previewCollisionsHelp:
+    "Es posible reutilizar o renumerar activos. Otros conflictos pueden impedir la restauración. Se muestran hasta ocho ejemplos por tabla.",
+  previewUnavailable: "No se pudo verificar la vista previa. No se inició la restauración.",
+  previewConflictsCount: "{count} en uso",
+  previewDemo: "Solo se muestran cifras de ejemplo. No se comprobó la base de datos ni el archivo.",
+  requestTiming: "Tiempos de espera",
+  waitHeaders: "Espera de cabeceras",
+  idleLimit: "Espera de lectura",
+  timeHistory:
+    "Últimas ocho interrupciones desde el inicio. Se muestra la duración de cada intento completo. Aquí no se guardan instrucciones, respuestas ni claves.",
+  timeoutHeaders: "Se agotó la espera de cabeceras",
+  timeoutIdle: "Se agotó la espera de lectura",
+  timeoutDeadline: "Se alcanzó el plazo de la petición",
+  timeoutCancel: "Petición cancelada",
+  backupTried: "Se intentó usar otro perfil",
+  noBackupTried: "No se intentó usar otro perfil",
+  noTimeouts: "No hay interrupciones registradas desde el inicio.",
+  timingProfile: "Perfil n.º {id}",
+  poolRefreshFailed:
+    "No se pudo actualizar el estado del LLM. Los valores anteriores pueden estar desactualizados. Pulsa Actualizar para volver a intentarlo.",
 };
 
 import type { en as commonSource } from "./common.ts";
