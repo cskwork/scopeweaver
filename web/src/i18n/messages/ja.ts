@@ -92,6 +92,32 @@ export const app: Record<keyof typeof appSource, string> = {
   summaryDownload: "状態を JSON で保存",
   cacheWrites: "キャッシュ書き込み",
   cacheHint: "入力にはキャッシュの読み書きが含まれます。利用記録に単価がないため費用は不明です。",
+  previewRestore: "復元のプレビュー",
+  previewHelp:
+    "タスク #{id} の読み取り専用のプレビューです。復元時に ID を再確認します。行やファイルは復元されていません。",
+  previewRecords: "テーブル別のアーカイブ件数",
+  previewLocks: "復元中に書き込みが待機する可能性のあるテーブル",
+  previewCollisions: "使用中の数値 ID と連番",
+  previewCollisionsHelp:
+    "既存の資産は再利用または再採番できる場合があります。他の競合により復元できないことがあります。各テーブルの例は最大 8 件です。",
+  previewUnavailable: "プレビューを検証できません。復元は開始されていません。",
+  previewConflictsCount: "使用中 {count} 件",
+  previewDemo: "デモの件数のみです。データベースやアーカイブファイルは検証されていません。",
+  requestTiming: "リクエストのタイムアウト",
+  waitHeaders: "応答ヘッダーの待機",
+  idleLimit: "読み取りの待機",
+  timeHistory:
+    "起動後の直近 8 件の中断を表示します。経過時間は試行全体の時間です。ここにプロンプト、応答、鍵は保存しません。",
+  timeoutHeaders: "応答ヘッダーの待機時間超過",
+  timeoutIdle: "応答の読み取り時間超過",
+  timeoutDeadline: "リクエストの期限切れ",
+  timeoutCancel: "リクエストをキャンセル",
+  backupTried: "予備を試行",
+  noBackupTried: "予備の試行なし",
+  noTimeouts: "起動後の中断記録はありません。",
+  timingProfile: "プロファイル #{id}",
+  poolRefreshFailed:
+    "LLM の状態を更新できませんでした。以前の値は古くなっている可能性があります。更新ボタンを押して再試行してください。",
 };
 
 import type { en as commonSource } from "./common.ts";

@@ -1508,9 +1508,9 @@ export const en = {
   m1346: "Restore failed: {p0}",
   m1347: "LLM rotation · Failover",
   m1348: "When enabled, ",
-  m1349: "Agents without a specified model",
+  m1349: "agents without a specified model",
   m1350:
-    "automatically switch to the next profile when the current one is unavailable (insufficient balance / invalid key / rate limit / service error).",
+    " automatically switch to the next profile when the current one is unavailable (insufficient balance / invalid key / rate limit / service error).",
   m1351: "Enable rotation",
   m1352: "Off by default. When off, only the active profile is used and failures remain failures.",
   m1353: "LLM rotation toggle",
@@ -4672,7 +4672,7 @@ export const ko: Record<keyof typeof en, string> = {
   m1348: "활성화하면 ",
   m1349: "모델을 지정하지 않은 에이전트는",
   m1350:
-    "현재 프로필을 사용할 수 없을 때(잔액 부족 / 잘못된 키 / 속도 제한 / 서비스 오류) 다음 프로필로 자동 전환합니다.",
+    " 현재 프로필을 사용할 수 없을 때(잔액 부족 / 잘못된 키 / 속도 제한 / 서비스 오류) 다음 프로필로 자동 전환합니다.",
   m1351: "순환 활성화",
   m1352: "기본적으로 꺼져 있습니다. 끄면 활성 프로필만 사용하며 실패 시 다른 프로필로 전환하지 않습니다.",
   m1353: "LLM 순환 전환",

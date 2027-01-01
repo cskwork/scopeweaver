@@ -77,6 +77,7 @@ import type {
   NotificationMeta,
   PromptVar,
   PromptVersion,
+  RestorePreview,
   SessionTokenUsage,
   Settings,
   Severity,
@@ -328,6 +329,8 @@ export const api = {
     }));
   },
   taskArchive: (id: number) => get<TaskArchive>(`/task-archives/${id}`),
+  previewRestore: (id: number, signal: AbortSignal) =>
+    http<RestorePreview>(`/task-archives/${id}/preview`, { signal, cache: "no-store" }),
   archiveTask: (id: string) => post<TaskArchive>(`/tasks/${id}/archive`),
   archiveTasks: (taskIds: string[]) =>
     post<{ items: ArchiveBatchItem[] }>("/tasks/archive/batch", { task_ids: taskIds }),

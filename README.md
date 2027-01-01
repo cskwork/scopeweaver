@@ -85,6 +85,8 @@ status, decision source and request date. **Export** saves all matches as CSV or
 
 A task's Overview shows its status and recorded coverage separately. Download the status JSON for this snapshot. Missing totals and unrecorded stop reasons stay unknown. The model table shows cache reads and writes within input. Prices are unavailable from this usage data.
 
+In Tasks, open Archives and select **Preview restore** to see record counts, occupied numeric IDs and tables where writes may wait. The read-only preview does not reserve IDs. A restore checks conflicts again. The authenticated API is `GET /api/task-archives/{id}/preview`.
+
 Each record states who settled it: a person, a rule, a model, a timeout or a cancellation. Records made before
 this field existed say so when it cannot be worked out. There is one administrator account, so no personal name
 is stored. Records have no automatic expiry; deleting a conversation also deletes the approval records that

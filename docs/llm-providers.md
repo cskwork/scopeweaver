@@ -224,6 +224,12 @@ A `codex exec` bridge ran the OpenAI template (gpt-6-luna, Responses) through on
 - DeepSeek, Kimi and Z.ai cache prefixes automatically. DeepSeek and Kimi document that their Anthropic-compatible endpoints ignore block markers. OpenAI, Qwen and OpenRouter (DeepSeek Flash) also cache matching prefixes automatically.
 - Tests confirm that consecutive tool turns in one session keep the same system prompt and tool schemas and only append history, for all three cloud formats. Compaction, wrap-up and newly unlocked deferred tools change the prefix. An edited prompt template that uses `{{.Now}}` changes the system prompt on each run.
 
+### Request timeouts
+
+**LLM → Rotation settings** shows how long a request may wait for response headers or a blocked read. Both limits default to 300 seconds. Use `SCOPEWEAVER_LLM_HEADER_TIMEOUT_SECONDS` and `SCOPEWEAVER_LLM_IDLE_TIMEOUT_SECONDS` to change them. Setting one to `0` disables that limit. Processing between reads does not count as a blocked read.
+
+The server keeps up to eight recent interruptions in memory until restart. Each entry shows the time, profile ID, elapsed time for that attempt, the reason and whether the pool tried a backup. A backup attempt can also fail. Cancellation and caller deadlines are listed separately. This history excludes prompts, responses, URLs and credentials.
+
 ### Workers, retries and task settings
 
 - **Worker concurrency · Worker Agent count** (System settings, default 3 per task): each work agent claims a different intent and runs its own session with the full system prompt and tool schemas.

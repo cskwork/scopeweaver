@@ -87,6 +87,8 @@ acótelos por estado, origen de la decisión y fecha de solicitud. **Exportar** 
 
 El resumen de la tarea distingue el estado de la cobertura registrada. Puede descargar el estado actual en JSON. Si se desconoce el total o el motivo de finalización, se indica expresamente. La entrada por modelo incluye lecturas y escrituras en caché. Los datos de uso no incluyen precios.
 
+En la pestaña de archivos de Tareas, seleccione **Vista previa de restauración** para ver los recuentos, los ID numéricos ocupados y las tablas cuyas escrituras podrían esperar. La vista previa es de solo lectura y no reserva ID. Al restaurar se vuelven a comprobar los conflictos. La API `GET /api/task-archives/{id}/preview` requiere autenticación.
+
 Cada registro indica quién lo resolvió: una persona, una regla, un modelo, un tiempo agotado o una cancelación.
 En los registros anteriores a este campo se indica «desconocido» si no se puede deducir. Hay una sola cuenta de
 administrador, así que no se guarda ningún nombre. Los registros no caducan; al borrar una conversación se borran

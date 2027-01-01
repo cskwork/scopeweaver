@@ -250,6 +250,12 @@ GLM-5.3 一律思考，因此本测量不涵盖关闭思考的影响。
 - DeepSeek、Kimi、Z.ai 自动缓存前缀；DeepSeek／Kimi 文件说明 Anthropic 兼容端点忽略区块标记。OpenAI、Qwen、OpenRouter（DeepSeek Flash）也自动缓存相同前缀。
 - 测试确认三种云端格式中，同一会话连续工具回合保持相同系统提示词与工具结构，仅附加历史。压缩、收尾、新解锁延后工具会变更前缀。自定义提示词模板若用 `{{.Now}}`，每次运行都改变系统提示词。
 
+### 请求超时
+
+在 LLM 的轮换设置中可查看响应头和阻塞读取的等待时限，两者默认均为 300 秒。可通过 `SCOPEWEAVER_LLM_HEADER_TIMEOUT_SECONDS` 和 `SCOPEWEAVER_LLM_IDLE_TIMEOUT_SECONDS` 分别设置。将其中一个设为 `0` 可禁用该项限制。两次读取之间的处理时间不计入等待时间。
+
+服务器在内存中保留最近八次中断，重启后清空。记录包含时间、配置 ID、该次尝试的总耗时、中断原因和是否尝试备用配置。备用尝试也可能失败。请求取消和调用方截止时间分别显示。记录不含提示词、响应、URL 或凭据。
+
 <a id="workers-retries-and-task-settings"></a>
 
 ### Worker、重试与任务配置

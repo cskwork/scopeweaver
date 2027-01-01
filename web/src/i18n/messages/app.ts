@@ -91,6 +91,30 @@ export const en = {
   summaryDownload: "Download status JSON",
   cacheWrites: "Cache writes",
   cacheHint: "Input includes cache reads and writes. Cost is unknown because usage records omit prices.",
+  previewRestore: "Preview restore",
+  previewHelp: "Read-only snapshot for task #{id}. Restore checks the IDs again. No rows or files have been restored.",
+  previewRecords: "Archived records by table",
+  previewLocks: "Writes to these tables may wait during restore",
+  previewCollisions: "Occupied numeric IDs and ordinals",
+  previewCollisionsHelp:
+    "Existing assets can be reused or renumbered. Other conflicts may prevent restoration. Up to eight examples are shown per table.",
+  previewUnavailable: "The preview could not be verified. No restore started.",
+  previewConflictsCount: "{count} occupied",
+  previewDemo: "Demo counts only. No database or archive file was checked.",
+  requestTiming: "Request timeouts",
+  waitHeaders: "Response headers",
+  idleLimit: "Blocked read",
+  timeHistory:
+    "Last eight interruptions since startup. Elapsed time covers the whole attempt. No prompt, response or key is saved here.",
+  timeoutHeaders: "Timed out waiting for headers",
+  timeoutIdle: "Timed out reading the response",
+  timeoutDeadline: "Request deadline reached",
+  timeoutCancel: "Request cancelled",
+  backupTried: "Backup attempted",
+  noBackupTried: "No backup attempted",
+  noTimeouts: "No interruptions recorded since startup.",
+  timingProfile: "Profile #{id}",
+  poolRefreshFailed: "Could not refresh LLM status. Previous values may be out of date. Select Refresh to try again.",
 };
 
 export const ko: Record<keyof typeof en, string> = {
@@ -186,4 +210,30 @@ export const ko: Record<keyof typeof en, string> = {
   summaryDownload: "상태 JSON 다운로드",
   cacheWrites: "캐시 쓰기",
   cacheHint: "입력에 캐시 읽기와 쓰기가 포함됩니다. 사용 기록에 단가가 없어 비용은 알 수 없습니다.",
+  previewRestore: "복원 미리 보기",
+  previewHelp:
+    "작업 #{id}의 읽기 전용 미리 보기입니다. 복원할 때 ID를 다시 확인합니다. 행이나 파일을 복원하지 않았습니다.",
+  previewRecords: "테이블별 보관 기록 수",
+  previewLocks: "복원 중 쓰기가 지연될 수 있는 테이블",
+  previewCollisions: "이미 사용 중인 숫자 ID와 순번",
+  previewCollisionsHelp:
+    "기존 자산을 재사용하거나 새 번호를 부여할 수 있습니다. 다른 충돌은 복원을 막을 수 있습니다. 테이블별로 최대 8개를 표시합니다.",
+  previewUnavailable: "미리 보기를 확인할 수 없습니다. 복원을 시작하지 않았습니다.",
+  previewConflictsCount: "{count}개 사용 중",
+  previewDemo: "데모 기록 수만 표시합니다. 데이터베이스와 보관 파일을 검사하지 않았습니다.",
+  requestTiming: "요청 시간 제한",
+  waitHeaders: "응답 헤더 대기",
+  idleLimit: "응답 읽기 대기",
+  timeHistory:
+    "시작 후 최근 중단된 요청을 8건까지 표시합니다. 경과 시간은 한 번의 시도 전체를 기준으로 합니다. 여기에는 프롬프트, 응답 또는 키를 저장하지 않습니다.",
+  timeoutHeaders: "응답 헤더 대기 시간 초과",
+  timeoutIdle: "응답 읽기 시간 초과",
+  timeoutDeadline: "요청 기한 만료",
+  timeoutCancel: "요청 취소",
+  backupTried: "예비 프로필 시도",
+  noBackupTried: "예비 프로필을 시도하지 않음",
+  noTimeouts: "시작 이후 기록된 중단이 없습니다.",
+  timingProfile: "프로필 #{id}",
+  poolRefreshFailed:
+    "LLM 상태를 불러오지 못했습니다. 이전 값은 최신 정보가 아닐 수 있습니다. 새로 고침을 눌러 다시 시도하세요.",
 };

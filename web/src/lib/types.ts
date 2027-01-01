@@ -132,6 +132,13 @@ export interface TaskArchive {
   updated_at: string;
 }
 
+export interface RestorePreview {
+  counts: Record<string, number>;
+  conflicts: { table: string; column: string; count: number; examples: string[] }[];
+  write_tables: string[];
+  demo?: boolean;
+}
+
 export interface TaskArchivePage {
   items: TaskArchive[];
   total: number;
@@ -1165,7 +1172,20 @@ export interface LLMPoolMember {
   last_at?: string;
 }
 
+export interface RequestTimeouts {
+  header_seconds: number;
+  idle_seconds: number;
+  recent: {
+    at: string;
+    profile_id: string;
+    reason: "headers" | "idle" | "cancelled" | "deadline";
+    elapsed_ms: number;
+    backup_attempted: boolean;
+  }[];
+}
+
 export interface LLMPoolStatus {
+  timeouts?: RequestTimeouts;
   enabled: boolean;
   bind_fallback: boolean;
   chain: LLMPoolMember[];

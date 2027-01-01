@@ -17,6 +17,8 @@ env:
 
 jobs:
   frontend:
+    # Keep the required frontend check in ci.yml unambiguous on pull requests.
+    name: package-frontend
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

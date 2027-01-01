@@ -222,6 +222,12 @@ Un puente `codex exec` ejecutó la plantilla OpenAI (gpt-6-luna, Responses) en u
 - DeepSeek, Kimi y Z.ai almacenan prefijos automáticamente. DeepSeek y Kimi documentan que sus endpoints compatibles con Anthropic ignoran marcadores de bloque. OpenAI, Qwen y OpenRouter (DeepSeek Flash) también almacenan prefijos coincidentes automáticamente.
 - Las pruebas confirman que turnos consecutivos de herramientas en una sesión conservan instrucciones de sistema y esquemas iguales y solo añaden historial en los tres formatos de nube. La compresión, cierre y herramientas diferidas recién desbloqueadas cambian el prefijo. Una plantilla editada con `{{.Now}}` cambia las instrucciones en cada ejecución.
 
+### Tiempos de espera
+
+En la configuración de rotación de LLM se muestran los límites de espera de cabeceras y de lectura bloqueada. Ambos tienen un valor predeterminado de 300 segundos. Se ajustan con `SCOPEWEAVER_LLM_HEADER_TIMEOUT_SECONDS` y `SCOPEWEAVER_LLM_IDLE_TIMEOUT_SECONDS`. El valor `0` desactiva el límite correspondiente. El tiempo de procesamiento entre lecturas queda fuera del cálculo.
+
+El servidor conserva en memoria las ocho últimas interrupciones hasta el reinicio. Cada registro muestra la hora, el ID del perfil, la duración del intento, el motivo y si se probó otro perfil. Ese intento también puede fallar. Las cancelaciones y los plazos de la solicitud se muestran por separado. El historial excluye instrucciones, respuestas, URL y credenciales.
+
 ### Trabajadores, reintentos y ajustes de tarea
 
 - **Concurrencia de trabajadores · Número de agentes trabajadores** (ajustes del sistema, 3 por tarea por defecto): cada agente se asigna una intención diferente y ejecuta su sesión con instrucciones de sistema y esquemas completos.

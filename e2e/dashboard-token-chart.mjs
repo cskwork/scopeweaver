@@ -1,7 +1,7 @@
 // Run after smoke.mjs, against the same fresh disposable database and real embedded binary.
 // The original dashboard cases use real responses except a refused task-list request.
-// The extra interface checks isolate simulated version availability and partial
-// coverage in their own contexts. PostgreSQL fixtures are removed in finally.
+// The additional checks use separate contexts with synthetic version, coverage,
+// archive conflict and timeout responses. PostgreSQL fixtures are removed in finally.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { execFileSync, spawn } from "node:child_process";

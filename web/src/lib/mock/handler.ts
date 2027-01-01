@@ -1193,6 +1193,12 @@ function route(m: string, path: string, seg: string[], q: URLSearchParams, b: Re
     if (!archive) throw new Error(swt("interface.m0916"));
     return publicMockTaskArchive(archive);
   }
+  if (seg[0] === "task-archives" && seg[2] === "preview" && seg.length === 3 && m === "GET") {
+    const archive = mockTaskArchives.find((item) => item.id === Number(seg[1]));
+    if (!archive || !["ready", "restore_failed"].includes(archive.state))
+      throw new Error(swt("app.previewUnavailable"));
+    return { counts: archive.data_counts, conflicts: [], write_tables: [], demo: true };
+  }
   if (seg[0] === "task-archives" && seg[2] === "restore" && seg.length === 3 && m === "POST") {
     const archive = mockTaskArchives.find((item) => item.id === Number(seg[1]));
     if (!archive) throw new Error(swt("interface.m0916"));

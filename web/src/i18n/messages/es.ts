@@ -1841,7 +1841,7 @@ const interfaceMessages: Record<keyof typeof interfaceSource, string> = {
   m1348: "Al activarlo, ",
   m1349: "los agentes sin un modelo especificado",
   m1350:
-    "cambian automáticamente al siguiente perfil cuando el actual no está disponible (saldo insuficiente / clave no válida / límite de frecuencia / error de servicio).",
+    " cambian automáticamente al siguiente perfil cuando el actual no está disponible (saldo insuficiente / clave no válida / límite de frecuencia / error de servicio).",
   m1351: "Activar rotación",
   m1352:
     "Desactivado por defecto. Al estar desactivado, solo se usa el perfil activo y los fallos permanecen como fallos.",
@@ -3658,6 +3658,32 @@ export const app: Record<keyof typeof appSource, string> = {
   cacheWrites: "Escrituras en caché",
   cacheHint:
     "La entrada incluye las lecturas y escrituras en caché. Se desconoce el coste porque el registro de uso no incluye los precios.",
+  previewRestore: "Vista previa de restauración",
+  previewHelp:
+    "Vista de solo lectura de la tarea #{id}. Al restaurar se vuelven a comprobar los ID. No se ha restaurado ninguna fila ni archivo.",
+  previewRecords: "Registros archivados por tabla",
+  previewLocks: "Tablas cuyas escrituras pueden esperar al restaurar",
+  previewCollisions: "ID numéricos y ordinales ya ocupados",
+  previewCollisionsHelp:
+    "Es posible reutilizar o renumerar activos. Otros conflictos pueden impedir la restauración. Se muestran hasta ocho ejemplos por tabla.",
+  previewUnavailable: "No se pudo verificar la vista previa. No se inició la restauración.",
+  previewConflictsCount: "{count} en uso",
+  previewDemo: "Solo se muestran cifras de ejemplo. No se comprobó la base de datos ni el archivo.",
+  requestTiming: "Tiempos de espera",
+  waitHeaders: "Espera de cabeceras",
+  idleLimit: "Espera de lectura",
+  timeHistory:
+    "Últimas ocho interrupciones desde el inicio. Se muestra la duración de cada intento completo. Aquí no se guardan instrucciones, respuestas ni claves.",
+  timeoutHeaders: "Se agotó la espera de cabeceras",
+  timeoutIdle: "Se agotó la espera de lectura",
+  timeoutDeadline: "Se alcanzó el plazo de la petición",
+  timeoutCancel: "Petición cancelada",
+  backupTried: "Se intentó usar otro perfil",
+  noBackupTried: "No se intentó usar otro perfil",
+  noTimeouts: "No hay interrupciones registradas desde el inicio.",
+  timingProfile: "Perfil n.º {id}",
+  poolRefreshFailed:
+    "No se pudo actualizar el estado del LLM. Los valores anteriores pueden estar desactualizados. Pulsa Actualizar para volver a intentarlo.",
 };
 
 import type { en as commonSource } from "./common.ts";

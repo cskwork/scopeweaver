@@ -97,7 +97,78 @@ export async function runReleaseChecks({ browser, base, token, ownedTask, approv
       assert.deepEqual(snapshot,{task_id:String(ownedTask.id),status:"done",stop_reason:"not_recorded",coverage:{reviewed:22,total:167,state:"partial"}});
 
       await page.screenshot({path:`${out}/${scenario}-status.png`});
-      console.log(`PASS ${scenario} header, backups, summary export and recorded status`);
+      // These isolated UI fixtures cover a collision and timeout history. The
+      // corresponding server tests create real packages and local HTTP stalls.
+      const list={items:[{
+        id:42,task_id:9,state:"ready",task_name:"Sample",original_status:"done",
+        task_description:"Sample",phase:"ready",progress:100,original_size:1000,compressed_size:400,
+        archived_at:"2026-01-01T12:00:00Z",warnings:[],data_counts:{task_scope:3},
+      }],page:1,total:1,size:20};
+      const previewRequests = [];
+      await page.route(/\/api\/task-archives(?:[/?]|$)/, route => {
+        const requested=new URL(route.request().url());
+        if (route.request().method()!=="GET") {
+          attempted.push(requested.pathname);
+          return route.abort();
+        }
+        if (requested.pathname === "/api/task-archives") return route.fulfill({ json:list });
+        previewRequests.push(requested.pathname);
+        return route.fulfill({json:{
+          counts:{task_scope:3,activity:2},write_tables:["task_scope","activity"],
+          conflicts:[{table:"task_scope",column:"id",count:1,examples:["9007199254740993"]}],
+        }});
+      });
+      await page.goto(`${base}/function/tasks`);
+      await page.getByRole("tab").nth(1).click();
+      await page.getByRole("button",{name:apps[locale].previewRestore,exact:true}).click();
+      const preview=page.locator("[data-restore-preview]");
+      await preview.getByText("9007199254740993",{exact:true}).waitFor();
+      await preview.getByText(apps[locale].previewLocks,{exact:true}).waitFor();
+      assert.equal(await preview.locator("dt").filter({hasText:"task_scope"}).locator("..").locator("dd").innerText(),"3");
+      assert.deepEqual(previewRequests,["/api/task-archives/42/preview"]);
+      assert.deepEqual(attempted, []);
+      await page.screenshot({path:`${out}/${scenario}-preview.png`});
+      await page.keyboard.press("Escape");
+
+      const recent=["headers","idle","cancelled","deadline"].map((reason,i)=>({
+        at:new Date(1767225600000-i*1000).toISOString(),profile_id:"2",reason,
+        elapsed_ms:925-i,backup_attempted:i===0,
+      }));
+      let history = "empty";
+      await page.route("**/api/llm/pool*", route => {
+        if (history === "failed") return route.fulfill({status:503,json:{error:"fixture unavailable"}});
+        return route.fulfill({json:{
+          enabled:false,bind_fallback:false,chain:[],
+          timeouts:{header_seconds:42,idle_seconds:0,recent:history === "empty" ? [] : recent},
+        }});
+      });
+      await page.goto(`${base}/system/llm`);
+      await page.getByRole("button",{name:text.m1424,exact:true}).click();
+      const diagnostics = page.locator("[data-timeout-diagnostics]");
+      const refresh = diagnostics.getByRole("button", {name:namespaceMessages("common")[locale].refresh,exact:true});
+      const empty = diagnostics.getByText(apps[locale].noTimeouts,{exact:true});
+      await empty.waitFor();
+      if (["ko","en","es"].includes(locale)) {
+        const intro = page.getByText(text.m1349, {exact:true}).locator("..");
+        assert.ok((await intro.innerText()).includes(text.m1349+" "+text.m1350.trim()), scenario+" rotation description spacing");
+      }
+      history = "failed";
+      await refresh.click();
+      const refreshError = diagnostics.getByRole("alert");
+      await refreshError.waitFor();
+      assert.equal(await refreshError.innerText(),apps[locale].poolRefreshFailed);
+      assert.equal(await empty.count(),0);
+      await page.screenshot({path:`${out}/${scenario}-refresh-error.png`});
+      history = "recovered";
+      await refresh.click();
+      await refreshError.waitFor({state:"hidden"});
+      for (const key of ["timeoutHeaders","timeoutIdle","timeoutCancel","timeoutDeadline","backupTried"]) {
+        await diagnostics.getByText(apps[locale][key],{exact:true}).waitFor();
+      }
+      assert.equal(await diagnostics.getByText(apps[locale].noBackupTried,{exact:true}).count(),3);
+      assert.equal(await diagnostics.locator("dd").last().innerText(),namespaceMessages("common")[locale].disabled);
+      await page.screenshot({path:`${out}/${scenario}-timeouts.png`});
+      console.log(`PASS ${scenario} header, backups, summary export, recorded status, restore preview, timeouts and refresh recovery`);
     } catch (error) {
       await page.screenshot({path:`${out}/${scenario}-failure.png`}).catch(() => {});
       throw error;

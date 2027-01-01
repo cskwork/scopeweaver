@@ -250,6 +250,12 @@ GLM-5.3 一律思考，因此本測量不涵蓋關閉思考的影響。
 - DeepSeek、Kimi、Z.ai 自動快取前綴；DeepSeek／Kimi 文件說明 Anthropic 相容端點忽略區塊標記。OpenAI、Qwen、OpenRouter（DeepSeek Flash）也自動快取相同前綴。
 - 測試確認三種雲端格式中，同一工作階段連續工具回合保持相同系統提示詞與工具結構，僅附加歷史。壓縮、收尾、新解鎖延後工具會變更前綴。自訂提示詞範本若用 `{{.Now}}`，每次執行都改變系統提示詞。
 
+### 請求逾時
+
+在 LLM 的輪替設定中可查看回應標頭與阻塞讀取的等候時限，兩者預設皆為 300 秒。可透過 `SCOPEWEAVER_LLM_HEADER_TIMEOUT_SECONDS` 和 `SCOPEWEAVER_LLM_IDLE_TIMEOUT_SECONDS` 分別設定。將其中一個設為 `0` 可停用該項限制。兩次讀取之間的處理時間不計入等候時間。
+
+伺服器會在記憶體中保留最近八次中斷，重新啟動後清空。紀錄包含時間、設定檔 ID、該次嘗試的總耗時、中斷原因，以及是否嘗試備用設定。備用嘗試仍可能失敗。請求取消與呼叫端期限到期會分別顯示。紀錄不含提示詞、回應、URL 或憑證。
+
 <a id="workers-retries-and-task-settings"></a>
 
 ### Worker、重試與任務設定
